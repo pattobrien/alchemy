@@ -68,7 +68,7 @@ export type ApplicationType =
  *   policies, which take precedence over these account-level policies.
  */
 export type ApplicationDestination =
-  | { type: "public"; uri: string }
+  | { type: "public"; uri: string; overrides?: ReadonlyArray<DestinationOverride> }
   | {
       type: "private";
       hostname?: string;
@@ -78,10 +78,24 @@ export type ApplicationDestination =
       vnetId?: string;
     }
   | { type: "via_mcp_server_portal"; mcpServerId: string }
-  | { type: "worker"; workerId: string }
-  | { type: "preview_worker"; workerId: string }
-  | { type: "all_workers" }
-  | { type: "all_preview_workers" };
+  | { type: "worker"; workerId: string; overrides?: ReadonlyArray<DestinationOverride> }
+  | { type: "preview_worker"; workerId: string; overrides?: ReadonlyArray<DestinationOverride> }
+  | { type: "all_workers"; overrides?: ReadonlyArray<DestinationOverride> }
+  | { type: "all_preview_workers"; overrides?: ReadonlyArray<DestinationOverride> };
+
+/**
+ * A rule on a `public` or Worker destination that changes how Access
+ * handles matching requests.
+ */
+export interface DestinationOverride {
+  /** `"public"` lets matching requests through without Access authentication. */
+  behavior: "public";
+  /**
+   * The request path to match. `*` is a wildcard, at most one per path
+   * segment. A pattern does not cover subpaths unless a wildcard does.
+   */
+  pathPattern: string;
+}
 
 /**
  * Configuration for an OAuth authorization flow managed by Cloudflare Access.
@@ -692,7 +706,11 @@ export const ApplicationProvider = () =>
         (b) => (b.data.destinations ?? []) as ApplicationDestination[],
       );
       if (boundDestinations.length > 0) {
-        body.destinations = [...(body.destinations ?? []), ...boundDestinations];
+        body.destinations = [
+          ...(body.destinations ?? []),
+          ...domainDestination(body),
+          ...boundDestinations,
+        ];
       }
 
       // 1. Observe
@@ -727,7 +745,9 @@ export const ApplicationProvider = () =>
             tags: body.tags === undefined ? undefined : Array.from(body.tags),
             policies: toRequestPolicies(body.policies),
             destinations:
-              body.destinations === undefined ? undefined : Array.from(body.destinations),
+              body.destinations === undefined
+                ? undefined
+                : toRequestDestinations(body.destinations),
             oauthConfiguration: toRequestOAuthConfiguration(body.oauthConfiguration),
             ...settingsOf(body),
           })
@@ -784,7 +804,8 @@ export const ApplicationProvider = () =>
               policies: toRequestPolicies(
                 attachObservedPolicyIds(body.policies, observed.policies),
               ),
-              destinations: destinations === undefined ? undefined : Array.from(destinations),
+              destinations:
+                destinations === undefined ? undefined : toRequestDestinations(destinations),
               // Merge a partial managed OAuth configuration over the live one.
               oauthConfiguration: toRequestOAuthConfiguration(
                 mergeOAuthConfiguration(observed.oauthConfiguration, body.oauthConfiguration),
@@ -1062,7 +1083,7 @@ const narrowApp = (raw: {
   destinations:
     raw.destinations == null
       ? undefined
-      : (raw.destinations as ReadonlyArray<ApplicationDestination>),
+      : (withoutNulls(raw.destinations) as ReadonlyArray<ApplicationDestination>),
   oauthConfiguration: narrowOAuthConfiguration(raw.oauthConfiguration),
   saasApp:
     raw.saasApp == null
@@ -1340,6 +1361,21 @@ const toRequestOAuthConfiguration = (
               },
       };
 
+const toRequestDestinations = (
+  destinations: ReadonlyArray<ApplicationDestination>,
+): zeroTrust.AccessApplicationsCreateRequestDestinationsSelfHostedApplicationList =>
+  destinations.map((d) =>
+    d.type === "private" || d.type === "via_mcp_server_portal"
+      ? d
+      : { ...d, overrides: d.overrides === undefined ? undefined : Array.from(d.overrides) },
+  );
+
+const domainDestination = (body: AppMutableBody): ReadonlyArray<ApplicationDestination> =>
+  body.domain === undefined ||
+  (body.destinations ?? []).some((d) => d.type === "public" && d.uri === body.domain)
+    ? []
+    : [{ type: "public", uri: body.domain }];
+
 const resolvePolicies = (
   policies: ApplicationProps["policies"],
 ): ReadonlyArray<ResolvedPolicy> | undefined =>
@@ -1565,6 +1601,11 @@ const attachObservedPolicyIds = (
           : p;
       });
 
+const withOverrides = (d: ApplicationDestination): ApplicationDestination =>
+  d.type === "private" || d.type === "via_mcp_server_portal"
+    ? d
+    : { ...d, overrides: d.overrides ?? [] };
+
 const bodyEqualsObserved = (desired: AppMutableBody, observed: ObservedApp): boolean => {
   if (desired.name !== undefined && desired.name !== observed.name) {
     return false;
@@ -1579,7 +1620,11 @@ const bodyEqualsObserved = (desired: AppMutableBody, observed: ObservedApp): boo
   // explicitly set them.
   if (
     desired.destinations !== undefined &&
-    JSON.stringify(desired.destinations) !== JSON.stringify(observed.destinations ?? [])
+    !arrayEquals(
+      desired.destinations.map(withOverrides),
+      (observed.destinations ?? []).map(withOverrides),
+      (d, o) => !subsetDiffers(d, o),
+    )
   ) {
     return false;
   }

@@ -635,7 +635,7 @@ export interface WorkerProps<
    */
   workersDev?: boolean | WorkersDevConfig;
   /**
-   * Protect this Worker with Cloudflare Access. Two forms:
+   * Protect this Worker with Cloudflare Access. Three forms:
    *
    * **Dedicated** — `{ policies, ... }` declares an Access application
    * owned by this Worker (namespaced under it as `<Worker>/Access`),
@@ -655,8 +655,14 @@ export interface WorkerProps<
    * access: TeamOnly
    * ```
    *
-   * Either way the Worker's `worker` destination — and a `preview_worker`
-   * destination unless `previews: false` (dedicated form) — is pushed onto
+   * **Shared with options** — `{ application, ... }` enrolls into a shared
+   * application with per-Worker options:
+   * ```ts
+   * access: { application: TeamOnly, publicPaths: ["/health"] }
+   * ```
+   *
+   * Every form pushes the Worker's `worker` destination — and a
+   * `preview_worker` destination unless `previews: false` — onto
    * the application, covering custom domains, routes, the `workers.dev`
    * URL, and version preview URLs. Removing the prop (or deleting the
    * Worker) un-enrolls it.

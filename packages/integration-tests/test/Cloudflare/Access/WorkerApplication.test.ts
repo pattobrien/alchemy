@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { MinimumLogLevel } from "effect/References";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
+import { testName } from "../../names.ts";
 import OwnedAccessWorker from "./fixtures/access-owned-worker.ts";
 import SecondAccessWorker from "./fixtures/access-worker-b.ts";
 import AccessProtectedWorker, { App } from "./fixtures/access-worker.ts";
@@ -315,4 +316,236 @@ test.provider(
     ],
     timeout: 300_000,
   },
+);
+
+class NotYetServed extends Data.TaggedError("NotYetServed")<{
+  status: number;
+  bodyExcerpt: string;
+}> {}
+
+/**
+ * Probe `url` without following redirects until the Worker itself answers
+ * with `marker` — a path Access lets through without a login.
+ */
+const expectServedWithoutLogin = (url: string, marker: string) =>
+  Effect.tryPromise({
+    try: async (signal) => {
+      const res = await fetch(url, { signal, redirect: "manual", cache: "no-store" });
+      const body = await res.text();
+      if (res.status === 200 && body.includes(marker)) return body;
+      throw new NotYetServed({ status: res.status, bodyExcerpt: body.slice(0, 200) });
+    },
+    catch: (e) =>
+      e instanceof NotYetServed
+        ? e
+        : new NotYetServed({
+            status: 0,
+            bodyExcerpt: e instanceof Error ? e.message : String(e),
+          }),
+  }).pipe(
+    Effect.retry({
+      while: (e) => e._tag === "NotYetServed",
+      schedule: Schedule.max([
+        Schedule.min([Schedule.exponential("1 second", 1.5), Schedule.spaced("5 seconds")]),
+        Schedule.recurs(24),
+      ]),
+    }),
+  );
+
+type Gate = "public" | "login";
+
+/** One unretried look at how Access treats `url`. */
+const gateOf = (url: string, marker: string) =>
+  Effect.promise(async (signal) => {
+    const res = await fetch(url, { signal, redirect: "manual", cache: "no-store" });
+    const location = res.headers.get("location") ?? "";
+    const body = await res.text();
+    if (res.status === 302 && location.includes("cloudflareaccess.com")) return "login";
+    if (res.status === 200 && body.includes(marker)) return "public";
+    return `${res.status}`;
+  });
+
+const at = (base: string, path: string) => new URL(path, base).href;
+
+const markerScript = (marker: string) =>
+  `export default { fetch(request) { return new Response("${marker} " + new URL(request.url).pathname); } };`;
+
+const allowExampleDotCom = [
+  { decision: "allow" as const, include: [{ emailDomain: "example.com" }] },
+];
+
+const liveAccessTags = [
+  "provider:cloudflare",
+  "provider:cloudflare:access",
+  "provider:cloudflare:worker",
+  "live",
+];
+
+test.provider(
+  "publicPaths skip Access on a Worker and on its Preview",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+
+      const deployStack = (publicPaths: string[]) =>
+        Effect.gen(function* () {
+          const app = yield* Cloudflare.Access.Application("PublicPathsApp", {
+            type: "self_hosted",
+            policies: allowExampleDotCom,
+          });
+          const worker = yield* Cloudflare.Worker("PublicPathsWorker", {
+            script: markerScript("public-paths-worker"),
+            access: { application: app, publicPaths },
+          });
+          const preview = yield* Cloudflare.Worker("PublicPathsPreview", {
+            script: markerScript("public-paths-preview"),
+            preview: { of: worker },
+          });
+          return { app, worker, preview };
+        });
+
+      const { app, worker, preview } = yield* stack.deploy(deployStack(["/open/*"]));
+
+      const overrides = [{ behavior: "public", pathPattern: "/open/*" }];
+      expect(app.destinations).toEqual([
+        { type: "worker", workerId: worker.workerId, overrides },
+        { type: "preview_worker", workerId: worker.workerId, overrides },
+      ]);
+
+      yield* expectAccessLoginRedirect(worker.url!);
+      yield* expectServedWithoutLogin(at(worker.url!, "/open/a"), "public-paths-worker /open/a");
+      yield* expectAccessLoginRedirect(at(worker.url!, "/closed"));
+
+      yield* expectAccessLoginRedirect(preview.url!);
+      yield* expectServedWithoutLogin(at(preview.url!, "/open/a"), "public-paths-preview /open/a");
+      yield* expectAccessLoginRedirect(at(preview.url!, "/closed"));
+
+      const unchanged = yield* stack.deploy(deployStack(["/open/*"]));
+      expect(unchanged.app.updatedAt).toEqual(app.updatedAt);
+
+      const changed = yield* stack.deploy(deployStack(["/open/*", "/health"]));
+      expect(changed.app.updatedAt).not.toEqual(app.updatedAt);
+      const changedOverrides = [
+        { behavior: "public", pathPattern: "/open/*" },
+        { behavior: "public", pathPattern: "/health" },
+      ];
+      expect(changed.app.destinations).toEqual([
+        { type: "worker", workerId: worker.workerId, overrides: changedOverrides },
+        { type: "preview_worker", workerId: worker.workerId, overrides: changedOverrides },
+      ]);
+      yield* expectServedWithoutLogin(at(worker.url!, "/health"), "public-paths-worker /health");
+
+      yield* stack.destroy();
+    }).pipe(logLevel),
+  { tags: liveAccessTags, timeout: 420_000 },
+);
+
+test.provider(
+  "a publicPaths pattern covers only the paths its wildcards match",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+
+      const patterns = ["/open", "/open/*", "/open*"] as const;
+      const workers = yield* stack.deploy(
+        Effect.all(
+          patterns.map((pattern, i) =>
+            Cloudflare.Worker(`PatternWorker${i}`, {
+              script: markerScript(`pattern-worker-${i}`),
+              access: { policies: allowExampleDotCom, publicPaths: [pattern], previews: false },
+            }),
+          ),
+        ),
+      );
+
+      const paths = ["/open", "/open/a", "/open/a/b", "/openly"] as const;
+      const observeMatrix = Effect.all(
+        workers.map((worker, i) =>
+          Effect.all(paths.map((path) => gateOf(at(worker.url!, path), `pattern-worker-${i}`))),
+        ),
+      ).pipe(
+        Effect.map((rows) =>
+          Object.fromEntries(
+            rows.map((row, i) => [
+              patterns[i],
+              Object.fromEntries(row.map((gate, j) => [paths[j], gate])),
+            ]),
+          ),
+        ),
+      );
+
+      const expected: Record<(typeof patterns)[number], Record<(typeof paths)[number], Gate>> = {
+        "/open": {
+          "/open": "public",
+          "/open/a": "login",
+          "/open/a/b": "login",
+          "/openly": "login",
+        },
+        "/open/*": {
+          "/open": "login",
+          "/open/a": "public",
+          "/open/a/b": "public",
+          "/openly": "login",
+        },
+        "/open*": {
+          "/open": "public",
+          "/open/a": "public",
+          "/open/a/b": "public",
+          "/openly": "public",
+        },
+      };
+
+      yield* Effect.forEach(workers, (worker) => expectAccessLoginRedirect(worker.url!));
+      const observed = yield* observeMatrix.pipe(
+        Effect.repeat({
+          schedule: Schedule.spaced("5 seconds"),
+          until: (matrix) => JSON.stringify(matrix) === JSON.stringify(expected),
+          times: 12,
+        }),
+      );
+      yield* Effect.logInfo(`publicPaths pattern matrix: ${JSON.stringify(observed)}`);
+      expect(observed).toEqual(expected);
+
+      yield* stack.destroy();
+    }).pipe(logLevel),
+  { tags: liveAccessTags, timeout: 420_000 },
+);
+
+const accessZoneName = process.env.CLOUDFLARE_TEST_ACCESS_ZONE_NAME ?? "alchemy-test-2.us";
+
+test.provider(
+  "an application's domain stays among its destinations when a Worker enrolls",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+
+      const domain = `${testName("alchemy-test-enrolled-domain")}.${accessZoneName}`;
+      const deployStack = Effect.gen(function* () {
+        const app = yield* Cloudflare.Access.Application("EnrolledDomainApp", {
+          type: "self_hosted",
+          domain,
+          policies: allowExampleDotCom,
+        });
+        const worker = yield* Cloudflare.Worker("EnrolledDomainWorker", {
+          script: markerScript("enrolled-domain-worker"),
+          access: app,
+        });
+        return { app, worker };
+      });
+
+      const { app, worker } = yield* stack.deploy(deployStack);
+      expect(app.domain).toEqual(domain);
+      expect(app.destinations).toEqual([
+        { type: "public", uri: domain },
+        { type: "worker", workerId: worker.workerId },
+        { type: "preview_worker", workerId: worker.workerId },
+      ]);
+      yield* expectAccessLoginRedirect(worker.url!);
+
+      const again = yield* stack.deploy(deployStack);
+      expect(again.app.updatedAt).toEqual(app.updatedAt);
+
+      yield* stack.destroy();
+    }).pipe(logLevel),
+  { tags: liveAccessTags, timeout: 300_000 },
 );

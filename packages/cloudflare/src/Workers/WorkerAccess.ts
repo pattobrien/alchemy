@@ -5,12 +5,14 @@ import * as Effect from "effect/Effect";
 import type { Application, ApplicationProps } from "../Access/Application.ts";
 
 /**
- * Protect this Worker with Cloudflare Access (`access` prop). Two forms:
+ * Protect this Worker with Cloudflare Access (`access` prop). Three forms:
  *
  * - a `Cloudflare.Access.Application` — enroll into a **shared**
  *   application (one policy set across several Workers). Note Access
  *   policies are application-wide: every Worker enrolled in the
  *   application is gated by the same policies.
+ * - `{ application, ... }` — enroll into a shared application with
+ *   per-Worker options.
  * - `{ policies, ... }` — a **dedicated** application owned by this
  *   Worker, created/updated/deleted with it. Access configuration
  *   (policies, session duration, IdPs) lives on applications, so
@@ -24,7 +26,25 @@ import type { Application, ApplicationProps } from "../Access/Application.ts";
  * Removing the prop (or the Worker) un-enrolls it on the application's
  * next reconcile.
  */
-export type WorkerAccessConfig = Application | WorkerAccessApplication;
+export type WorkerAccessConfig = Application | WorkerAccessEnrollment | WorkerAccessApplication;
+
+/**
+ * Enrollment into a shared Access application with per-Worker options.
+ */
+export interface WorkerAccessEnrollment {
+  /** The shared application to enroll into. */
+  application: Application;
+  /**
+   * Path patterns that skip Access on this Worker (see
+   * `DestinationOverride.pathPattern`).
+   */
+  publicPaths?: string[];
+  /**
+   * Also protect the Worker's version preview URLs.
+   * @default true
+   */
+  previews?: boolean;
+}
 
 /**
  * A dedicated Access application owned by this Worker — per-Worker
@@ -47,6 +67,11 @@ export interface WorkerAccessApplication {
   autoRedirectToIdentity?: boolean;
   /** Show the application in the App Launcher dashboard. */
   appLauncherVisible?: boolean;
+  /**
+   * Path patterns that skip Access on this Worker (see
+   * `DestinationOverride.pathPattern`).
+   */
+  publicPaths?: string[];
   /**
    * Also protect the Worker's version preview URLs.
    * @default true
