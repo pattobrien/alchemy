@@ -24,6 +24,7 @@ import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
+import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import { CloudflareEnvironment } from "../CloudflareEnvironment.ts";
 import {
@@ -1286,14 +1287,17 @@ export const LiveWorkerProvider = () =>
       // The two toggles are independent on the Cloudflare API: `enabled`
       // drives the stable `<name>.<account>.workers.dev` URL and
       // `previews_enabled` the per-version preview URLs.
+      const oneSubdomainToggleAtATime = yield* Semaphore.make(1);
       const setWorkerSubdomain = Effect.fn(function* (name: string, desired: ResolvedWorkersDev) {
         const { accountId } = yield* yield* CloudflareEnvironment;
-        return yield* workers.createScriptSubdomain({
-          accountId,
-          scriptName: name,
-          enabled: desired.enabled,
-          previewsEnabled: desired.previewsEnabled,
-        });
+        return yield* workers
+          .createScriptSubdomain({
+            accountId,
+            scriptName: name,
+            enabled: desired.enabled,
+            previewsEnabled: desired.previewsEnabled,
+          })
+          .pipe(oneSubdomainToggleAtATime.withPermits(1));
       });
 
       const normalizeCrons = (crons: string[] | undefined): string[] =>
