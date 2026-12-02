@@ -105,6 +105,7 @@ catalog:
   "@flue/vite": "^2.3.0"
   # examples/cloudflare-agents; the MCP SDK is an exact peer of `agents`.
   agents: "^0.29.0"
+  apps: "0.0.1-beta.148"
   "@modelcontextprotocol/sdk": "1.32.1"
   # `agents/vite` compiles decorators with these, resolved from the project.
   "@babel/plugin-proposal-decorators": "^8.0.2"

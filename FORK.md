@@ -28,6 +28,9 @@ upstream has not merged yet.
 - The Namespace provider in `packages/namespacelabs`: `RunnerProfile`, `DevboxTemplate`, `Devbox`
   and `Builder` on the fork's `@distilled.cloud/namespacelabs` SDK, with its `NamespaceLabs` auth
   provider.
+- The Executor provider in `packages/executor`: `App` and `CatalogApp` on the fork's
+  `@distilled.cloud/executor` SDK, with its `Executor` auth provider. Its tests are in
+  `packages/integration-tests/test/Executor`.
 - `submodules/distilled` points at [pattobrien/distilled](https://github.com/pattobrien/distilled).
 - The release workflow `.github/workflows/release-fork.yml` and its scripts `fork-publish.ts`,
   `fork-next-version.ts` and `command.ts` in `scripts/release`.
