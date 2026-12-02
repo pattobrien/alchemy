@@ -791,7 +791,7 @@ export const ApplicationProvider = () =>
             ...preservedSettings(observed),
             accountId,
             appId: observed.id,
-            domain: body.domain ?? observed.domain,
+            domain: body.domain ?? liveDomainAmong(destinations, observed.domain),
             type: news.type,
             name: resolvedName,
             ...definedOnly({
@@ -1369,6 +1369,14 @@ const toRequestDestinations = (
       ? d
       : { ...d, overrides: d.overrides === undefined ? undefined : Array.from(d.overrides) },
   );
+
+const liveDomainAmong = (
+  destinations: ReadonlyArray<ApplicationDestination> | undefined,
+  domain: string | undefined,
+) =>
+  destinations === undefined || destinations.some((d) => d.type === "public" && d.uri === domain)
+    ? domain
+    : undefined;
 
 const domainDestination = (body: AppMutableBody): ReadonlyArray<ApplicationDestination> =>
   body.domain === undefined ||
