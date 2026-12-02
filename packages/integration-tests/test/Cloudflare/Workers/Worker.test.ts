@@ -101,6 +101,41 @@ const { test: precreateRaceTest } = Test.make({
   ),
 });
 
+const subdomainToggles = { inFlight: 0, mostInFlight: 0, sent: 0 };
+const subdomainPath = /\/workers\/scripts\/[^/]+\/subdomain$/;
+const slowSubdomainToggleFetch = async (
+  input: Parameters<typeof fetch>[0],
+  init?: Parameters<typeof fetch>[1],
+) => {
+  const request = input instanceof Request ? input : new Request(input, init);
+  if (request.method !== "POST" || !subdomainPath.test(new URL(request.url).pathname)) {
+    return fetch(input, init);
+  }
+  subdomainToggles.sent++;
+  subdomainToggles.inFlight++;
+  subdomainToggles.mostInFlight = Math.max(
+    subdomainToggles.mostInFlight,
+    subdomainToggles.inFlight,
+  );
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    return await fetch(input, init);
+  } finally {
+    subdomainToggles.inFlight--;
+  }
+};
+const { test: slowSubdomainToggleTest } = Test.make({
+  providers: Cloudflare.providers().pipe(
+    Layer.provideMerge(
+      Layer.fresh(FetchHttpClient.layer).pipe(
+        Layer.provide(
+          Layer.succeed(FetchHttpClient.Fetch, slowSubdomainToggleFetch as typeof globalThis.fetch),
+        ),
+      ),
+    ),
+  ),
+});
+
 const logLevel = Effect.provideService(MinimumLogLevel, process.env.DEBUG ? "Debug" : "Info");
 
 const main = pathe.resolve(import.meta.dirname, "fixtures/worker.ts");
@@ -2745,6 +2780,39 @@ describe.concurrent(
           yield* stack.destroy();
         }).pipe(logLevel),
       { tags: ["provider:cloudflare:alerting", "live"], timeout: 180_000 },
+    );
+
+    slowSubdomainToggleTest.provider(
+      "Workers deployed together enable their workers.dev addresses one at a time",
+      (stack) =>
+        Effect.gen(function* () {
+          const { accountId } = yield* yield* CloudflareEnvironment;
+          subdomainToggles.inFlight = 0;
+          subdomainToggles.mostInFlight = 0;
+          subdomainToggles.sent = 0;
+          yield* stack.destroy();
+
+          const together = yield* stack.deploy(
+            Effect.gen(function* () {
+              const first = yield* Cloudflare.Worker("TogetherFirst", { main, workersDev: true });
+              const second = yield* Cloudflare.Worker("TogetherSecond", { main, workersDev: true });
+              const third = yield* Cloudflare.Worker("TogetherThird", { main, workersDev: true });
+              return [first, second, third];
+            }),
+          );
+
+          expect(subdomainToggles.sent).toBe(3);
+          expect(subdomainToggles.mostInFlight).toBe(1);
+          for (const worker of together) {
+            yield* expectUrlContains(worker.url!, "Hello from TestWorker");
+          }
+
+          yield* stack.destroy();
+          for (const worker of together) {
+            yield* waitForWorkerToBeDeleted(worker.workerName, accountId);
+          }
+        }).pipe(logLevel),
+      { tags: ["live"], timeout: 180_000 },
     );
 
     precreateRaceTest.provider(
