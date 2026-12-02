@@ -549,3 +549,54 @@ test.provider(
     }).pipe(logLevel),
   { tags: liveAccessTags, timeout: 300_000 },
 );
+
+test.provider(
+  "an application that drops its domain keeps only its Workers as destinations",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+
+      const domain = `${testName("alchemy-test-dropped-domain")}.${accessZoneName}`;
+      const withDomain = yield* stack.deploy(
+        Effect.gen(function* () {
+          const app = yield* Cloudflare.Access.Application("DroppedDomainApp", {
+            type: "self_hosted",
+            domain,
+            policies: allowExampleDotCom,
+          });
+          const worker = yield* Cloudflare.Worker("DroppedDomainWorker", {
+            script: markerScript("dropped-domain-worker"),
+            access: app,
+          });
+          return { app, worker };
+        }),
+      );
+      expect(withDomain.app.domain).toEqual(domain);
+
+      const { app, worker } = yield* stack.deploy(
+        Effect.gen(function* () {
+          const app = yield* Cloudflare.Access.Application("DroppedDomainApp", {
+            type: "self_hosted",
+            policies: allowExampleDotCom,
+          });
+          const worker = yield* Cloudflare.Worker("DroppedDomainWorker", {
+            script: markerScript("dropped-domain-worker"),
+            access: { application: app, publicPaths: ["/open/*"] },
+          });
+          return { app, worker };
+        }),
+      );
+
+      const overrides = [{ behavior: "public", pathPattern: "/open/*" }];
+      expect(app.aud).toEqual(withDomain.app.aud);
+      expect(app.destinations).toEqual([
+        { type: "worker", workerId: worker.workerId, overrides },
+        { type: "preview_worker", workerId: worker.workerId, overrides },
+      ]);
+      yield* expectAccessLoginRedirect(worker.url!);
+      yield* expectServedWithoutLogin(at(worker.url!, "/open/a"), "dropped-domain-worker /open/a");
+
+      yield* stack.destroy();
+    }).pipe(logLevel),
+  { tags: liveAccessTags, timeout: 420_000 },
+);
