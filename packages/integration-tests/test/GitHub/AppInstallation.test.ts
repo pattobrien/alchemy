@@ -5,6 +5,8 @@ import * as Apps from "@distilled.cloud/github/apps";
 import { adopt } from "alchemy/AdoptPolicy";
 import * as Interaction from "alchemy/Interaction";
 import * as RemovalPolicy from "alchemy/RemovalPolicy";
+import type { CreatingResourceState } from "alchemy/State/ResourceState";
+import { State } from "alchemy/State/State";
 import { isUserFacing } from "alchemy/UserFacingError";
 import * as Effect from "effect/Effect";
 import type * as Redacted from "effect/Redacted";
@@ -699,4 +701,47 @@ test.provider(
       expect(yield* appExists(app.slug)).toBe(false);
     }).pipe(Effect.ensuring(cleanup(stack, appName("suspend-ui")).pipe(Effect.ignore))),
   unattended,
+);
+
+// Engines before #2199 wrote this row without `propsIncomplete`, so destroy
+// still asks `read` to recover it from props whose app Outputs were stripped.
+test.provider(
+  "destroys a creating row whose app was never resolved",
+  (stack) =>
+    Effect.gen(function* () {
+      const address = { stack: stack.name, stage: stack.stage, fqn: "Installation" };
+      yield* Effect.gen(function* () {
+        const state = yield* yield* State;
+        yield* state.set({
+          ...address,
+          value: {
+            kind: "resource",
+            status: "creating",
+            resourceType: "GitHub.AppInstallation",
+            namespace: undefined,
+            fqn: "Installation",
+            logicalId: "Installation",
+            instanceId: "installation-instance",
+            providerVersion: 0,
+            downstream: [],
+            bindings: [],
+            removalPolicy: "destroy",
+            props: { account: owner, repositorySelection: "all" },
+          } satisfies CreatingResourceState,
+        });
+      }).pipe(Effect.provide(stack.state));
+
+      yield* stack.destroy();
+
+      expect(
+        yield* Effect.gen(function* () {
+          const state = yield* yield* State;
+          return yield* state.get(address);
+        }).pipe(Effect.provide(stack.state)),
+      ).toBeUndefined();
+    }),
+  {
+    tags: ["provider:github", "provider:github:appinstallation", "local"],
+    timeout: 60_000,
+  },
 );
