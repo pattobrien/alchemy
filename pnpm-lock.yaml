@@ -462,6 +462,9 @@ catalogs:
     agents:
       specifier: ^0.29.0
       version: 0.29.0
+    apps:
+      specifier: 0.0.1-beta.148
+      version: 0.0.1-beta.148
     arktype:
       specifier: 2.2.8
       version: 2.2.8
@@ -9162,6 +9165,31 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  packages/executor:
+    dependencies:
+      '@distilled.cloud/core':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/core
+      '@distilled.cloud/executor':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/executor
+      rolldown:
+        specifier: 1.2.13
+        version: 1.2.13
+    devDependencies:
+      '@types/bun':
+        specifier: 'catalog:'
+        version: 1.4.3
+      alchemy:
+        specifier: workspace:*
+        version: link:../alchemy
+      effect:
+        specifier: 4.1.0
+        version: 4.1.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   packages/fly:
     dependencies:
       '@alchemy.run/docker':
@@ -10220,6 +10248,9 @@ importers:
       '@alchemy.run/drizzle':
         specifier: workspace:*
         version: link:../drizzle
+      '@alchemy.run/executor':
+        specifier: workspace:*
+        version: link:../executor
       '@alchemy.run/fly':
         specifier: workspace:*
         version: link:../fly
@@ -10304,6 +10335,9 @@ importers:
       '@distilled.cloud/doppler':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/doppler
+      '@distilled.cloud/executor':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/executor
       '@distilled.cloud/fly-io':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/fly-io
@@ -10484,6 +10518,9 @@ importers:
       alchemy:
         specifier: workspace:*
         version: link:../alchemy
+      apps:
+        specifier: 'catalog:'
+        version: 0.0.1-beta.148(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.5.4))(react@19.3.1)
       arktype:
         specifier: 'catalog:'
         version: 2.2.8
@@ -11558,6 +11595,22 @@ importers:
         version: 26.6.5
 
   submodules/distilled/packages/elasticsearch:
+    dependencies:
+      '@distilled.cloud/core':
+        specifier: workspace:*
+        version: link:../core
+      effect:
+        specifier: 4.1.0
+        version: 4.1.0
+    devDependencies:
+      '@distilled.cloud/dev':
+        specifier: workspace:*
+        version: link:../dev
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+
+  submodules/distilled/packages/executor:
     dependencies:
       '@distilled.cloud/core':
         specifier: workspace:*
@@ -22114,6 +22167,20 @@ packages:
 
   anynum@1.0.1:
     resolution: {integrity: sha512-N6//FLET/tXYNM/F6ABca1oH6fWB+KlTt909Le28WMDBk8oaT4vY17DCrwg2MvmuqUKt3Ni4N5dGJ/EoBgcO6A==}
+
+  apps@0.0.1-beta.148:
+    resolution: {integrity: sha512-i+XWM/JbOpNSP2dyHdgOr9sPi6gDiRbDtjHyKt2+Hrfij+OBohBK8LbWEw9ycQ2llqoGMYOzf71+7MxAV/8MQA==}
+    peerDependencies:
+      '@modelcontextprotocol/sdk': ^1.31.0
+      graphql: ^16.11.0
+      react: ^19.2.0
+    peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
+      graphql:
+        optional: true
+      react:
+        optional: true
 
   archiver-utils@5.0.2:
     resolution: {integrity: sha512-wuLJMmIBQYCsGZgYLTy5FIB2pF6Lfb6cXMSF8Qywwk3t20zWnAi7zLcQFdKQmIB8wyZpY5ER38x08GbwtR2cLA==}
@@ -42114,6 +42181,14 @@ snapshots:
       picomatch: 2.3.2
 
   anynum@1.0.1: {}
+
+  apps@0.0.1-beta.148(@modelcontextprotocol/sdk@1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.5.4))(react@19.3.1):
+    dependencies:
+      '@cloudflare/workers-types': 5.20261026.1
+      effect: 4.1.0
+    optionalDependencies:
+      '@modelcontextprotocol/sdk': 1.32.1(@cfworker/json-schema@4.1.1)(supports-color@10.2.2)(zod@4.5.4)
+      react: 19.3.1
 
   archiver-utils@5.0.2:
     dependencies:
