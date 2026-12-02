@@ -706,7 +706,11 @@ export const ApplicationProvider = () =>
         (b) => (b.data.destinations ?? []) as ApplicationDestination[],
       );
       if (boundDestinations.length > 0) {
-        body.destinations = [...(body.destinations ?? []), ...boundDestinations];
+        body.destinations = [
+          ...(body.destinations ?? []),
+          ...domainDestination(body),
+          ...boundDestinations,
+        ];
       }
 
       // 1. Observe
@@ -1365,6 +1369,12 @@ const toRequestDestinations = (
       ? d
       : { ...d, overrides: d.overrides === undefined ? undefined : Array.from(d.overrides) },
   );
+
+const domainDestination = (body: AppMutableBody): ReadonlyArray<ApplicationDestination> =>
+  body.domain === undefined ||
+  (body.destinations ?? []).some((d) => d.type === "public" && d.uri === body.domain)
+    ? []
+    : [{ type: "public", uri: body.domain }];
 
 const resolvePolicies = (
   policies: ApplicationProps["policies"],

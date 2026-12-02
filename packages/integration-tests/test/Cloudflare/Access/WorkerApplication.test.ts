@@ -8,6 +8,7 @@ import * as Effect from "effect/Effect";
 import { MinimumLogLevel } from "effect/References";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
+import { testName } from "../../names.ts";
 import OwnedAccessWorker from "./fixtures/access-owned-worker.ts";
 import SecondAccessWorker from "./fixtures/access-worker-b.ts";
 import AccessProtectedWorker, { App } from "./fixtures/access-worker.ts";
@@ -508,4 +509,43 @@ test.provider(
       yield* stack.destroy();
     }).pipe(logLevel),
   { tags: liveAccessTags, timeout: 420_000 },
+);
+
+const accessZoneName = process.env.CLOUDFLARE_TEST_ACCESS_ZONE_NAME ?? "alchemy-test-2.us";
+
+test.provider(
+  "an application's domain stays among its destinations when a Worker enrolls",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+
+      const domain = `${testName("alchemy-test-enrolled-domain")}.${accessZoneName}`;
+      const deployStack = Effect.gen(function* () {
+        const app = yield* Cloudflare.Access.Application("EnrolledDomainApp", {
+          type: "self_hosted",
+          domain,
+          policies: allowExampleDotCom,
+        });
+        const worker = yield* Cloudflare.Worker("EnrolledDomainWorker", {
+          script: markerScript("enrolled-domain-worker"),
+          access: app,
+        });
+        return { app, worker };
+      });
+
+      const { app, worker } = yield* stack.deploy(deployStack);
+      expect(app.domain).toEqual(domain);
+      expect(app.destinations).toEqual([
+        { type: "public", uri: domain },
+        { type: "worker", workerId: worker.workerId },
+        { type: "preview_worker", workerId: worker.workerId },
+      ]);
+      yield* expectAccessLoginRedirect(worker.url!);
+
+      const again = yield* stack.deploy(deployStack);
+      expect(again.app.updatedAt).toEqual(app.updatedAt);
+
+      yield* stack.destroy();
+    }).pipe(logLevel),
+  { tags: liveAccessTags, timeout: 300_000 },
 );
