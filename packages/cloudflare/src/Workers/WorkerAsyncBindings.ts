@@ -1,4 +1,4 @@
-import type { InputProps } from "alchemy/Input";
+import type { Input, InputProps } from "alchemy/Input";
 import * as Namespace from "alchemy/Namespace";
 import * as Output from "alchemy/Output";
 import { defaultProviderMode } from "alchemy/ProviderMode";
@@ -11,6 +11,7 @@ import {
   Application,
   isApplication,
   type Application as AccessApplication,
+  type DestinationOverride,
 } from "../Access/Application.ts";
 import { isAiGateway } from "../AI/Gateway.ts";
 import { isSearchInstance } from "../AI/SearchInstance.ts";
@@ -72,10 +73,28 @@ import {
   type WorkerObservability,
   type WorkerProps,
 } from "./Worker.ts";
-import type { WorkerAccessApplication } from "./WorkerAccess.ts";
+import type { WorkerAccessApplication, WorkerAccessEnrollment } from "./WorkerAccess.ts";
 import type { WorkerBinding, WorkerBindingResource } from "./WorkerBinding.ts";
 import { isWorkerEntrypoint } from "./WorkerEntrypoint.ts";
 import { isWorkerLoader } from "./WorkerLoader.ts";
+
+const resolveYieldable = (input: unknown): Effect.Effect<unknown> =>
+  isYieldableEffectLike(input) && !Output.isOutput(input)
+    ? (input as Effect.Effect<unknown>)
+    : Effect.succeed(input);
+
+const publicPathOverrides = (
+  paths: unknown,
+): Input<ReadonlyArray<DestinationOverride>> | undefined => {
+  const toOverride = <P extends Input<string>>(pathPattern: P) => ({
+    behavior: "public" as const,
+    pathPattern,
+  });
+  if (Output.isOutput(paths)) {
+    return Output.map(paths, (patterns: ReadonlyArray<string>) => patterns.map(toOverride));
+  }
+  return Array.isArray(paths) && paths.length > 0 ? paths.map(toOverride) : undefined;
+};
 
 export const bindWorkerAsyncBindings = Effect.fn(function* (
   resource: Worker,
@@ -96,44 +115,42 @@ export const bindWorkerAsyncBindings = Effect.fn(function* (
   // instead. A Worker opted out via `Alchemy.remote()` enrolls normally.
   const accessHostMode = resource.Mode ?? (yield* defaultProviderMode);
   if (props.access && accessHostMode !== "local") {
-    const accessInput = props.access;
     // The shared form is the application itself — as the module-scope
     // declaration Effect (`const App = Cloudflare.Access.Application(...)`)
     // or an already-yielded resource. Resolve the yieldable spelling first,
     // then discriminate.
-    const access = (
-      isYieldableEffectLike(accessInput) && !Output.isOutput(accessInput)
-        ? yield* accessInput as Effect.Effect<unknown>
-        : accessInput
-    ) as AccessApplication | InputProps<WorkerAccessApplication>;
+    const access = (yield* resolveYieldable(props.access)) as
+      | AccessApplication
+      | InputProps<WorkerAccessEnrollment>
+      | InputProps<WorkerAccessApplication>;
     const application = isApplication(access)
       ? access
-      : // Dedicated form: declare an application owned by this Worker —
-        // per-Worker Access configuration means a per-Worker application
-        // (Cloudflare attaches policies to applications, not Workers). It
-        // lives in the Worker's namespace: `<Worker>/Access`.
-        yield* Application("Access", {
-          type: "self_hosted",
-          name: access.name,
-          policies: access.policies,
-          sessionDuration: access.sessionDuration,
-          allowedIdps: access.allowedIdps,
-          autoRedirectToIdentity: access.autoRedirectToIdentity,
-          appLauncherVisible: access.appLauncherVisible,
-        }).pipe(Namespace.push(resource.LogicalId));
+      : "application" in access
+        ? ((yield* resolveYieldable(access.application)) as AccessApplication)
+        : // Dedicated form: declare an application owned by this Worker —
+          // per-Worker Access configuration means a per-Worker application
+          // (Cloudflare attaches policies to applications, not Workers). It
+          // lives in the Worker's namespace: `<Worker>/Access`.
+          yield* Application("Access", {
+            type: "self_hosted",
+            name: access.name,
+            policies: access.policies,
+            sessionDuration: access.sessionDuration,
+            allowedIdps: access.allowedIdps,
+            autoRedirectToIdentity: access.autoRedirectToIdentity,
+            appLauncherVisible: access.appLauncherVisible,
+          }).pipe(Namespace.push(resource.LogicalId));
     const previews = isApplication(access) || access.previews !== false;
+    const overrides = isApplication(access)
+      ? undefined
+      : publicPathOverrides(yield* resolveYieldable(access.publicPaths));
+    const destination = <T extends "worker" | "preview_worker">(type: T) => ({
+      type,
+      workerId: resource.workerId,
+      ...(overrides === undefined ? {} : { overrides }),
+    });
     yield* application.bind(`enroll:${resource.FQN}`, {
-      destinations: [
-        { type: "worker", workerId: resource.workerId },
-        ...(previews
-          ? [
-              {
-                type: "preview_worker" as const,
-                workerId: resource.workerId,
-              },
-            ]
-          : []),
-      ],
+      destinations: [destination("worker"), ...(previews ? [destination("preview_worker")] : [])],
     });
   }
   const env: Record<string, unknown> = props.assets
