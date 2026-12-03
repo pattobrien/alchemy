@@ -22,7 +22,7 @@ jobs:
   # holds the gate of every function and branch.
   prover:
     name: Domain prover (${{ matrix.part }}/4)
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: namespace-profile-linux-default
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -68,7 +68,7 @@ jobs:
   prover-coverage:
     name: Domain prover
     needs: prover
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: namespace-profile-linux-default
     timeout-minutes: 10
     steps:
       - name: Checkout repository
