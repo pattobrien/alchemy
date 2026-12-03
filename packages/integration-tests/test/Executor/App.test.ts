@@ -92,7 +92,7 @@ test.provider(
       const deleted = yield* liveApp(name);
       expect(deleted).toBeUndefined();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider(
@@ -114,7 +114,7 @@ test.provider(
       const deleted = yield* liveApp("alchemy-it-rename-b");
       expect(deleted).toBeUndefined();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider(
@@ -160,7 +160,7 @@ test.provider(
       const deleted = yield* liveApp(name);
       expect(deleted).toBeUndefined();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider(
@@ -183,5 +183,5 @@ test.provider(
       const deleted = yield* liveApp(name);
       expect(deleted).toBeUndefined();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

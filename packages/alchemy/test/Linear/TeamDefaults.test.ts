@@ -57,5 +57,5 @@ test.provider.skipIf(!hasLinearCreds)(
       expect((yield* workflowState(pointed.inboxId)).archived).toBe(true);
       expect((yield* team(teamId)).defaultIssueStateId).toBe(backlogId);
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

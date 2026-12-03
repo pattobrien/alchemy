@@ -21,7 +21,7 @@ import {
   type PortSpec,
   type ServiceSpec,
   type VersionControlSpec,
-} from "@distilled.cloud/namespacelabs/private_devbox";
+} from "@distilled.cloud/namespacelabs/unstable/private_devbox";
 import { Unowned } from "alchemy/AdoptPolicy";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";

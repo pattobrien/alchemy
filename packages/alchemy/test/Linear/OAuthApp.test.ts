@@ -84,13 +84,13 @@ const cycle = (name: string) => (stack: Test.ScratchStack) =>
 local.test.provider.skipIf(!hasLinearCreds)(
   "create, update subscriptions, destroy through a local browser",
   cycle("a2-spike-oauth-app"),
-  { timeout: 300_000 },
+  { tags: ["live"], timeout: 300_000 },
 );
 
 garden.test.provider.skipIf(!hasLinearCreds)(
   "create, update subscriptions, destroy through the remote garden browser",
   cycle("a2-spike-oauth-app-remote"),
-  { timeout: 300_000, tags: ["browser"], optInTags: ["browser"] },
+  { timeout: 300_000, tags: ["live", "browser"], optInTags: ["browser"] },
 );
 
 garden.test.provider.skipIf(!hasLinearCreds)(
@@ -132,5 +132,5 @@ garden.test.provider.skipIf(!hasLinearCreds)(
       }
       yield* stack.destroy();
     }),
-  { timeout: 300_000, tags: ["browser"], optInTags: ["browser"] },
+  { timeout: 300_000, tags: ["live", "browser"], optInTags: ["browser"] },
 );

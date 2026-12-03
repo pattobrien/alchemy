@@ -1,4 +1,5 @@
 import * as Inngest from "@distilled.cloud/inngest";
+import * as InngestV1 from "@distilled.cloud/inngest/v1";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -135,8 +136,8 @@ export const WebhookProvider = () =>
     Effect.gen(function* () {
       const createWebhook = yield* Inngest.createV2Webhook;
       const listWebhooks = yield* Inngest.listV2Webhooks;
-      const updateWebhook = yield* Inngest.v1.updateWebhook;
-      const deleteWebhook = yield* Inngest.v1.deleteWebhook;
+      const updateWebhook = yield* InngestV1.updateWebhook;
+      const deleteWebhook = yield* InngestV1.deleteWebhook;
 
       const resolveName = (id: string, props: WebhookProps | undefined) =>
         props?.name ? Effect.succeed(props.name) : createPhysicalName({ id });

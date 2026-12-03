@@ -2,11 +2,13 @@ import { browserProfileDir } from "alchemy/Auth/Paths";
 import { DEFAULT_PROFILE_NAME } from "alchemy/Auth/Profile";
 import * as Browser from "alchemy/Browser";
 import { UserFacingError } from "alchemy/UserFacingError";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import type * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
 import type { Page } from "playwright-core";
@@ -268,14 +270,22 @@ interface ResolvedOptions {
   readonly credentials: GitHubBrowserCredentials | undefined;
 }
 
-const resolveOptions = (options: GitHubBrowserOptions): Effect.Effect<ResolvedOptions> =>
-  Effect.sync(() => ({
+const envVar = (name: string) =>
+  Config.option(Config.String(name)).pipe(Effect.map(Option.getOrUndefined), Effect.orDie);
+
+const resolveOptions = Effect.fn(function* (
+  options: GitHubBrowserOptions,
+): Effect.fn.Return<ResolvedOptions> {
+  return {
     profileDir:
       options.profileDir ??
-      browserProfileDir(options.profile ?? process.env.ALCHEMY_PROFILE ?? DEFAULT_PROFILE_NAME),
+      browserProfileDir(
+        options.profile ?? (yield* envVar("ALCHEMY_PROFILE")) ?? DEFAULT_PROFILE_NAME,
+      ),
     origin: githubWebOrigin(options.baseUrl),
     credentials: options.credentials,
-  }));
+  };
+});
 
 const make = (resolved: ResolvedOptions) =>
   Effect.gen(function* () {
@@ -334,13 +344,13 @@ export const layer = (
  * the window. Unset variables leave their option undefined.
  */
 export const optionsFromEnv: Effect.Effect<GitHubBrowserOptions> = Effect.gen(function* () {
-  const env = yield* Effect.sync(() => ({
-    username: process.env.GITHUB_BROWSER_USERNAME,
-    password: process.env.GITHUB_BROWSER_PASSWORD,
-    totpSecret: process.env.GITHUB_BROWSER_TOTP_SECRET,
-    profileDir: process.env.ALCHEMY_GITHUB_BROWSER_PROFILE,
-    headless: process.env.GITHUB_BROWSER_HEADLESS,
-  }));
+  const env = {
+    username: yield* envVar("GITHUB_BROWSER_USERNAME"),
+    password: yield* envVar("GITHUB_BROWSER_PASSWORD"),
+    totpSecret: yield* envVar("GITHUB_BROWSER_TOTP_SECRET"),
+    profileDir: yield* envVar("ALCHEMY_GITHUB_BROWSER_PROFILE"),
+    headless: yield* envVar("GITHUB_BROWSER_HEADLESS"),
+  };
   if ((env.username === undefined) !== (env.password === undefined)) {
     return yield* Effect.die(
       new Error("GITHUB_BROWSER_USERNAME and GITHUB_BROWSER_PASSWORD must be set together"),

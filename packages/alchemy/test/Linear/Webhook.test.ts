@@ -93,7 +93,7 @@ test.provider.skipIf(!hasLinearCreds)(
       expect(yield* Effect.flip(webhook(v2.hookId))).toMatchObject(notFound("Webhook"));
       expect(yield* Effect.flip(webhook(v2.movedId))).toMatchObject(notFound("Webhook"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -115,7 +115,7 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect(yield* Effect.flip(webhook(webhookId))).toMatchObject(notFound("Webhook"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -152,5 +152,5 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect(yield* Effect.flip(webhook(existing))).toMatchObject(notFound("Webhook"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

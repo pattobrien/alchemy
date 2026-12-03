@@ -1,4 +1,4 @@
-import type { Label } from "@distilled.cloud/namespacelabs/private_devbox";
+import type { Label } from "@distilled.cloud/namespacelabs/unstable/private_devbox";
 import { createInternalTags, hasTags } from "alchemy/Tags";
 import * as Effect from "effect/Effect";
 

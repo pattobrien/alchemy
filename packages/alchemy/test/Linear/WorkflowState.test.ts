@@ -73,7 +73,7 @@ test.provider.skipIf(!hasLinearCreds)(
       expect((yield* workflowState(v2.reviewId)).archived).toBe(true);
       expect((yield* workflowState(v2.movedId)).archived).toBe(true);
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -97,7 +97,7 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect((yield* workflowState(stateId)).archived).toBe(true);
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -122,5 +122,5 @@ test.provider.skipIf(!hasLinearCreds)(
 
       yield* stack.destroy();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

@@ -73,5 +73,5 @@ test.provider.skipIf(!hasLinearCreds)(
       expect(yield* Effect.flip(issueLabel(v2.acmeId))).toMatchObject(notFound("IssueLabel"));
       expect(yield* Effect.flip(issueLabel(v2.customerId))).toMatchObject(notFound("IssueLabel"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

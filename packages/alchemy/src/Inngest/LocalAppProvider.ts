@@ -1,5 +1,5 @@
-import * as Inngest from "@distilled.cloud/inngest";
 import { Credentials } from "@distilled.cloud/inngest/Credentials";
+import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -77,7 +77,7 @@ export const LocalAppProvider = () =>
       );
 
       const observeFunctions = (devServer: string, appId: string) =>
-        Inngest.getV2Functions.items({ appId }).pipe(
+        InngestPreview.getV2Functions.items({ appId }).pipe(
           Stream.map((fn) => fn.slug),
           Stream.filter((slug): slug is string => slug !== undefined),
           Stream.runCollect,
@@ -148,7 +148,7 @@ export const LocalAppProvider = () =>
         read: Effect.fn(function* ({ olds, output }) {
           const appId = output?.appId ?? olds.appId;
           const devServer = olds.devServer ?? DEFAULT_DEV_SERVER;
-          const observed = yield* Inngest.getV2App({ appId }).pipe(
+          const observed = yield* InngestPreview.getV2App({ appId }).pipe(
             devServerCredentials(devServer),
             Effect.map((res) => res.data),
             Effect.catchTags({

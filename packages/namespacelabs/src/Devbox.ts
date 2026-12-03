@@ -20,7 +20,7 @@ import {
   type ServiceSpec,
   type UpdateRequest,
   type VersionControlSpec,
-} from "@distilled.cloud/namespacelabs/private_devbox";
+} from "@distilled.cloud/namespacelabs/unstable/private_devbox";
 import { Unowned } from "alchemy/AdoptPolicy";
 import { deepEqual, isResolved } from "alchemy/Diff";
 import { createPhysicalName } from "alchemy/PhysicalName";

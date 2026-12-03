@@ -3,6 +3,7 @@ import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as InngestApi from "@distilled.cloud/inngest";
 import { Credentials } from "@distilled.cloud/inngest/Credentials";
+import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
 import * as Inngest from "alchemy/Inngest";
 import * as Output from "alchemy/Output";
 import * as Effect from "effect/Effect";
@@ -48,7 +49,7 @@ const observeEnv = (name: string) =>
   );
 
 const findApp = (name: string, archived: boolean) =>
-  InngestApi.getV2Apps({ xInngestEnv: name, archived }).pipe(
+  InngestPreview.getV2Apps({ xInngestEnv: name, archived }).pipe(
     Effect.map((res) => res.data?.find((app) => app.id === APP_ID)),
   );
 

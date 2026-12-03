@@ -192,5 +192,5 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* stack.destroy();
       expect(yield* tagOf(getProject({ project: projectName }))).toBe("NotFound");
     }),
-  { timeout: 300_000 },
+  { tags: ["live"], timeout: 300_000 },
 );

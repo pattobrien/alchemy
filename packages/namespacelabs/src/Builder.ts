@@ -6,7 +6,7 @@ import {
   type EnsureBuildInstanceResponse,
   type GetBuilderConfigurationResponse,
   type InstanceShape,
-} from "@distilled.cloud/namespacelabs/builder";
+} from "@distilled.cloud/namespacelabs/unstable/builder";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";

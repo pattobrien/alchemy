@@ -12,7 +12,7 @@ import {
   type RunnerProfileSpec,
   type RunnerProfileStatus,
   type RunnerProfileWithStatus,
-} from "@distilled.cloud/namespacelabs/github_profile";
+} from "@distilled.cloud/namespacelabs/unstable/github_profile";
 import { Unowned } from "alchemy/AdoptPolicy";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";

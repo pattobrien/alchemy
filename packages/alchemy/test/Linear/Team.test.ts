@@ -24,7 +24,7 @@ test.provider.skipIf(!hasLinearCreds)(
 
       yield* stack.destroy();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -60,5 +60,5 @@ test.provider.skipIf(!hasLinearCreds)(
         triageEnabled: true,
       });
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

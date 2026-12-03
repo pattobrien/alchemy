@@ -44,7 +44,7 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect(yield* Effect.flip(issueLabel(v2.labelId))).toMatchObject(notFound("IssueLabel"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -75,5 +75,5 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect(yield* Effect.flip(issueLabel(existing))).toMatchObject(notFound("IssueLabel"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

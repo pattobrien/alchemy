@@ -1,7 +1,7 @@
 import * as NamespaceLabs from "@alchemy.run/namespacelabs";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import { fetchTemplate } from "@distilled.cloud/namespacelabs/private_devbox";
+import { fetchTemplate } from "@distilled.cloud/namespacelabs/unstable/private_devbox";
 import * as Effect from "effect/Effect";
 
 const { test } = Test.make({ providers: NamespaceLabs.providers() });
@@ -61,5 +61,5 @@ test.provider.skipIf(!hasNamespaceCreds)(
       yield* stack.destroy();
       expect(yield* live).toBeUndefined();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

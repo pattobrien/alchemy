@@ -209,7 +209,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       expect(yield* tagOf(getProject({ project: projectName }))).toBe("NotFound");
       expect(yield* tagOf(serviceAccountsGet({ slug: v1.account }))).toBe("NotFound");
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -241,7 +241,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* stack.destroy();
       expect(yield* tagOf(getProject({ project }))).toBe("NotFound");
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -295,7 +295,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* deleteConfig({ project, config: props.name });
       yield* stack.destroy();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -433,7 +433,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       expect(yield* tagOf(getProject({ project: sharedName }))).toBe("NotFound");
       expect(yield* tagOf(getProject({ project: appName }))).toBe("NotFound");
     }),
-  { timeout: 180_000 },
+  { tags: ["live"], timeout: 180_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -507,5 +507,5 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* stack.destroy();
       expect(yield* tagOf(getProject({ project }))).toBe("NotFound");
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
