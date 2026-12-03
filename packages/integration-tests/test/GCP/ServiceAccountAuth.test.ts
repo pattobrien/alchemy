@@ -20,6 +20,7 @@ import { CredentialsStore } from "alchemy/Auth/Credentials";
 import { ProfileStore } from "alchemy/Auth/Profile";
 import * as Interaction from "alchemy/Interaction";
 import * as ConfigProvider from "effect/ConfigProvider";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -71,6 +72,7 @@ const authLayer = Layer.provideMerge(
   GcpAuth,
   Layer.mergeAll(
     NodeServices.layer,
+    SecureRandom.layerWebCrypto,
     Layer.succeed(AuthProviders, {}),
     Layer.succeed(ProfileStore, makeFakeProfileStore()),
     Layer.succeed(CredentialsStore, makeFakeCredentialsStore()),

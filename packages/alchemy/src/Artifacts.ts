@@ -126,7 +126,7 @@ export const cached =
     Effect.gen(function* () {
       const artifacts = yield* Artifacts;
       const cached = yield* artifacts.get<A | Effect.Effect<A, Err>>(id);
-      if (cached) {
+      if (cached !== undefined) {
         if (Effect.isEffect(cached)) {
           return yield* cached;
         }
@@ -134,15 +134,13 @@ export const cached =
       }
       const deferred = yield* Deferred.make<A, Err>();
       yield* artifacts.set(id, Deferred.await(deferred));
+      // Settle waiters on every exit, or a failed or interrupted run leaves
+      // them waiting forever. Only a success is cached: a later caller
+      // retries instead of replaying the failure.
       return yield* eff.pipe(
-        // `onExit` also runs on failure and interruption, so concurrent
-        // waiters always learn how the computation ended. Only a success is
-        // kept; after a failure the next caller computes again.
         Effect.onExit((exit) =>
-          Deferred.done(deferred, exit).pipe(
-            Effect.andThen(
-              Exit.isSuccess(exit) ? artifacts.set(id, exit.value) : artifacts.delete(id),
-            ),
+          (Exit.isSuccess(exit) ? artifacts.set(id, exit.value) : artifacts.delete(id)).pipe(
+            Effect.andThen(Deferred.done(deferred, exit)),
           ),
         ),
       );

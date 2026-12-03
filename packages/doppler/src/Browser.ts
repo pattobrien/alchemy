@@ -2,6 +2,7 @@ import { browserProfileDir } from "alchemy/Auth/Paths";
 import { DEFAULT_PROFILE_NAME } from "alchemy/Auth/Profile";
 import * as Browser from "alchemy/Browser";
 import { UserFacingError } from "alchemy/UserFacingError";
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -87,14 +88,14 @@ const settle = async (page: Page, timeout: number) => {
   return inWorkplace(new URL(page.url()));
 };
 
-const resolveProfileDir = (options: DopplerProfileOptions) =>
-  Effect.sync(
-    () =>
-      options.profileDir ??
-      browserProfileDir(
-        options.profile ?? `${process.env.ALCHEMY_PROFILE ?? DEFAULT_PROFILE_NAME}-doppler`,
-      ),
-  );
+const envVar = (name: string) =>
+  Config.option(Config.String(name)).pipe(Effect.map(Option.getOrUndefined), Effect.orDie);
+
+const resolveProfileDir = Effect.fn(function* (options: DopplerProfileOptions) {
+  if (options.profileDir !== undefined) return options.profileDir;
+  if (options.profile !== undefined) return browserProfileDir(options.profile);
+  return browserProfileDir(`${(yield* envVar("ALCHEMY_PROFILE")) ?? DEFAULT_PROFILE_NAME}-doppler`);
+});
 
 const sessionOf = (
   options: DopplerBrowserOptions,
@@ -150,28 +151,28 @@ export const layer = (
     ),
   );
 
-const storageStateFromEnv = Effect.suspend(() => {
-  const json = process.env.DOPPLER_BROWSER_STORAGE_STATE;
-  return json === undefined
+const storageStateFromEnv = Effect.flatMap(envVar("DOPPLER_BROWSER_STORAGE_STATE"), (json) =>
+  json === undefined
     ? Effect.succeedNone
     : Schema.decodeEffect(Schema.fromJsonString(Browser.StorageState))(json).pipe(
         Effect.asSome,
         Effect.catch(() =>
           Effect.die(new Error("DOPPLER_BROWSER_STORAGE_STATE is not a Playwright storage state")),
         ),
-      );
-});
+      ),
+);
 
 export const fromEnv = (overrides: DopplerProfileOptions = {}) =>
   Layer.unwrap(
-    Effect.map(storageStateFromEnv, (storageState) =>
-      layer({
-        profileDir: process.env.ALCHEMY_DOPPLER_BROWSER_PROFILE,
-        headless: process.env.DOPPLER_BROWSER_HEADLESS !== "0",
+    Effect.gen(function* () {
+      const storageState = yield* storageStateFromEnv;
+      return layer({
+        profileDir: yield* envVar("ALCHEMY_DOPPLER_BROWSER_PROFILE"),
+        headless: (yield* envVar("DOPPLER_BROWSER_HEADLESS")) !== "0",
         storageState: Option.getOrUndefined(storageState),
         ...overrides,
-      }),
-    ),
+      });
+    }),
   );
 
 const signedIn = (profileDir: string, headless: boolean, timeout: number) =>
@@ -183,7 +184,7 @@ export const login = Effect.fn("Doppler.browserLogin")(function* (
   options: Omit<DopplerProfileOptions, "headless"> = {},
 ) {
   const profileDir = yield* resolveProfileDir({
-    profileDir: process.env.ALCHEMY_DOPPLER_BROWSER_PROFILE,
+    profileDir: yield* envVar("ALCHEMY_DOPPLER_BROWSER_PROFILE"),
     ...options,
   });
   if (!(yield* signedIn(profileDir, false, 30 * 60_000))) {
@@ -199,7 +200,7 @@ export const exportStorageState = Effect.fn("Doppler.browserExport")(function* (
   options: Pick<DopplerProfileOptions, "profile" | "profileDir"> = {},
 ) {
   const profileDir = yield* resolveProfileDir({
-    profileDir: process.env.ALCHEMY_DOPPLER_BROWSER_PROFILE,
+    profileDir: yield* envVar("ALCHEMY_DOPPLER_BROWSER_PROFILE"),
     ...options,
   });
   const session = yield* Browser.Browser.use((browser) =>

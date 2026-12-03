@@ -1,4 +1,4 @@
-import * as directory from "@distilled.cloud/gcp/unstable/admin_directory_v1";
+import * as directory from "@distilled.cloud/gcp/admin_directory_v1";
 import * as Effect from "effect/Effect";
 import { MinimumLogLevel } from "effect/References";
 import * as Schedule from "effect/Schedule";

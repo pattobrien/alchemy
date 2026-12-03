@@ -1,8 +1,10 @@
+import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import type * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import type { Page } from "playwright-core";
@@ -76,14 +78,14 @@ const settle = async (page: Page, timeout: number) => {
   return inWorkspace(new URL(page.url()));
 };
 
-const resolveProfileDir = (options: LinearProfileOptions) =>
-  Effect.sync(
-    () =>
-      options.profileDir ??
-      browserProfileDir(
-        options.profile ?? `${process.env.ALCHEMY_PROFILE ?? DEFAULT_PROFILE_NAME}-linear`,
-      ),
-  );
+const envVar = (name: string) =>
+  Config.option(Config.String(name)).pipe(Effect.map(Option.getOrUndefined), Effect.orDie);
+
+const resolveProfileDir = Effect.fn(function* (options: LinearProfileOptions) {
+  if (options.profileDir !== undefined) return options.profileDir;
+  if (options.profile !== undefined) return browserProfileDir(options.profile);
+  return browserProfileDir(`${(yield* envVar("ALCHEMY_PROFILE")) ?? DEFAULT_PROFILE_NAME}-linear`);
+});
 
 const sessionOf = (
   options: LinearBrowserOptions,
@@ -138,27 +140,27 @@ export const layer = (
     ),
   );
 
-const storageStateFromEnv = Effect.suspend(() => {
-  const json = process.env.LINEAR_BROWSER_STORAGE_STATE;
-  return json === undefined
+const storageStateFromEnv = Effect.flatMap(envVar("LINEAR_BROWSER_STORAGE_STATE"), (json) =>
+  json === undefined
     ? Effect.undefined
     : Schema.decodeEffect(Schema.fromJsonString(Browser.StorageState))(json).pipe(
         Effect.catch(() =>
           Effect.die(new Error("LINEAR_BROWSER_STORAGE_STATE is not a Playwright storage state")),
         ),
-      );
-});
+      ),
+);
 
 export const fromEnv = (overrides: LinearProfileOptions = {}) =>
   Layer.unwrap(
-    Effect.map(storageStateFromEnv, (storageState) =>
-      layer({
-        profileDir: process.env.ALCHEMY_LINEAR_BROWSER_PROFILE,
-        headless: process.env.LINEAR_BROWSER_HEADLESS !== "0",
+    Effect.gen(function* () {
+      const storageState = yield* storageStateFromEnv;
+      return layer({
+        profileDir: yield* envVar("ALCHEMY_LINEAR_BROWSER_PROFILE"),
+        headless: (yield* envVar("LINEAR_BROWSER_HEADLESS")) !== "0",
         storageState,
         ...overrides,
-      }),
-    ),
+      });
+    }),
   );
 
 const signedIn = (profileDir: string, headless: boolean, timeout: number) =>
@@ -170,7 +172,7 @@ export const login = Effect.fn("Linear.browserLogin")(function* (
   options: Omit<LinearProfileOptions, "headless"> = {},
 ) {
   const profileDir = yield* resolveProfileDir({
-    profileDir: process.env.ALCHEMY_LINEAR_BROWSER_PROFILE,
+    profileDir: yield* envVar("ALCHEMY_LINEAR_BROWSER_PROFILE"),
     ...options,
   });
   if (yield* signedIn(profileDir, true, 10_000)) return { profileDir };
@@ -187,7 +189,7 @@ export const exportStorageState = Effect.fn("Linear.browserExport")(function* (
   options: Pick<LinearProfileOptions, "profile" | "profileDir"> = {},
 ) {
   const profileDir = yield* resolveProfileDir({
-    profileDir: process.env.ALCHEMY_LINEAR_BROWSER_PROFILE,
+    profileDir: yield* envVar("ALCHEMY_LINEAR_BROWSER_PROFILE"),
     ...options,
   });
   const session = yield* Browser.Browser.use((browser) =>

@@ -169,7 +169,10 @@ export const PolicyProvider = () =>
         Effect.catchTag(
           "PolicyFileRejected",
           (error) =>
-            new PolicyRejected({ message: error.message, findings: error.body?.data ?? [] }),
+            new PolicyRejected({
+              message: error.message,
+              findings: typeof error.body === "object" ? (error.body.data ?? []) : [],
+            }),
         ),
       );
       return attributes(tailnet, stored);

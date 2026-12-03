@@ -9,6 +9,7 @@ import { AuthProviders, getAuthProvider } from "alchemy/Auth/AuthProvider";
 import { ProfileStore } from "alchemy/Auth/Profile";
 import * as Interaction from "alchemy/Interaction";
 import * as ConfigProvider from "effect/ConfigProvider";
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
@@ -55,6 +56,7 @@ const testLayer = (client: HttpClient.HttpClient) =>
     Layer.provideMerge(
       Layer.mergeAll(
         NodeServices.layer,
+        SecureRandom.layerWebCrypto,
         Layer.succeed(AuthProviders, {}),
         Layer.succeed(ProfileStore, makeFakeProfileStore()),
         Layer.succeed(HttpClient.HttpClient, client),

@@ -81,7 +81,7 @@ test.provider.skipIf(!hasLinearCreds)(
       const goneWorkspace = yield* Effect.flip(template(v3.workspaceTemplateId));
       expect(goneWorkspace).toMatchObject(missing(v3.workspaceTemplateId));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -106,5 +106,5 @@ test.provider.skipIf(!hasLinearCreds)(
       const gone = yield* Effect.flip(template(templateId));
       expect(gone).toMatchObject(missing(templateId));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

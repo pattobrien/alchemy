@@ -1,6 +1,7 @@
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as InngestApi from "@distilled.cloud/inngest";
+import * as InngestV1 from "@distilled.cloud/inngest/v1";
 import { adopt } from "alchemy/AdoptPolicy";
 import * as Inngest from "alchemy/Inngest";
 import type * as Plan from "alchemy/Plan";
@@ -27,7 +28,7 @@ const actionOf = (plan: Plan.Plan, logicalId: string) =>
   Object.values(plan.resources).find((node) => node.resource.LogicalId === logicalId)?.action;
 
 const observe = (id: string) =>
-  InngestApi.v1.getWebhook({ id }).pipe(
+  InngestV1.getWebhook({ id }).pipe(
     Effect.map((res) => res.data),
     Effect.catchTag("WebhookNotFound", () => Effect.succeed(undefined)),
   );

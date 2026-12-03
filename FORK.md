@@ -22,8 +22,7 @@ upstream has not merged yet.
 - `detectOidcToken` in `packages/alchemy/src/Auth/OidcToken.ts` fails when the GitHub Actions token
   request fails, so a caller can retry it.
 - `registry` credentials for a `Cloudflare.Container` pre-built `image`, passed to `Docker.image.pull`.
-- Fixes with open upstream PRs: `Artifacts.cached` completes its waiters on failure
-  ([#1853](https://github.com/alchemy-run/alchemy/pull/1853)) and typed Stack stages
+- Fixes with open upstream PRs: typed Stack stages
   ([#2131](https://github.com/alchemy-run/alchemy/pull/2131)).
 - The Namespace provider in `packages/namespacelabs`: `RunnerProfile`, `DevboxTemplate`, `Devbox`
   and `Builder` on the fork's `@distilled.cloud/namespacelabs` SDK, with its `NamespaceLabs` auth

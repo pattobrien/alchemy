@@ -3,6 +3,7 @@ import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as InngestApi from "@distilled.cloud/inngest";
 import { Credentials, fromApiKey } from "@distilled.cloud/inngest/Credentials";
+import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
 import * as Alchemy from "alchemy";
 import * as Inngest from "alchemy/Inngest";
 import * as Output from "alchemy/Output";
@@ -59,7 +60,7 @@ const onDevServer = (port: number) =>
   );
 
 const listFunctions = (port: number) =>
-  InngestApi.getV2Functions.items({ appId: APP_ID }).pipe(
+  InngestPreview.getV2Functions.items({ appId: APP_ID }).pipe(
     Stream.map((fn) => fn.slug),
     Stream.runCollect,
     Effect.map((slugs) => [...slugs].sort()),
@@ -91,7 +92,7 @@ test.provider(
       expect(yield* listFunctions(port)).toEqual(["ping"]);
 
       yield* stack.deploy(devServer(port));
-      const removed = yield* InngestApi.getV2App({ appId: APP_ID }).pipe(
+      const removed = yield* InngestPreview.getV2App({ appId: APP_ID }).pipe(
         onDevServer(port),
         Effect.flip,
       );
@@ -151,7 +152,7 @@ const remoteApp = Effect.gen(function* () {
 });
 
 const listCloudFunctions = (environment: string) =>
-  InngestApi.getV2Functions.items({ appId: APP_ID, xInngestEnv: environment }).pipe(
+  InngestPreview.getV2Functions.items({ appId: APP_ID, xInngestEnv: environment }).pipe(
     Stream.map((fn) => fn.slug),
     Stream.runCollect,
     Effect.map((slugs) => [...slugs].sort()),

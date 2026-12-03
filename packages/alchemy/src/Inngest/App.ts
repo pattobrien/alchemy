@@ -1,4 +1,4 @@
-import * as Inngest from "@distilled.cloud/inngest";
+import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
@@ -193,9 +193,9 @@ export const AppProvider = () =>
   Provider.effect(
     AppResource,
     Effect.gen(function* () {
-      const syncApp = yield* Inngest.syncV2App;
-      const getApp = yield* Inngest.getV2App;
-      const listFunctions = yield* Inngest.getV2Functions;
+      const syncApp = yield* InngestPreview.syncV2App;
+      const getApp = yield* InngestPreview.getV2App;
+      const listFunctions = yield* InngestPreview.getV2Functions;
       const environments = yield* makeBranchEnvironmentApi;
 
       const observe = (appId: string, environment: string | undefined) =>

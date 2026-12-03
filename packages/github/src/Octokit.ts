@@ -1,6 +1,6 @@
 import { createSign } from "node:crypto";
 import { Credentials } from "@distilled.cloud/github/Credentials";
-import type { ConfigError } from "@distilled.cloud/github/Errors";
+import type { ConfigError, GithubAppAuthError } from "@distilled.cloud/github/Errors";
 import { Octokit as _Octokit } from "@octokit/rest";
 import type { AuthError } from "alchemy/Auth/AuthProvider";
 import * as Data from "effect/Data";
@@ -16,15 +16,18 @@ import { effectiveGitHubBaseUrl } from "./BaseUrl.ts";
  */
 export const octokitFor = (
   baseUrl: string | undefined,
-): Effect.Effect<_Octokit, AuthError | ConfigError, Credentials> =>
+): Effect.Effect<_Octokit, AuthError | ConfigError | GithubAppAuthError, Credentials> =>
   Effect.gen(function* () {
     const apiBaseUrl = yield* effectiveGitHubBaseUrl(baseUrl);
     const { token, userAgent } = yield* yield* Credentials;
     return new _Octokit({ auth: Redacted.value(token), baseUrl: apiBaseUrl, userAgent });
   });
 
-export const Octokit: Effect.Effect<_Octokit, AuthError | ConfigError, Credentials> =
-  octokitFor(undefined);
+export const Octokit: Effect.Effect<
+  _Octokit,
+  AuthError | ConfigError | GithubAppAuthError,
+  Credentials
+> = octokitFor(undefined);
 
 /**
  * An Octokit authenticated as a GitHub App: a short-lived RS256 JWT signed

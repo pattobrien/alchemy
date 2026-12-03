@@ -1,4 +1,4 @@
-import * as directory from "@distilled.cloud/gcp/unstable/admin_directory_v1";
+import * as directory from "@distilled.cloud/gcp/admin_directory_v1";
 import { Unowned } from "alchemy/AdoptPolicy";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
@@ -128,7 +128,7 @@ export const DomainProvider = () =>
 
       if (current === undefined) {
         current = yield* directory
-          .insertDomains({ customer, body: { domainName: news.domainName } })
+          .insertDomains({ customer, domainName: news.domainName })
           .pipe(Effect.catchTag("Conflict", () => Effect.undefined));
         if (current === undefined) {
           current = yield* getDomain(customer, news.domainName);

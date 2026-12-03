@@ -1,4 +1,4 @@
-import * as directory from "@distilled.cloud/gcp/unstable/admin_directory_v1";
+import * as directory from "@distilled.cloud/gcp/admin_directory_v1";
 import { Unowned } from "alchemy/AdoptPolicy";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
@@ -290,7 +290,7 @@ export const UserProvider = () =>
 
       if (current === undefined) {
         current = yield* directory
-          .insertUsers({ body: createBody(news) })
+          .insertUsers(createBody(news))
           .pipe(Effect.catchTag("Conflict", () => Effect.undefined));
         if (current === undefined) {
           current = yield* getUser(news.primaryEmail);
@@ -305,13 +305,11 @@ export const UserProvider = () =>
 
       const patch = changedFields(current, news);
       if (Object.keys(patch).length > 0) {
-        current = yield* retryWhilePropagating(directory.updateUsers({ userKey, body: patch }));
+        current = yield* retryWhilePropagating(directory.updateUsers({ userKey, ...patch }));
       }
 
       if (news.isAdmin !== undefined && news.isAdmin !== (current.isAdmin ?? false)) {
-        yield* retryWhilePropagating(
-          directory.makeAdminUsers({ userKey, body: { status: news.isAdmin } }),
-        );
+        yield* retryWhilePropagating(directory.makeAdminUsers({ userKey, status: news.isAdmin }));
         current = { ...current, isAdmin: news.isAdmin };
       }
 

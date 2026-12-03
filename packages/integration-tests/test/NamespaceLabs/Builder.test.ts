@@ -38,5 +38,5 @@ test.provider.skipIf(!hasNamespaceCreds)(
 
       yield* stack.destroy();
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

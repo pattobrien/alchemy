@@ -67,7 +67,7 @@ test.provider(
       const remaining = yield* liveApps(name);
       expect(remaining).toEqual([]);
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider(
@@ -94,5 +94,5 @@ test.provider(
       const remaining = yield* liveApps(name);
       expect(remaining).toEqual([]);
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );

@@ -1,10 +1,9 @@
-import type { ConfigError } from "@distilled.cloud/core/errors";
 import {
   Credentials,
   DEFAULT_API_BASE_URL,
-  DEFAULT_TAILNET,
   makeClientCredentials,
   type Config,
+  type TokenRequestFailed,
 } from "@distilled.cloud/tailscale";
 import {
   deferUntilFirstUse,
@@ -25,7 +24,6 @@ export {
   Credentials,
   CredentialsFromEnv,
   DEFAULT_API_BASE_URL,
-  DEFAULT_TAILNET,
   fromApiKey,
   fromClientCredentials,
   type Config as CredentialsConfig,
@@ -33,15 +31,9 @@ export {
 
 const toClient = (
   auth: TailscaleAuth,
-): Effect.Effect<Effect.Effect<Config, ConfigError>, never, HttpClient.HttpClient> =>
+): Effect.Effect<Effect.Effect<Config, TokenRequestFailed>, never, HttpClient.HttpClient> =>
   auth.type === "apiKey"
-    ? Effect.succeed(
-        Effect.succeed({
-          token: auth.apiKey,
-          apiBaseUrl: DEFAULT_API_BASE_URL,
-          tailnet: DEFAULT_TAILNET,
-        }),
-      )
+    ? Effect.succeed(Effect.succeed({ token: auth.apiKey, apiBaseUrl: DEFAULT_API_BASE_URL }))
     : makeClientCredentials({ clientId: auth.clientId, clientSecret: auth.clientSecret });
 
 /**

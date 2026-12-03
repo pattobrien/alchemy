@@ -66,7 +66,7 @@ test.provider.skipIf(!hasLinearCreds)(
       expect(yield* Effect.flip(customView(v2.urgentId))).toMatchObject(notFound("CustomView"));
       expect(yield* Effect.flip(customView(v2.workspaceId))).toMatchObject(notFound("CustomView"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -99,7 +99,7 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect(yield* Effect.flip(customView(existing))).toMatchObject(notFound("CustomView"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasLinearCreds)(
@@ -115,5 +115,5 @@ test.provider.skipIf(!hasLinearCreds)(
       yield* stack.destroy();
       expect(yield* Effect.flip(customView(viewId))).toMatchObject(notFound("CustomView"));
     }),
-  { timeout: 120_000 },
+  { tags: ["live"], timeout: 120_000 },
 );
