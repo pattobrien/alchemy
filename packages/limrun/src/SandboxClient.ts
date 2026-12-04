@@ -46,7 +46,12 @@ export type Command = Sandbox.Command;
  */
 export type ExecOptions = Sandbox.ExecOptions;
 
-/** What a finished command printed, and its exit code. A non-zero exit code is returned, not failed. */
+/**
+ * What a finished command printed, and its exit code. A non-zero exit code
+ * is returned, not failed. `exitCode` is -1 when no exit event arrives, the
+ * same value a cancelled process reports. Output is collected line by line,
+ * so each line ends with a newline and binary output is not preserved.
+ */
 export interface ExecResult extends Sandbox.ExecResult {
   /** Limrun's id for the execution. */
   readonly execId: string;
@@ -105,7 +110,7 @@ export interface Files extends Sandbox.Files<LimrunError, EntryInfo> {}
  * A TCP port inside a Limrun sandbox, reached through Limrun's port
  * forward; the sandbox has no public address. `connect` opens a raw TCP
  * connection. `fetch` fails with `Limrun.PortFetchUnavailable`: HTTP over
- * the port forward needs a client the Limrun SDK does not offer yet.
+ * the port forward is not implemented yet.
  */
 export interface Port extends Sandbox.SandboxPort<LimrunError> {
   readonly port: number;
@@ -120,7 +125,8 @@ export interface Port extends Sandbox.SandboxPort<LimrunError> {
 /**
  * What you can do with a sandbox, however you got it. Calls into a sandbox
  * Limrun has ended fail with `InstanceNotRunning` or `ConfigError`.
- * Commands and file calls reset its inactivity timer.
+ * Commands and file calls reset its inactivity timer. There is no `pty`:
+ * Limrun's guest API has no terminal operation.
  */
 export interface SandboxOperations
   extends

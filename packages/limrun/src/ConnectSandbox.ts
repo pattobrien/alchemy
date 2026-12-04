@@ -14,9 +14,11 @@ import type { ConnectedSandbox } from "./SandboxClient.ts";
  * calls reset that timer. Calls into an ended sandbox fail until the next
  * deploy creates a new one.
  *
- * Limrun has no API to mint or scope an API key and no federation an
- * Alchemy host can use, so the host gets the deployer's own
- * organization-wide API key, bound as a secret.
+ * Limrun has no API to mint or scope an API key. It has workload identity
+ * federation, and the SDK ships the token exchange, but the trust can only
+ * be created in Limrun's console and these bindings do not use it yet. So
+ * the host gets the deployer's own organization-wide API key, bound as a
+ * secret.
  *
  * ### Running commands in a declared sandbox
  * **Example:** Run a build on request

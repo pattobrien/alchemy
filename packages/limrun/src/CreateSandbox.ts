@@ -68,9 +68,11 @@ export interface SandboxesClient {
  * them up early. Labels you pass to `create` merge underneath; they never
  * replace the `alchemy.*` ones.
  *
- * Limrun has no API to mint or scope an API key and no federation an
- * Alchemy host can use, so the host gets the deployer's own
- * organization-wide API key, bound as a secret. It can do anything the
+ * Limrun has no API to mint or scope an API key. It has workload identity
+ * federation, and the SDK ships the token exchange, but the trust can only
+ * be created in Limrun's console and these bindings do not use it yet. So
+ * the host gets the deployer's own organization-wide API key, bound as a
+ * secret. It can do anything the
  * deployer's key can.
  *
  * Limrun's guest API has no stdin: `exec` uploads `stdin` to a file in

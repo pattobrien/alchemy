@@ -56,7 +56,10 @@ test.provider(
       );
       const id = first.sandboxId;
       expect(first.program?.port).toEqual(3000);
-      expect(yield* curlInGuest(id, 3000)).toMatchObject({
+      const envMode = yield* runInGuest(id, `stat -f %Lp "$HOME"/.alchemy/program/*/.env`);
+      expect(envMode).toEqual("600");
+      const served = yield* curlInGuest(id, 3000);
+      expect(served).toMatchObject({
         version: 1,
         greeting: "hello-from-limrun",
         node: expect.stringMatching(/^v\d+/),
@@ -68,7 +71,8 @@ test.provider(
       const changed = yield* stack.deploy(v2);
       expect(changed.sandboxId).toEqual(id);
       expect(changed.program?.codeHash).not.toEqual(first.program?.codeHash);
-      expect(yield* curlInGuest(id, 3000)).toMatchObject({ version: 2 });
+      const servedChanged = yield* curlInGuest(id, 3000);
+      expect(servedChanged).toMatchObject({ version: 2 });
 
       const greeting = Effect.gen(function* () {
         return yield* AgentNewGreeting;
@@ -77,7 +81,8 @@ test.provider(
       expect(regreeted.sandboxId).toEqual(id);
       expect(regreeted.program?.codeHash).toEqual(changed.program?.codeHash);
       expect(regreeted.program?.envHash).not.toEqual(changed.program?.envHash);
-      expect(yield* curlInGuest(id, 3000)).toMatchObject({
+      const servedRegreeted = yield* curlInGuest(id, 3000);
+      expect(servedRegreeted).toMatchObject({
         version: 2,
         greeting: "hola-from-limrun",
       });
@@ -93,7 +98,8 @@ test.provider(
       expect(stopped.resources.Agent.action).toBe("update");
       const healed = yield* stack.deploy(greeting);
       expect(healed.sandboxId).toEqual(id);
-      expect(yield* curlInGuest(id, 3000)).toMatchObject({ version: 2 });
+      const servedHealed = yield* curlInGuest(id, 3000);
+      expect(servedHealed).toMatchObject({ version: 2 });
 
       const replaced = yield* stack.deploy(
         Effect.gen(function* () {
@@ -102,11 +108,14 @@ test.provider(
       );
       expect(replaced.sandboxId).not.toEqual(id);
       expect(replaced.inactivityTimeout).toBe("4m0s");
-      expect(["terminating", "terminated"]).toContain(yield* instanceState(id));
-      expect(yield* curlInGuest(replaced.sandboxId, 3000)).toMatchObject({ version: 2 });
+      const replacedState = yield* instanceState(id);
+      expect(["terminating", "terminated"]).toContain(replacedState);
+      const servedReplaced = yield* curlInGuest(replaced.sandboxId, 3000);
+      expect(servedReplaced).toMatchObject({ version: 2 });
 
       yield* stack.destroy();
-      expect(["terminating", "terminated"]).toContain(yield* instanceState(replaced.sandboxId));
+      const destroyedState = yield* instanceState(replaced.sandboxId);
+      expect(["terminating", "terminated"]).toContain(destroyedState);
     }),
   { tags, timeout: 120_000 },
 );

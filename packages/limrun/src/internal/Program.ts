@@ -6,9 +6,9 @@ import { sha256Object } from "alchemy/Util/sha256";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
-import * as Stream from "effect/Stream";
 import type * as rolldown from "rolldown";
 import { InvalidEnvName, ProgramStartFailed } from "../Errors.ts";
+import { collectExec } from "./Exec.ts";
 
 /** What a sandbox's program is: the props that shape its bundle. */
 export interface ProgramSource {
@@ -91,7 +91,8 @@ export const bundleProgram = Effect.fn(function* (source: ProgramSource) {
     content:
       typeof file.content === "string" ? new TextEncoder().encode(file.content) : file.content,
   }));
-  return { files, hash: (yield* sha256Object({ bundle: output.hash })).slice(0, 16) };
+  const hash = yield* sha256Object({ bundle: output.hash });
+  return { files, hash: hash.slice(0, 16) };
 });
 
 /** The hash of a process environment. */
@@ -101,22 +102,7 @@ export const envHashOf = (env: Record<string, unknown>) =>
 /** Run a command line in the sandbox and wait for it to exit. */
 export const runInGuest = Effect.fn(function* (commandLine: string, timeoutSeconds: number) {
   const { execId } = yield* macos.createExec({ command: "run", commandLine, timeoutSeconds });
-  const events = yield* Stream.runCollect(macos.streamExecEvents({ execId })).pipe(
-    Effect.retry({
-      while: (error) => error._tag === "ExecStreamClosed",
-      schedule: Schedule.spaced("500 millis"),
-      times: 3,
-    }),
-  );
-  const stdout: string[] = [];
-  const stderr: string[] = [];
-  let exitCode = -1;
-  for (const event of events) {
-    if (event._tag === "Stdout") stdout.push(event.line);
-    if (event._tag === "Stderr") stderr.push(event.line);
-    if (event._tag === "ExitCode") exitCode = event.exitCode;
-  }
-  return { exitCode, stdout, stderr };
+  return yield* collectExec(macos.streamExecEvents({ execId }));
 });
 
 const listening = (port: number) => `curl -s -o /dev/null --max-time 2 http://127.0.0.1:${port}/`;
@@ -151,24 +137,26 @@ export const deployProgram = Effect.fn(function* (input: {
   const { files, hash } = yield* bundleProgram(input.source);
 
   const previous = input.previous;
-  const running =
+  const unchanged =
     previous !== undefined &&
     previous.codeHash === hash &&
     previous.envHash === envHash &&
-    previous.port === port &&
-    (yield* isProgramRunning(previous));
-  if (running) return previous;
+    previous.port === port;
+  if (unchanged) {
+    const running = yield* isProgramRunning(previous);
+    if (running) return previous;
+  }
 
   const guestDir = `"$HOME/${DIR}/${hash}"`;
   const prepared = yield* runInGuest(
     `mkdir -p ${guestDir} && (umask 077 && : > ${guestDir}/.env) && printf %s "$HOME"`,
     10,
   );
-  const home = prepared.stdout.join("");
+  const home = prepared.stdout.trim();
   if (prepared.exitCode !== 0 || !home.startsWith("/")) {
     return yield* new ProgramStartFailed({
       message: `${id}'s program folder could not be prepared (exit code ${prepared.exitCode})`,
-      log: [...prepared.stdout, ...prepared.stderr].join("\n"),
+      log: prepared.stdout + prepared.stderr,
     });
   }
   const dir = `${home}/${DIR}/${hash}`;
@@ -185,6 +173,7 @@ export const deployProgram = Effect.fn(function* (input: {
   const started = yield* runInGuest(
     [
       `cd ${guestDir} || exit 1`,
+      `chmod 600 ${guestDir}/.env || exit 1`,
       `[ -f ${PID_FILE} ] && kill "$(cat ${PID_FILE})" 2>/dev/null`,
       `lsof -ti tcp:${port} -sTCP:LISTEN | xargs kill 2>/dev/null`,
       `for i in {1..40}; do lsof -ti tcp:${port} -sTCP:LISTEN >/dev/null || break; sleep 0.25; done`,
@@ -197,7 +186,7 @@ export const deployProgram = Effect.fn(function* (input: {
   if (started.exitCode !== 0) {
     return yield* new ProgramStartFailed({
       message: `${id}'s program did not start (exit code ${started.exitCode})`,
-      log: [...started.stdout, ...started.stderr].join("\n"),
+      log: started.stdout + started.stderr,
     });
   }
 
@@ -205,7 +194,7 @@ export const deployProgram = Effect.fn(function* (input: {
     `kill -0 "$(cat ${PID_FILE})" 2>/dev/null || { echo exited; exit 0; }; ${listening(port)} && echo listening || echo starting`,
     10,
   ).pipe(
-    Effect.map((result) => result.stdout.join("").trim()),
+    Effect.map((result) => result.stdout.trim()),
     Effect.repeat({
       schedule: Schedule.spaced("1 second"),
       until: (state) => state !== "starting",
@@ -219,7 +208,7 @@ export const deployProgram = Effect.fn(function* (input: {
         ready === "exited"
           ? `${id}'s program exited before listening on port ${port}`
           : `${id}'s program did not listen on port ${port} within 30 seconds`,
-      log: log.stdout.join("\n"),
+      log: log.stdout,
     });
   }
   yield* runInGuest(

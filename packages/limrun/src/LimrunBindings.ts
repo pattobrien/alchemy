@@ -1,10 +1,11 @@
 /**
  * How Limrun bindings reach Limrun from any host.
  *
- * Limrun has no API to mint or scope an API key, its access tokens last at
- * most four hours and can't be renewed, and workload identity federation
- * can only be set up in its console. So no federated or scoped path
- * exists: every binding binds the deployer's own organization-wide API key
+ * Limrun has no API to mint or scope an API key, and its access tokens last
+ * at most four hours and can't be renewed. Limrun has workload identity
+ * federation, and the SDK ships the token exchange, but the trust can only
+ * be created in Limrun's console and these bindings do not use it yet. So
+ * every binding binds the deployer's own organization-wide API key
  * into the host as a secret (`LIMRUN_API_KEY`), with the deployer's API
  * URLs (`LIMRUN_BASE_URL`, `LIMRUN_STS_BASE_URL`). The key stays
  * `Redacted` from the deployer's credentials to the host's env, and every

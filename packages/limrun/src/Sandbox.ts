@@ -4,6 +4,7 @@ import * as LimrunRetry from "@distilled.cloud/limrun/Retry";
 import { Unowned } from "alchemy/AdoptPolicy";
 import type * as Bundle from "alchemy/Bundle/Bundle";
 import { isResolved } from "alchemy/Diff";
+import type { Input } from "alchemy/Input";
 import { isOutput } from "alchemy/Output";
 import { Platform, type Main, type PlatformProps } from "alchemy/Platform";
 import * as Provider from "alchemy/Provider";
@@ -18,8 +19,8 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import { LimrunUnexpectedResponse, SandboxTerminated, SandboxWaitTimedOut } from "./Errors.ts";
-import { isGone, toGoDuration } from "./internal/Instance.ts";
+import { LimrunUnexpectedResponse, SandboxWaitTimedOut } from "./Errors.ts";
+import { isGone, toGoDuration, waitUntilReady } from "./internal/Instance.ts";
 import {
   definedLabels,
   generationLabels,
@@ -357,38 +358,6 @@ const findGeneration = Effect.fn(function* (kind: SandboxKind, id: string, insta
   return Array.from(found)[0];
 });
 
-const waitUntilReady = Effect.fn(function* (kind: SandboxKind, instance: Instance) {
-  const current =
-    instance.status.state === "ready"
-      ? instance
-      : yield* instanceApi(kind)
-          .get({ id: instance.metadata.id })
-          .pipe(
-            Effect.repeat({
-              schedule: Schedule.spaced("2 seconds"),
-              until: (got) => got.status.state === "ready" || isGone(got.status.state),
-              times: 30,
-            }),
-          );
-  if (isGone(current.status.state)) {
-    return yield* new SandboxTerminated({
-      message: `Limrun ended sandbox ${current.metadata.id} before it was ready: ${
-        current.status.errorMessage ?? current.status.terminationReason ?? "no reason given"
-      }`,
-      sandboxId: current.metadata.id,
-      reason: current.status.errorMessage ?? current.status.terminationReason,
-    });
-  }
-  if (current.status.state !== "ready") {
-    return yield* new SandboxWaitTimedOut({
-      message: `Sandbox ${current.metadata.id} was not ready within 60 seconds`,
-      sandboxId: current.metadata.id,
-      state: current.status.state,
-    });
-  }
-  return current;
-});
-
 const observeEnsured = (kind: SandboxKind, sandboxId: string) =>
   instanceApi(kind)
     .get({ id: sandboxId })
@@ -478,13 +447,17 @@ const waitUntilGone = Effect.fn(function* (kind: SandboxKind, sandboxId: string)
 const durationMillis = (input: Duration.Input | undefined) =>
   input === undefined ? undefined : Duration.toMillis(Duration.fromInputUnsafe(input));
 
+const DEFAULT_SIZE: SandboxSize = "4c15g";
+
+const resolvedOr = <T>(planned: Input<T>, old: T): T => (isResolved<T>(planned) ? planned : old);
+
 const replacingProps = (props: SandboxProps) =>
   JSON.stringify({
     kind: props.kind ?? "macos",
     program: props.main !== undefined,
     displayName: props.displayName,
     name: props.name,
-    size: props.size,
+    size: props.size ?? DEFAULT_SIZE,
     jurisdiction: props.jurisdiction,
     inactivityTimeout: durationMillis(props.inactivityTimeout),
     hardTimeout: durationMillis(props.hardTimeout),
@@ -526,25 +499,24 @@ export const SandboxProvider = () =>
         ],
         diff: Effect.fn(function* ({ news, olds, output }) {
           if (olds === undefined) return undefined;
-          if (
-            output !== undefined &&
-            (yield* observeSandbox(output.kind, output.sandboxId)) === undefined
-          ) {
+          const observed =
+            output === undefined ? undefined : yield* observeSandbox(output.kind, output.sandboxId);
+          if (output !== undefined && observed === undefined) {
             return { action: "replace" } as const;
           }
           if (isOutput(news) || Effect.isEffect(news) || Config.isConfig(news)) return undefined;
-          const replacing = {
-            kind: news.kind,
-            main: news.main,
-            size: news.size,
-            displayName: news.displayName,
-            name: news.name,
-            jurisdiction: news.jurisdiction,
-            inactivityTimeout: news.inactivityTimeout,
-            hardTimeout: news.hardTimeout,
+          const replacing: SandboxProps = {
+            kind: resolvedOr(news.kind, olds.kind),
+            main: olds.main,
+            size: resolvedOr(news.size, olds.size),
+            displayName: resolvedOr(news.displayName, olds.displayName),
+            name: resolvedOr(news.name, olds.name),
+            jurisdiction: resolvedOr(news.jurisdiction, olds.jurisdiction),
+            inactivityTimeout: resolvedOr(news.inactivityTimeout, olds.inactivityTimeout),
+            hardTimeout: resolvedOr(news.hardTimeout, olds.hardTimeout),
           };
           if (
-            isResolved<SandboxProps>(replacing) &&
+            (news.main === undefined) !== (olds.main === undefined) ||
             replacingProps(olds) !== replacingProps(replacing)
           ) {
             return { action: "replace" } as const;
@@ -562,7 +534,8 @@ export const SandboxProvider = () =>
           if (output.program === undefined || hash !== output.program.codeHash) {
             return { action: "update" } as const;
           }
-          if (!(yield* programRunning(output.kind, output.sandboxId, output.program))) {
+          const running = yield* programRunning(output.kind, output.sandboxId, output.program);
+          if (!running) {
             return { action: "update" } as const;
           }
           return undefined;
@@ -578,7 +551,8 @@ export const SandboxProvider = () =>
             ...toAttributes(kind, instance, output?.size ?? olds?.size),
             program: output?.program,
           };
-          return (yield* hasOwnershipLabels(id, instance.metadata.labels)) ? attrs : Unowned(attrs);
+          const owned = yield* hasOwnershipLabels(id, instance.metadata.labels);
+          return owned ? attrs : Unowned(attrs);
         }),
         lookup: Effect.fn(function* ({ sandboxId, kind }) {
           const resolvedKind = kind ?? "macos";
@@ -622,10 +596,12 @@ export const SandboxProvider = () =>
                   ? yield* observeEnsured(kind, known)
                   : yield* observeSandbox(kind, known);
             const instance =
-              current ?? (yield* ensureSandbox(kind, id, instanceId, request, session.note));
+              current === undefined
+                ? yield* ensureSandbox(kind, id, instanceId, request, session.note)
+                : current;
             known = instance.metadata.id;
             if (current === undefined) ensured = true;
-            const ready = yield* waitUntilReady(kind, instance);
+            const ready = yield* waitUntilReady((id) => instanceApi(kind).get({ id }), instance);
             yield* syncSandbox(kind, ready.metadata.id, labels, news.role);
             return yield* instanceApi(kind).get({ id: ready.metadata.id });
           }).pipe(

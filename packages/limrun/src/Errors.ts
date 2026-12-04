@@ -37,7 +37,7 @@ export class ProcessStdinUnsupported extends Data.TaggedError("Limrun.ProcessStd
   readonly execId: string;
 }> {}
 
-/** HTTP over a guest port forward needs a client the Limrun SDK does not offer yet. */
+/** HTTP over a guest port forward is not implemented yet; `connect` gives raw TCP. */
 export class PortFetchUnavailable extends Data.TaggedError("Limrun.PortFetchUnavailable")<{
   readonly message: string;
   readonly port: number;

@@ -1,4 +1,4 @@
-import { InstanceTokenRejected, instanceConnectionFor } from "@distilled.cloud/limrun";
+import { instanceConnectionFor } from "@distilled.cloud/limrun";
 import * as limrun from "@distilled.cloud/limrun/limrun";
 import * as macos from "@distilled.cloud/limrun/macos";
 import type { ExecEvent } from "@distilled.cloud/limrun/macos";
@@ -10,7 +10,6 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
-import * as Schedule from "effect/Schedule";
 import * as Socket from "effect/socket/Socket";
 import * as Stream from "effect/Stream";
 import { GuestCommandFailed, PortFetchUnavailable, ProcessStdinUnsupported } from "../Errors.ts";
@@ -28,6 +27,7 @@ import type {
   SandboxOperations,
   StartOptions,
 } from "../SandboxClient.ts";
+import { collectExec } from "./Exec.ts";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -63,11 +63,9 @@ const guestPathWord = (path: string) =>
 
 const stdinPath = Effect.gen(function* () {
   const random = yield* SecureRandom.SecureRandom;
-  return `/tmp/alchemy-stdin-${yield* random.uuidV4()}`;
+  const id = yield* random.uuidV4();
+  return `/tmp/alchemy-stdin-${id}`;
 }).pipe(Effect.provide(SecureRandom.layerWebCrypto));
-
-const isTokenRejected = (error: unknown): error is InstanceTokenRejected =>
-  error instanceof InstanceTokenRejected;
 
 const envOf = (env: Readonly<Record<string, string>> | undefined) =>
   env === undefined ? undefined : Object.entries(env).map(([key, value]) => `${key}=${value}`);
@@ -103,9 +101,9 @@ const makeOperations = (
     ),
   );
 
-  const onGuest = <A, E, R>(call: Effect.Effect<A, E, R>) =>
+  const onGuest = <A, E extends { readonly _tag: string }, R>(call: Effect.Effect<A, E, R>) =>
     Effect.flatMap(guest, (services) => Effect.provide(call, services)).pipe(
-      Effect.retry({ while: isTokenRejected, times: 2 }),
+      Effect.retry({ while: (error) => error._tag === "InstanceTokenRejected", times: 2 }),
     );
 
   const events = (execId: string) =>
@@ -127,25 +125,9 @@ const makeOperations = (
       })),
     );
 
-  /** Collects an execution's events; a dropped connection replays them from the start. */
   const resultOf = (execId: string) =>
-    Stream.runCollect(events(execId)).pipe(
-      Effect.retry({
-        while: (error) => error._tag === "ExecStreamClosed",
-        schedule: Schedule.spaced("500 millis"),
-        times: 3,
-      }),
-      Effect.map((all): ExecResult => {
-        let stdout = "";
-        let stderr = "";
-        let exitCode = -1;
-        for (const event of all) {
-          if (event._tag === "Stdout") stdout += `${event.line}\n`;
-          else if (event._tag === "Stderr") stderr += `${event.line}\n`;
-          else if (event._tag === "ExitCode") exitCode = event.exitCode;
-        }
-        return { exitCode, stdout, stderr, execId };
-      }),
+    collectExec(events(execId)).pipe(
+      Effect.map((collected): ExecResult => ({ ...collected, execId })),
     );
 
   const startExec = (command: Command, options?: StartOptions, stdinPath?: string) => {
@@ -239,7 +221,7 @@ const makeOperations = (
       fetch: Sandbox.portFetch(() =>
         Effect.fail(
           new PortFetchUnavailable({
-            message: `HTTP to guest port ${port} needs an HTTP client over Limrun's port forward, which the Limrun SDK does not offer yet; use connect`,
+            message: `HTTP over the port forward to guest port ${port} is not implemented yet; use connect for raw TCP`,
             port,
           }),
         ),

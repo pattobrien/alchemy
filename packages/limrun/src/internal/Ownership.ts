@@ -28,7 +28,8 @@ export const ownershipLabels = Effect.fn(function* (id: string) {
 
 /** The ownership labels plus `alchemy.instance`, which tells generations of one resource apart. */
 export const generationLabels = Effect.fn(function* (id: string, instanceId: string) {
-  return { ...(yield* ownershipLabels(id)), [GENERATION_LABEL]: instanceId };
+  const ownership = yield* ownershipLabels(id);
+  return { ...ownership, [GENERATION_LABEL]: instanceId };
 });
 
 /** Whether labels carry this resource's ownership labels. */

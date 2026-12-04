@@ -33,10 +33,12 @@ const readEnvironment = Effect.gen(function* () {
       message: "Limrun CI credentials not found. Set LIM_API_KEY.",
     });
   }
+  const baseUrl = yield* getEnv("LIMRUN_BASE_URL");
+  const stsBaseUrl = yield* getEnv("LIMRUN_STS_BASE_URL");
   return {
     apiKey,
-    baseUrl: (yield* getEnv("LIMRUN_BASE_URL")) ?? DEFAULT_BASE_URL,
-    stsBaseUrl: (yield* getEnv("LIMRUN_STS_BASE_URL")) ?? DEFAULT_STS_BASE_URL,
+    baseUrl: baseUrl ?? DEFAULT_BASE_URL,
+    stsBaseUrl: stsBaseUrl ?? DEFAULT_STS_BASE_URL,
     source: { type: "env" as const },
   };
 });
