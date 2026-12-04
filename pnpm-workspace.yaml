@@ -196,7 +196,6 @@ catalog:
   heap-js: "^2.5.0"
   hono: "^4.12.14"
   http-cache-semantics: "^4.3.0"
-  husky: "^9.1.7"
   inngest: "^4.21.1"
   inngest-cli: "1.45.1"
   iovalkey: "^0.3.3"
