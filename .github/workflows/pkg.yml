@@ -39,7 +39,7 @@ permissions:
 env:
   PKG_REGISTRY: https://pkg.alchemy.run
   VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
-  VP_REMOTE_CACHE: ${{ github.event.pull_request.head.repo.fork && 'read' || 'read-write' }}
+  VP_REMOTE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'read' || 'read-write' }}
   VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
   VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
