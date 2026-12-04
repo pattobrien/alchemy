@@ -646,6 +646,9 @@ catalogs:
     remotion:
       specifier: 4.0.535
       version: 4.0.535
+    rolldown-plugin-dts:
+      specifier: github:pattobrien/rolldown-plugin-dts#6383e00fa635852feed3a347087738298769a871
+      version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871
     rwsdk:
       specifier: 1.7.4
       version: 1.7.4
@@ -849,6 +852,9 @@ importers:
       rolldown:
         specifier: 1.2.16
         version: 1.2.16
+      rolldown-plugin-dts:
+        specifier: 'catalog:'
+        version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))
       tsrs:
         specifier: 7.1.0-beta.tsrs8
         version: 7.1.0-beta.tsrs8
@@ -14841,6 +14847,9 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.0.4)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1))(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/proxmox:
     dependencies:
@@ -26127,6 +26136,11 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@yuku-toolchain/darwin-arm64@0.30.0':
+    resolution: {integrity: sha512-JTS4zLO21uiVRmGIsCyZsD/w63CvCtnVTCvgdThnN/ZZzO0JjLGbpUMkx7yyJY0W2tJi9n/wl0ZPkP26qcoyZg==}
+    cpu: [arm64]
+    os: [darwin]
+
   '@yuku-toolchain/darwin-x64@0.25.0':
     resolution: {integrity: sha512-bsR90bUlDZpBdFyK5C+XFZ/Yuq4aPtK8BI15GZsT+dfdWabl8OGpTiJXcriSBu+4vrljw3pYKmn7WizWgjZ0fQ==}
     cpu: [x64]
@@ -26134,6 +26148,11 @@ packages:
 
   '@yuku-toolchain/darwin-x64@0.29.0':
     resolution: {integrity: sha512-ef8gyT3QZdberECzKyzRTdo9oGQZvkBmRvGajvYW/NOoGWz4eSzQvrgtspwp81+6Kol1mpa9FK50Rv9Kthdwqw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@yuku-toolchain/darwin-x64@0.30.0':
+    resolution: {integrity: sha512-0Uz0y/5mylULTp7bGUv0nerFwjcZ1vMkysxe25+CfBIjURCdApZN7Df5lZRDCu1NDVGW41eroOWBvIp0uOapdw==}
     cpu: [x64]
     os: [darwin]
 
@@ -26147,6 +26166,11 @@ packages:
     cpu: [arm64]
     os: [linux]
 
+  '@yuku-toolchain/linux-arm64@0.30.0':
+    resolution: {integrity: sha512-pbkuJ4EJGvkJlN7hqNVgl1f8k339/9DaZ3yNHQYpikUmRIz3Op9dkvQr3vAW6o4KrZdVuIb7boKxkKNgPh8PIw==}
+    cpu: [arm64]
+    os: [linux]
+
   '@yuku-toolchain/linux-x64@0.25.0':
     resolution: {integrity: sha512-uwroa8GsFLJLarEphscB0UCqrx3jdDNqhwVZC2Tv2QDN4i4Eo87NmJaTFpOlNF4+CNVsiN+P0BnriySTidc3xQ==}
     cpu: [x64]
@@ -26154,6 +26178,11 @@ packages:
 
   '@yuku-toolchain/linux-x64@0.29.0':
     resolution: {integrity: sha512-GCXOrCtaFVirxrQUlQ0ztXIRBMpzgZv0alg74Enh7wqo7u7T2NONNTXdZeCuYgZMigqBbNtZM/uPPhB0khzaVA==}
+    cpu: [x64]
+    os: [linux]
+
+  '@yuku-toolchain/linux-x64@0.30.0':
+    resolution: {integrity: sha512-RqjURUyCVOBQpz1TGCrzc6jTQAkKW8ZvF9pMA1X6Nv2IzAw3ROvDjEg8q8UVNYYvmsXBRjYpE/i4PPAuPbytsQ==}
     cpu: [x64]
     os: [linux]
 
@@ -26167,6 +26196,11 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@yuku-toolchain/win32-arm64@0.30.0':
+    resolution: {integrity: sha512-VO3Cmfzisj0yoKohszmVTg5sDlD+1wDNfxk/wifWpsNAE38vbpW6hioF8bMBAEI/I3rha0gdO5cbgkm1yokElg==}
+    cpu: [arm64]
+    os: [win32]
+
   '@yuku-toolchain/win32-x64@0.25.0':
     resolution: {integrity: sha512-drLnLlLtqLni1UPZJ1pKl6PPsdGJoaFGaQsJa1khtjJT+OK5Z71rb+md9fO6KP9eJXjIOJKtW7OgnVlLf91WIw==}
     cpu: [x64]
@@ -26174,6 +26208,11 @@ packages:
 
   '@yuku-toolchain/win32-x64@0.29.0':
     resolution: {integrity: sha512-bayruvtdS6lNqXCpOTAUZbt8c7U3ZiJfKUvw6Yu5sMFNu5Frgz8QHoqESPfXlFfspJTKQUlZTj46u4ESegivmQ==}
+    cpu: [x64]
+    os: [win32]
+
+  '@yuku-toolchain/win32-x64@0.30.0':
+    resolution: {integrity: sha512-ANT/PI4HfRYk6P9fJRTkfdBJwuW4xi2QCuSN+gwGpKJQuVMdgGfgN7A1kpB8HbYDUlPhHBUojjTUep1Japu3KA==}
     cpu: [x64]
     os: [win32]
 
@@ -31999,6 +32038,29 @@ packages:
       vue-tsc:
         optional: true
 
+  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871:
+    resolution: {gitHosted: true, integrity: sha512-DuVptD+KfAtyk2OiZGvNdSdogVTolVcL1KGDIVTFGqKWtmij5J1JoPWRgwinThM4TaZwYsQp0bRgMOqkkqdxOw==, tarball: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871}
+    version: 0.30.4
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      '@volar/typescript': ~2.4.0
+      '@vue/language-core': ~3.2.0 || ~3.3.0
+      rolldown: 1.2.16
+      tsrs: 7.1.0-beta.tsrs8
+      typescript: ^5.0.0 || ^6.0.0 || ~7.0.0 || ~7.1.0-0
+      vue-tsc: ~3.2.0 || ~3.3.0
+    peerDependenciesMeta:
+      '@volar/typescript':
+        optional: true
+      '@vue/language-core':
+        optional: true
+      tsrs:
+        optional: true
+      typescript:
+        optional: true
+      vue-tsc:
+        optional: true
+
   rolldown-string@0.3.1:
     resolution: {integrity: sha512-dv8GOXkYqUQdI0rsXB8hmzO95pKWSuX2eg5/JSJa9czfEVIFuKNR7ZJDfat8LlmD35RAhWY+evS7/wXXqFDfSg==}
     engines: {node: '>=20.19.0'}
@@ -34444,6 +34506,15 @@ packages:
     engines: {node: '>=16.4.0'}
     peerDependencies:
       '@yuku-toolchain/wasm': 0.29.0
+    peerDependenciesMeta:
+      '@yuku-toolchain/wasm':
+        optional: true
+
+  yuku@0.30.0:
+    resolution: {integrity: sha512-Ju0YO76JwjXPLh2/EQVjnavs3cAzJk2MkB71D+KPw51yRuqLJioczIAW9cnrjjq8Th7BEGgNeF4hATI5j0m4+w==}
+    engines: {node: '>=16.4.0'}
+    peerDependencies:
+      '@yuku-toolchain/wasm': 0.30.0
     peerDependenciesMeta:
       '@yuku-toolchain/wasm':
         optional: true
@@ -50203,10 +50274,16 @@ snapshots:
   '@yuku-toolchain/darwin-arm64@0.29.0':
     optional: true
 
+  '@yuku-toolchain/darwin-arm64@0.30.0':
+    optional: true
+
   '@yuku-toolchain/darwin-x64@0.25.0':
     optional: true
 
   '@yuku-toolchain/darwin-x64@0.29.0':
+    optional: true
+
+  '@yuku-toolchain/darwin-x64@0.30.0':
     optional: true
 
   '@yuku-toolchain/linux-arm64@0.25.0':
@@ -50215,10 +50292,16 @@ snapshots:
   '@yuku-toolchain/linux-arm64@0.29.0':
     optional: true
 
+  '@yuku-toolchain/linux-arm64@0.30.0':
+    optional: true
+
   '@yuku-toolchain/linux-x64@0.25.0':
     optional: true
 
   '@yuku-toolchain/linux-x64@0.29.0':
+    optional: true
+
+  '@yuku-toolchain/linux-x64@0.30.0':
     optional: true
 
   '@yuku-toolchain/win32-arm64@0.25.0':
@@ -50227,10 +50310,16 @@ snapshots:
   '@yuku-toolchain/win32-arm64@0.29.0':
     optional: true
 
+  '@yuku-toolchain/win32-arm64@0.30.0':
+    optional: true
+
   '@yuku-toolchain/win32-x64@0.25.0':
     optional: true
 
   '@yuku-toolchain/win32-x64@0.29.0':
+    optional: true
+
+  '@yuku-toolchain/win32-x64@0.30.0':
     optional: true
 
   '@yuuang/ffi-rs-android-arm64@1.3.7':
@@ -58912,6 +59001,23 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - oxc-resolver
 
+  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta)):
+    dependencies:
+      dts-resolver: 3.0.0
+      get-tsconfig: 5.0.0-beta.6
+      obug: 3.0.0
+      rolldown: 1.2.16
+      yuku: 0.30.0
+    optionalDependencies:
+      '@volar/typescript': 2.4.28(typescript@7.1.0-beta)
+      '@vue/language-core': 3.3.13
+      tsrs: 7.1.0-beta.tsrs8
+      typescript: 7.1.0-beta
+      vue-tsc: 3.3.13(typescript@7.1.0-beta)
+    transitivePeerDependencies:
+      - '@yuku-toolchain/wasm'
+      - oxc-resolver
+
   rolldown-string@0.3.1(rolldown@1.2.16):
     dependencies:
       magic-string: 1.4.3
@@ -62927,6 +63033,15 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.29.0
       '@yuku-toolchain/win32-arm64': 0.29.0
       '@yuku-toolchain/win32-x64': 0.29.0
+
+  yuku@0.30.0:
+    optionalDependencies:
+      '@yuku-toolchain/darwin-arm64': 0.30.0
+      '@yuku-toolchain/darwin-x64': 0.30.0
+      '@yuku-toolchain/linux-arm64': 0.30.0
+      '@yuku-toolchain/linux-x64': 0.30.0
+      '@yuku-toolchain/win32-arm64': 0.30.0
+      '@yuku-toolchain/win32-x64': 0.30.0
 
   z3-solver@5.3.3:
     dependencies:
