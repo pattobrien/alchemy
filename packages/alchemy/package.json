@@ -140,12 +140,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "clear:state": "cd ../../ && bun clear:state",
-    "pretest": "pnpm -w ensure:built",
-    "test": "alchemy-test",
-    "nuke": "cd ../../ && bun nuke"
+    "build": "vp pack",
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
