@@ -3,7 +3,7 @@
  * run converges, then `alchemy deploy` (unless `--dev-only`), and always
  * `alchemy destroy` afterwards.
  *
- * Usage: node scripts/test-example-cli.ts <example-directory> [--dev-only]
+ * Usage: node packages/integration-tests/scripts/test-example-cli.ts <example-directory> [--dev-only]
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -56,7 +56,7 @@ const command = Command.make(
     const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner;
 
-    const repositoryRoot = path.resolve(import.meta.dirname, "..");
+    const repositoryRoot = path.resolve(import.meta.dirname, "..", "..", "..");
     const exampleRoot = path.resolve(repositoryRoot, example);
     // The real launcher, not `bin/alchemy.js`: it pins bun's tsconfig to
     // alchemy's own, so the CLI's .tsx files are not transpiled with the
