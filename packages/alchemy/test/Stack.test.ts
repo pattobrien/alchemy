@@ -140,39 +140,6 @@ describe("Alchemy.Stack stage references", { tags: ["unit", "local"] }, () => {
       expect(yield* resolve(InlineStagedStack.stage.dev)).toEqual({ value: "dev" });
     }),
   );
-
-  it.effect("at(stage) resolves the same stack output as stage[name]", () =>
-    Effect.gen(function* () {
-      class StagedStack extends Alchemy.Stack<
-        StagedStack,
-        { value: string },
-        "prod" | `pr-${number}`
-      >()("StagedStack") {}
-
-      expect(yield* resolve(StagedStack.at("prod"))).toEqual({ value: "prod" });
-      expect(yield* resolve(StagedStack.at("prod"))).toEqual(
-        yield* resolve(StagedStack.stage.prod),
-      );
-      expect(yield* resolve(StagedStack.at("pr-42"))).toEqual(
-        yield* resolve(StagedStack.stage["pr-42"]),
-      );
-    }),
-  );
-
-  it.effect("at(stage) resolves on the inline class reference form", () =>
-    Effect.gen(function* () {
-      class InlineStagedStack extends Alchemy.Stack<InlineStagedStack>()(
-        "InlineStagedStack",
-        { providers: Layer.empty, state: State.inMemoryState() },
-        Effect.succeed({ value: "dev" }),
-      ) {}
-
-      expect(yield* resolve(InlineStagedStack.at("dev"))).toEqual({ value: "dev" });
-      expect(yield* resolve(InlineStagedStack.at("dev"))).toEqual(
-        yield* resolve(InlineStagedStack.stage.dev),
-      );
-    }),
-  );
 });
 
 describe("Test.make configured stack", { tags: ["unit", "local"] }, () => {

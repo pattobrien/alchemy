@@ -24,8 +24,6 @@ upstream has not merged yet.
 - `detectOidcToken` in `packages/alchemy/src/Auth/OidcToken.ts` fails when the GitHub Actions token
   request fails, so a caller can retry it.
 - `registry` credentials for a `Cloudflare.Container` pre-built `image`, passed to `Docker.image.pull`.
-- `at(stage)` on a Stack class in `packages/alchemy/src/Stack.ts`, which returns the same
-  reference as `stage[name]`.
 - `StackModuleLoader` exported from `alchemy/Alchemist`.
 - Fixes with open upstream PRs: the Cloudflare State Store reports a rejected credential as an
   authentication error ([#3098](https://github.com/alchemy-run/alchemy/pull/3098)).
