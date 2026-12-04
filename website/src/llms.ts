@@ -1,30 +1,20 @@
 /**
- * Generates `public/llms.txt` and `public/llms-full.txt` — navigation
- * indexes of the docs pages, grouped by section, with title + description
- * pulled from each page's frontmatter.
+ * Renders `llms.txt` and `llms-full.txt`: navigation indexes of the docs
+ * pages, grouped by section, with title + description pulled from each page's
+ * frontmatter.
  *
  * `llms.txt` covers the guides and concept docs and links to
  * `llms-full.txt`, which additionally lists every generated service-level
  * API reference page (the Providers section) and is much larger.
- *
- * Run with: `bun scripts/generate-llms-txt.ts`
  *
  * Section ordering, headings, and prose intros are configured here.
  * Page metadata (title, description) comes from the source frontmatter,
  * so editing a page's frontmatter is enough to update llms.txt.
  */
 
-import { readdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const docsDir = path.resolve(here, "../src/content/docs");
-const outFile = path.resolve(here, "../public/llms.txt");
-const outFullFile = path.resolve(here, "../public/llms-full.txt");
 const siteUrl = "https://alchemy.run";
 
-interface Page {
+export interface LlmsPage {
   /** URL path, e.g. "/infrastructure-as-effects/binding" */
   href: string;
   /** Path relative to docs dir without extension, e.g. "infrastructure-as-effects/binding" */
@@ -35,6 +25,8 @@ interface Page {
   /** `sidebar.order` from frontmatter; `Infinity` when unset. */
   order: number;
 }
+
+type Page = LlmsPage;
 
 interface Section {
   /** H2 heading */
@@ -1246,38 +1238,19 @@ const PROVIDERS_INTRO_BASE = `Service-level API reference, generated from JSDoc 
 
 const PROVIDERS_INTRO = `${PROVIDERS_INTRO_BASE} Grouped by cloud below.`;
 
-/**
- * Enumerates every generated provider page under `providers/{Cloud}/...`,
- * grouped by cloud. These pages are produced by `build:reference` (which runs
- * before this script in the build), so they exist on disk at generation time
- * even though they are gitignored.
- */
-async function renderProvidersSection(): Promise<string> {
-  const providersDir = path.join(docsDir, "providers");
-  let clouds: string[];
-  try {
-    const entries = await readdir(providersDir, { withFileTypes: true });
-    clouds = entries
-      .filter((e) => e.isDirectory())
-      .map((e) => e.name)
-      .sort();
-  } catch (err: any) {
-    if (err?.code === "ENOENT") return `## Providers\n\n${PROVIDERS_INTRO}`;
-    throw err;
-  }
-
+function renderProvidersSection(pages: ReadonlyArray<Page>, providers: ReadonlyArray<string>) {
   const blocks: string[] = [`## Providers`, PROVIDERS_INTRO];
-  for (const cloud of clouds) {
-    const slugs = await listSlugs(`providers/${cloud}`);
-    const pages = (await Promise.all(slugs.map(loadPage)))
-      .filter((p) => !p.draft)
-      // Starlight serves provider routes lowercased (e.g. the CamelCase source
-      // `providers/AWS/S3/Bucket.md` is reachable at `/providers/aws/s3/bucket`).
+  for (const cloud of providers.toSorted()) {
+    const prefix = `providers/${cloud.toLowerCase()}/`;
+    const listed = pages
+      .filter((p) => p.slug.toLowerCase().startsWith(prefix) && !p.draft)
+      // Starlight serves provider routes lowercased (e.g. `providers/AWS/S3`
+      // is reachable at `/providers/aws/s3`).
       .map((p) => ({ ...p, href: p.href.toLowerCase() }))
       .sort((a, b) => a.title.localeCompare(b.title));
-    if (pages.length === 0) continue;
+    if (listed.length === 0) continue;
     blocks.push(`### ${cloud}`);
-    blocks.push(pages.map(renderPage).join("\n"));
+    blocks.push(listed.map(renderPage).join("\n"));
   }
   return blocks.join("\n\n");
 }
@@ -1293,105 +1266,6 @@ const FULL_HEADER = `# Alchemy
 > Alchemy Effect is an Infrastructure-as-Effects (IaE) framework that combines cloud infrastructure and application logic into a single, type-safe program powered by [Effect](https://effect.website). Resources are declared as Effects; bindings wire IAM, env vars, and typed SDKs in one call; deploys and runtime share the same code.
 
 This file is a navigation index for the documentation site at ${siteUrl}. Every page under \`/src/content/docs/\` is listed below with its URL and a one-line summary, so an agent can pick the right page in one hop. This is the full index including every service-level API reference page; the smaller [llms.txt](${siteUrl}/llms.txt) covers just the guides and concept docs.`;
-
-function parseFrontmatter(source: string): Record<string, string> {
-  if (!source.startsWith("---")) return {};
-  const end = source.indexOf("\n---", 3);
-  if (end === -1) return {};
-  const block = source.slice(3, end);
-  const out: Record<string, string> = {};
-  for (const rawLine of block.split("\n")) {
-    const line = rawLine.trimEnd();
-    const m = line.match(/^([A-Za-z_][A-Za-z0-9_-]*):\s*(.*)$/);
-    if (!m) continue;
-    let value = m[2].trim();
-    if (
-      (value.startsWith('"') && value.endsWith('"')) ||
-      (value.startsWith("'") && value.endsWith("'"))
-    ) {
-      value = value.slice(1, -1);
-    }
-    out[m[1]] = value;
-  }
-  return out;
-}
-
-/**
- * Extracts the nested `sidebar.order` value from a frontmatter block.
- * Starlight uses this to order autogenerated sidebar groups; we mirror it
- * so llms.txt lists pages in the same order the sidebar shows them.
- * Returns `Infinity` when unset, so unordered pages sort after ordered ones.
- */
-function parseSidebarOrder(source: string): number {
-  if (!source.startsWith("---")) return Number.POSITIVE_INFINITY;
-  const end = source.indexOf("\n---", 3);
-  if (end === -1) return Number.POSITIVE_INFINITY;
-  const block = source.slice(3, end);
-  const lines = block.split("\n");
-  for (let i = 0; i < lines.length; i++) {
-    if (!/^sidebar:\s*$/.test(lines[i])) continue;
-    for (let j = i + 1; j < lines.length; j++) {
-      if (/^\S/.test(lines[j])) break; // dedented out of the sidebar block
-      const m = lines[j].match(/^\s+order:\s*(-?[\d.]+)\s*$/);
-      if (m) return Number.parseFloat(m[1]);
-    }
-    break;
-  }
-  return Number.POSITIVE_INFINITY;
-}
-
-async function loadPage(slug: string): Promise<Page> {
-  const candidates = [`${slug}.mdx`, `${slug}.md`];
-  for (const rel of candidates) {
-    const full = path.join(docsDir, rel);
-    try {
-      // Dev-generated reference pages carry copy-editor markers.
-      const source = (await readFile(full, "utf8")).replace(
-        /<!--copy:[^>]*?-->|^<div data-copy=[^\n]*>\n|^<\/div><!--\/copy-->\n/gm,
-        "",
-      );
-      const fm = parseFrontmatter(source);
-      const title = fm.title;
-      const description = fm.description ?? fm.excerpt ?? "";
-      if (!title) {
-        throw new Error(`Missing title in frontmatter: ${rel}`);
-      }
-      return {
-        // `foo/index.mdx` is served at `/foo`.
-        href: `/${slug}`.replace(/\/index$/, "") || "/",
-        slug,
-        title,
-        description,
-        draft: fm.draft === "true" || (fm.draft as unknown as boolean) === true,
-        order: parseSidebarOrder(source),
-      };
-    } catch (err: any) {
-      if (err?.code !== "ENOENT") throw err;
-    }
-  }
-  throw new Error(`Page not found: ${slug} (looked for .mdx and .md)`);
-}
-
-async function listSlugs(directory: string, exclude: string[] = []): Promise<string[]> {
-  const dir = path.join(docsDir, directory);
-  const entries = await readdir(dir, { withFileTypes: true });
-  const slugs: string[] = [];
-  for (const entry of entries) {
-    const rel = `${directory}/${entry.name}`;
-    if (entry.isDirectory()) {
-      slugs.push(...(await listSlugs(rel, exclude)));
-      continue;
-    }
-    if (!entry.isFile()) continue;
-    const ext = path.extname(entry.name);
-    if (ext !== ".md" && ext !== ".mdx") continue;
-    const slug = `${directory}/${entry.name.slice(0, -ext.length)}`;
-    if (exclude.includes(slug)) continue;
-    slugs.push(slug);
-  }
-  slugs.sort();
-  return slugs;
-}
 
 function byOrderThenTitle(a: Page, b: Page): number {
   if (a.order !== b.order) return a.order - b.order;
@@ -1409,25 +1283,15 @@ function renderPage(page: Page): string {
  * a new docs page can never silently drop out of llms.txt. The generated
  * API reference (`providers/`) and the blog are indexed separately.
  */
-async function assertCoverage(listed: string[]) {
+function assertCoverage(pages: ReadonlyArray<Page>, listed: string[]) {
   const counts = new Map<string, number>();
   for (const slug of listed) counts.set(slug, (counts.get(slug) ?? 0) + 1);
   const duplicates = [...counts].filter(([, n]) => n > 1).map(([slug]) => slug);
 
-  const entries = await readdir(docsDir, { withFileTypes: true });
-  const published: string[] = [];
-  for (const entry of entries) {
-    if (entry.name === "providers" || entry.name === "blog") continue;
-    const slugs = entry.isDirectory()
-      ? await listSlugs(entry.name)
-      : [".md", ".mdx"].includes(path.extname(entry.name))
-        ? [entry.name.slice(0, -path.extname(entry.name).length)]
-        : [];
-    for (const page of await Promise.all(slugs.map(loadPage))) {
-      if (!page.draft) published.push(page.slug);
-    }
-  }
-  const missing = published.filter((slug) => !counts.has(slug));
+  const missing = pages
+    .filter((page) => !page.draft && !/^(providers|blog)(\/|$)/.test(page.slug))
+    .map((page) => page.slug)
+    .filter((slug) => !counts.has(slug));
 
   const problems = [
     ...missing.map((slug) => `not listed in any SECTIONS entry: ${slug}`),
@@ -1436,50 +1300,62 @@ async function assertCoverage(listed: string[]) {
   if (problems.length > 0) {
     throw new Error(
       `llms.txt does not match the docs:\n  ${problems.join("\n  ")}\n` +
-        `Add each page to a section in scripts/generate-llms-txt.ts.`,
+        `Add each page to a section in src/llms.ts.`,
     );
   }
 }
 
-async function main() {
+/**
+ * @param pages Every docs page, `slug` being its path below the docs
+ *   directory without extension.
+ * @param providers The reference tree's provider names, as their source
+ *   directories spell them.
+ */
+export function renderLlms(pages: ReadonlyArray<LlmsPage>, providers: ReadonlyArray<string>) {
+  const bySlug = new Map(pages.map((page) => [page.slug, page]));
   const sections: string[] = [];
   const listed: string[] = [];
 
   for (const section of SECTIONS) {
-    const isDirectory = !("slugs" in section.pages);
+    const selection = section.pages;
     const slugs =
-      "slugs" in section.pages
-        ? section.pages.slugs
-        : await listSlugs(section.pages.directory, section.pages.exclude);
+      "slugs" in selection
+        ? selection.slugs
+        : pages
+            .map((page) => page.slug)
+            .filter(
+              (slug) =>
+                slug.startsWith(`${selection.directory}/`) && !selection.exclude?.includes(slug),
+            )
+            .toSorted();
     listed.push(...slugs);
-    const pages = (await Promise.all(slugs.map(loadPage))).filter((p) => !p.draft);
+    const sectionPages = slugs
+      .map((slug) => {
+        const page = bySlug.get(slug);
+        if (!page) throw new Error(`Page not found: ${slug}`);
+        return page;
+      })
+      .filter((p) => !p.draft);
     // Directory sections mirror the sidebar's `sidebar.order` ordering; slug
     // sections keep the curated order they were declared in.
-    if (isDirectory) pages.sort(byOrderThenTitle);
+    if (!("slugs" in selection)) sectionPages.sort(byOrderThenTitle);
 
     sections.push(`## ${section.heading}`);
     if (section.intro) sections.push(section.intro);
-    sections.push(pages.map(renderPage).join("\n"));
+    sections.push(sectionPages.map(renderPage).join("\n"));
   }
 
-  await assertCoverage(listed);
+  assertCoverage(pages, listed);
 
-  const fullBody = [FULL_HEADER, ...sections, await renderProvidersSection()].join("\n\n") + "\n";
-  await writeFile(outFullFile, fullBody, "utf8");
-  console.log(`Wrote ${outFullFile}`);
+  const full =
+    [FULL_HEADER, ...sections, renderProvidersSection(pages, providers)].join("\n\n") + "\n";
 
-  const fullSizeKb = Math.round(Buffer.byteLength(fullBody, "utf8") / 1024);
+  const fullSizeKb = Math.round(new TextEncoder().encode(full).byteLength / 1024);
   const referenceSection = [
     `## API reference`,
     `${PROVIDERS_INTRO_BASE}\n\nThe service-level pages are indexed in [llms-full.txt](${siteUrl}/llms-full.txt), which repeats this entire file plus one link per service. Warning: it is large (~${fullSizeKb} KB) — only fetch it when you need to locate a specific resource's reference page.`,
   ];
 
-  const body = [HEADER, ...sections, ...referenceSection].join("\n\n") + "\n";
-  await writeFile(outFile, body, "utf8");
-  console.log(`Wrote ${outFile}`);
+  const index = [HEADER, ...sections, ...referenceSection].join("\n\n") + "\n";
+  return { index, full };
 }
-
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
