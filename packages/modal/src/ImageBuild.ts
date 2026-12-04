@@ -114,7 +114,7 @@ const contextMount = Effect.fn(function* (
       const upload =
         file.data.length > MAX_INLINE_BYTES
           ? { dataBlobId: yield* uploadBlob(ops.blobs, file.data) }
-          : { data: yield* Effect.sync(() => Buffer.from(file.data).toString("base64")) };
+          : { data: file.data };
       const put = yield* ops.putFile({ sha256Hex, ...upload });
       if (!put.exists) {
         return yield* new ImageBuildUnexpectedResponse({

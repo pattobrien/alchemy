@@ -93,9 +93,8 @@ const builderVersionOf = Effect.fn(function* (pinned: string | undefined) {
 export const entrypointMount = Effect.fn(function* (appId: string) {
   const bytes = new TextEncoder().encode(ENTRYPOINT_SOURCE);
   const hash = yield* sha256(bytes);
-  const data = yield* Effect.sync(() => Buffer.from(bytes).toString("base64"));
   for (let attempt = 0; attempt < 10; attempt++) {
-    const { exists } = yield* mount.mountPutFile({ sha256Hex: hash, data });
+    const { exists } = yield* mount.mountPutFile({ sha256Hex: hash, data: bytes });
     if (exists) break;
   }
   const { mountId } = yield* mount.mountGetOrCreate({

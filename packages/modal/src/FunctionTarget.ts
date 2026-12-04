@@ -75,11 +75,7 @@ const serializeParameters = Effect.fn(function* (
           ? { name, type: PARAM_TYPE.number, intValue: String(Math.trunc(value)) }
           : typeof value === "boolean"
             ? { name, type: PARAM_TYPE.boolean, boolValue: value }
-            : {
-                name,
-                type: PARAM_TYPE.bytes,
-                bytesValue: Buffer.from(value).toString("base64"),
-              },
+            : { name, type: PARAM_TYPE.bytes, bytesValue: value },
     );
   }
   return yield* Effect.sync(() => serializeClassParameters(parameters));

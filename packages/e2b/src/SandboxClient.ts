@@ -18,7 +18,9 @@ export type E2BError =
   | E2B.E2BOpError
   | templates.TemplateInUse
   | volumes.VolumesNotEnabled
-  | process.ConnectStreamError
+  | process.StartProcessError
+  | process.ConnectProcessError
+  | filesystem.WatchDirError
   | process.SandboxNotRunning
   | filesystem.SandboxNotRunning
   | envd.SandboxNotRunning
@@ -27,7 +29,7 @@ export type E2BError =
   | E2BUnexpectedResponse;
 
 /** A process inside a sandbox, by pid or by the tag it was started with. */
-export type ProcessSelector = process.ConnectProcessRequest["process"];
+export type ProcessSelector = { readonly pid: number } | { readonly tag: string };
 
 /** An event from a watched directory. */
 export type WatchEvent = filesystem.WatchDirEvent;

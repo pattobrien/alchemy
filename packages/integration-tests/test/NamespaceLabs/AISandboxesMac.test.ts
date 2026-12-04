@@ -50,7 +50,7 @@ test(
       command: { command: ["/usr/bin/stat", "-f", "%z", SHOT] },
     });
     expect(size.exitCode).toBe(0);
-    expect(Number(atob(size.stdout).trim())).toBeGreaterThan(0);
+    expect(Number(new TextDecoder().decode(size.stdout).trim())).toBeGreaterThan(0);
 
     yield* call(`/remove/${KEY}`, Ok);
     expect(yield* devboxesOf(KEY)).toEqual([]);

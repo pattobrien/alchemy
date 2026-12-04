@@ -15,6 +15,9 @@ export const QueueOps = operations({
 
 export type QueueOps = Effect.Success<typeof QueueOps>;
 
+const partitionKeyOf = (partition: string | undefined) =>
+  partition === undefined ? undefined : new TextEncoder().encode(partition);
+
 /** A queue call's error: the operation's typed errors, and items that aren't JSON. */
 export type QueueError<K extends keyof QueueOps> = OpError<QueueOps, K> | ModalValueNotJson;
 
@@ -81,7 +84,7 @@ export const makeReadQueueClient = (
       const id = yield* queueId;
       const { values } = yield* ops.getQueue({
         queueId: id,
-        partitionKey: options.partition,
+        partitionKey: partitionKeyOf(options.partition),
         nValues: options.count ?? 1,
         timeout: seconds(options.timeout) ?? 0,
       });
@@ -92,17 +95,17 @@ export const makeReadQueueClient = (
       const id = yield* queueId;
       const { items } = yield* ops.queueNextItems({
         queueId: id,
-        partitionKey: options.partition,
+        partitionKey: partitionKeyOf(options.partition),
         itemPollTimeout: 0,
       });
-      return yield* Effect.forEach(items ?? [], (item) => decodeJson<A>(item.value ?? ""));
+      return yield* Effect.forEach(items ?? [], (item) => decodeJson<A>(item.value));
     }),
   len: (options = {}) =>
     Effect.gen(function* () {
       const id = yield* queueId;
       const response = yield* ops.queueLen({
         queueId: id,
-        partitionKey: options.partition,
+        partitionKey: partitionKeyOf(options.partition),
         total: options.total,
       });
       return response.len ?? 0;
@@ -120,7 +123,7 @@ export const makeWriteQueueClient = (
       yield* ops.putQueue({
         queueId: id,
         values: encoded,
-        partitionKey: options.partition,
+        partitionKey: partitionKeyOf(options.partition),
         partitionTtlSeconds: seconds(options.partitionTtl),
       });
     });
@@ -133,7 +136,7 @@ export const makeWriteQueueClient = (
         const id = yield* queueId;
         yield* ops.clearQueue({
           queueId: id,
-          partitionKey: options.partition,
+          partitionKey: partitionKeyOf(options.partition),
           allPartitions: options.all,
         });
       }),

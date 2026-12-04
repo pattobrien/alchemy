@@ -502,8 +502,11 @@ export interface SandboxTarget {
 }
 
 /** The text of a command's output stream, from its router read chunks. */
-const streamText = (chunks: ReadonlyArray<{ readonly data?: string }>) =>
-  Buffer.concat(chunks.map((chunk) => Buffer.from(chunk.data ?? "", "base64"))).toString("utf8");
+const streamText = (chunks: ReadonlyArray<{ readonly data: Uint8Array }>) =>
+  Buffer.concat(chunks.map((chunk) => chunk.data)).toString("utf8");
+
+const toBytes = (data: string | Uint8Array) =>
+  typeof data === "string" ? new TextEncoder().encode(data) : data;
 
 const decodeBase64 = (data: string) =>
   Effect.sync(() => new Uint8Array(Buffer.from(data, "base64")));
@@ -822,7 +825,7 @@ export const sandboxHandle = (
         taskId: id,
         execId,
         offset: "0",
-        data: yield* encodeBase64(options.stdin),
+        data: toBytes(options.stdin),
         eof: true,
       });
     }
@@ -887,21 +890,21 @@ export const sandboxHandle = (
     let stdinOffset = 0;
     const write = (data: string | Uint8Array, eof = false) =>
       Effect.gen(function* () {
-        const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+        const bytes = toBytes(data);
         const offset = stdinOffset;
         stdinOffset += bytes.length;
         yield* stdinWrite({
           taskId: id,
           execId,
           offset: String(offset),
-          data: yield* encodeBase64(bytes),
+          data: bytes,
           eof,
         });
       });
     /** One output of the command, each chunk as it arrives. */
     const output = (fileDescriptor: router.TaskExecStdioFileDescriptor) =>
       follow({ taskId: id, execId, offset: "0", fileDescriptor }).pipe(
-        Stream.map((item) => new Uint8Array(Buffer.from(item.data, "base64"))),
+        Stream.map((item) => item.data),
         Stream.filter((bytes) => bytes.length > 0),
       );
     if (options.stdin !== undefined) yield* write(options.stdin, true);
@@ -1141,7 +1144,9 @@ export const sandboxHandle = (
         ),
       ),
     snapshotDirectory: (path) =>
-      viaRouter(routerOps.snapshotDirectory, (op, task) => op({ taskId: task, path })).pipe(
+      viaRouter(routerOps.snapshotDirectory, (op, task) =>
+        op({ taskId: task, path: toBytes(path) }),
+      ).pipe(
         Effect.flatMap((response) =>
           response.imageId
             ? Effect.succeed({ imageId: response.imageId })
@@ -1150,7 +1155,7 @@ export const sandboxHandle = (
       ),
     mountDirectory: (path, snapshot) =>
       viaRouter(routerOps.mountDirectory, (op, task) =>
-        op({ taskId: task, path, imageId: snapshot.imageId }),
+        op({ taskId: task, path: toBytes(path), imageId: snapshot.imageId }),
       ).pipe(Effect.asVoid),
     setNetworkAccess: (access) =>
       viaRouter(routerOps.setNetworkAccess, (op, task) =>
@@ -1192,7 +1197,7 @@ export const sandboxHandle = (
         offset: "0",
         fileDescriptor: "SANDBOX_STDIO_FILE_DESCRIPTOR_STDOUT",
       }).pipe(
-        Stream.map((item) => Buffer.from(item.data, "base64")),
+        Stream.map((item) => item.data),
         Stream.interruptWhen(Effect.sleep(`${seconds(options.timeout) ?? 5} seconds`)),
         Stream.runCollect,
       );

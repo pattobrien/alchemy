@@ -42,12 +42,8 @@ import type {
 
 const encoder = new TextEncoder();
 
-const toBase64 = (data: string | Uint8Array) => {
-  const bytes = typeof data === "string" ? encoder.encode(data) : data;
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-};
+const toBytes = (data: string | Uint8Array) =>
+  typeof data === "string" ? encoder.encode(data) : data;
 
 const seconds = (duration: Duration.Input) =>
   Math.max(1, Math.round(Duration.toMillis(Duration.fromInputUnsafe(duration)) / 1000));
@@ -168,7 +164,7 @@ const makeOperations = (
    * controls once envd reports its pid. Closing the scope detaches.
    */
   const attachTo = (
-    events: Stream.Stream<process.ProcessEvent, E2BError, RuntimeContext>,
+    events: Stream.Stream<process.ProcessStreamEvent, E2BError, RuntimeContext>,
     knownPid?: number,
   ): Effect.Effect<Process, E2BError, RuntimeContext | Scope.Scope> =>
     Effect.gen(function* () {
@@ -244,7 +240,7 @@ const makeOperations = (
         output: Stream.fromQueue(queue),
         write: (data) =>
           inSandbox(
-            process.sendProcessInput({ process: selector, input: { stdin: toBase64(data) } }),
+            process.sendProcessInput({ process: selector, input: { stdin: toBytes(data) } }),
           ).pipe(Effect.asVoid),
         closeStdin: () =>
           inSandbox(process.closeProcessStdin({ process: selector })).pipe(Effect.asVoid),
@@ -257,13 +253,13 @@ const makeOperations = (
     });
 
   const start = (command: Command, options?: StartOptions) =>
-    process
-      .startProcess({
+    process.startProcess
+      .stream({
         process: processConfig(command, options?.cwd, options?.env),
         ...(options?.tag ? { tag: options.tag } : {}),
         ...(options?.stdin ? { stdin: true } : {}),
       })
-      .pipe(streamInSandbox, (events) => attachTo(events));
+      .pipe(process.processEvents, streamInSandbox, (events) => attachTo(events));
 
   return {
     exec: (command, options) =>
@@ -300,15 +296,17 @@ const makeOperations = (
         inSandbox(process.listProcesses({})).pipe(Effect.map((res) => res.processes ?? [])),
       attach: (selector) =>
         attachTo(
-          streamInSandbox(process.connectProcess({ process: selector })),
+          process.connectProcess
+            .stream({ process: selector })
+            .pipe(process.processEvents, streamInSandbox),
           "pid" in selector ? selector.pid : undefined,
         ),
     },
     pty: {
       open: (options) =>
         Effect.gen(function* () {
-          const proc = yield* process
-            .startProcess({
+          const proc = yield* process.startProcess
+            .stream({
               process: {
                 cmd: "/bin/bash",
                 args: options.command ? ["-l", "-c", options.command] : ["-i", "-l"],
@@ -318,7 +316,7 @@ const makeOperations = (
               pty: { size: { cols: options.cols, rows: options.rows } },
               ...(options.tag ? { tag: options.tag } : {}),
             })
-            .pipe(streamInSandbox, (events) => attachTo(events));
+            .pipe(process.processEvents, streamInSandbox, (events) => attachTo(events));
           const selector: ProcessSelector = { pid: proc.pid };
           return {
             id: proc.id,
@@ -326,7 +324,7 @@ const makeOperations = (
             output: proc.output.pipe(Stream.map((chunk) => chunk.data)),
             write: (data: string | Uint8Array) =>
               inSandbox(
-                process.sendProcessInput({ process: selector, input: { pty: toBase64(data) } }),
+                process.sendProcessInput({ process: selector, input: { pty: toBytes(data) } }),
               ).pipe(Effect.asVoid),
             resize: (size: { readonly cols: number; readonly rows: number }) =>
               inSandbox(process.updateProcess({ process: selector, pty: { size } })).pipe(
@@ -366,13 +364,13 @@ const makeOperations = (
           Effect.asVoid,
         ),
       watch: (path, options) =>
-        streamInSandbox(
-          filesystem.watchDir({
+        filesystem.watchDir
+          .stream({
             path,
             recursive: options?.recursive ?? false,
             includeEntry: options?.includeEntry ?? false,
-          }),
-        ),
+          })
+          .pipe(filesystem.watchDirEvents, streamInSandbox),
     },
     getTcpPort: (port) =>
       Effect.gen(function* () {

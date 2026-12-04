@@ -96,14 +96,14 @@ export class ModalValueNotJson extends Data.TaggedError("Modal.ValueNotJson")<{
   readonly message: string;
 }> {}
 
-/** JSON-encode a value as base64 bytes, Modal's `bytes` wire form. */
+/** JSON-encode a value as UTF-8 bytes. */
 export const encodeJson = (value: unknown) =>
-  Effect.sync(() => Buffer.from(JSON.stringify(value), "utf8").toString("base64"));
+  Effect.sync(() => new TextEncoder().encode(JSON.stringify(value)));
 
-/** Decode base64 JSON bytes written by {@link encodeJson} or any JSON writer. */
-export const decodeJson = <A = unknown>(data: string) =>
+/** Decode JSON bytes written by {@link encodeJson} or any JSON writer. */
+export const decodeJson = <A = unknown>(data: Uint8Array) =>
   Effect.try({
-    try: () => JSON.parse(Buffer.from(data, "base64").toString("utf8")) as A,
+    try: () => JSON.parse(new TextDecoder().decode(data)) as A,
     catch: () =>
       new ModalValueNotJson({
         message:

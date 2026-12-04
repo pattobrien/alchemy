@@ -109,7 +109,10 @@ export const makeReadDictClient = (
         values: true,
       });
       return yield* Effect.forEach(items, (entry) =>
-        Effect.all([decodeJson(entry.key ?? ""), decodeJson<A>(entry.value ?? "")] as const),
+        Effect.all([
+          decodeJson(entry.key ?? new Uint8Array()),
+          decodeJson<A>(entry.value ?? new Uint8Array()),
+        ] as const),
       );
     }),
 });

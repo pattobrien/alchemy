@@ -97,7 +97,7 @@ const running = (instanceId: string) =>
     targetContainerName: "devbox",
     command: { command: ["/bin/sh", "-c", "ps -eo args | grep '^sleep ' | sort"] },
   }).pipe(
-    Effect.map((result) => Buffer.from(result.stdout, "base64").toString("utf8")),
+    Effect.map((result) => new TextDecoder().decode(result.stdout)),
     Effect.repeat({
       schedule: Schedule.spaced("1 second"),
       until: (stdout) => stdout.includes("sleep 3601") && stdout.includes("sleep 3602"),

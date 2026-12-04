@@ -30,8 +30,8 @@ export const takeSnapshot = Effect.fn(function* (name: string, props: SnapshotSe
     (sandbox) =>
       Effect.gen(function* () {
         for (const command of props.run) {
-          const result = yield* process
-            .startProcess({
+          const result = yield* process.startProcess
+            .stream({
               process: {
                 cmd: "/bin/bash",
                 args: ["-l", "-c", command],
@@ -40,6 +40,7 @@ export const takeSnapshot = Effect.fn(function* (name: string, props: SnapshotSe
               },
             })
             .pipe(
+              process.processEvents,
               Stream.runFold(
                 () => ({ exitCode: -1, stderr: "" }),
                 (acc, event) =>

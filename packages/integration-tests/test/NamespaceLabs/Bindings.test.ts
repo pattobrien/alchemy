@@ -12,7 +12,6 @@ import { listRevokableTokens } from "@distilled.cloud/namespacelabs/unstable/iam
 import * as privateDevbox from "@distilled.cloud/namespacelabs/unstable/private_devbox";
 import * as Alchemy from "alchemy";
 import { Stage } from "alchemy/Stage";
-import { base64ToBytes } from "alchemy/Util/base64";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -137,9 +136,7 @@ const keepAlive = (name: string) =>
         ],
       },
     });
-    const [list = "", reapers = ""] = new TextDecoder()
-      .decode(base64ToBytes(result.stdout))
-      .split("---");
+    const [list = "", reapers = ""] = new TextDecoder().decode(result.stdout).split("---");
     return {
       marked: list.split("\n").some((line) => line.trim() === KEEP_ALIVE_MARKER),
       reapers: Number(reapers.trim()),
