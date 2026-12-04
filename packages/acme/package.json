@@ -51,7 +51,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp check",
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "build": "vp pack",
     "dev": "vp pack --watch"
   },
@@ -59,10 +59,12 @@
     "@distilled.cloud/acme": "workspace:*"
   },
   "devDependencies": {
+    "@distilled.cloud/core": "workspace:*",
     "@types/bun": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "alchemy": "workspace:*",

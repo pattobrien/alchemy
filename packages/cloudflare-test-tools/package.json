@@ -12,7 +12,7 @@
     "./miniflare-module": "./src/miniflare/miniflare-module.ts"
   },
   "scripts": {
-    "check": "vp check"
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",
@@ -26,6 +26,7 @@
     "@types/node": "catalog:",
     "rolldown": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }
