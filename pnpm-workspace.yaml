@@ -13,7 +13,7 @@ allowBuilds:
   cbor-extract: false
   esbuild: true
   inngest-cli: true
-  "rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871": true
+  "rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/06fa8e7f609bb60c87aa85fcf299883b462dcea4": true
   sharp: true
   vue-demi: false
   workerd: true
@@ -36,6 +36,62 @@ packages:
   - submodules/distilled/packages/*
   - packages/frontend-frameworks/fixtures/*
   - packages/frontend-frameworks/src/nextjs/wrangler-stub
+
+versioning:
+  fixed:
+    - [
+        "@alchemy.run/1password",
+        "@alchemy.run/acme",
+        "@alchemy.run/agent37",
+        "@alchemy.run/ai",
+        "@alchemy.run/archil",
+        "@alchemy.run/aws",
+        "@alchemy.run/axiom",
+        "@alchemy.run/better-auth",
+        "@alchemy.run/boat",
+        "@alchemy.run/cloudflare",
+        "@alchemy.run/cloudflare-runtime",
+        "@alchemy.run/convex",
+        "@alchemy.run/daytona",
+        "@alchemy.run/digitalocean",
+        "@alchemy.run/docker",
+        "@alchemy.run/domain",
+        "@alchemy.run/doppler",
+        "@alchemy.run/drizzle",
+        "@alchemy.run/e2b",
+        "@alchemy.run/effect-cluster",
+        "@alchemy.run/executor",
+        "@alchemy.run/fly",
+        "@alchemy.run/frontend-frameworks",
+        "@alchemy.run/gcp",
+        "@alchemy.run/git",
+        "@alchemy.run/github",
+        "@alchemy.run/hetzner",
+        "@alchemy.run/infisical",
+        "@alchemy.run/inngest",
+        "@alchemy.run/kubernetes",
+        "@alchemy.run/limrun",
+        "@alchemy.run/linear",
+        "@alchemy.run/modal",
+        "@alchemy.run/namespacelabs",
+        "@alchemy.run/neon",
+        "@alchemy.run/node-utils",
+        "@alchemy.run/opencode",
+        "@alchemy.run/pi",
+        "@alchemy.run/pkg",
+        "@alchemy.run/planetscale",
+        "@alchemy.run/prisma",
+        "@alchemy.run/railway",
+        "@alchemy.run/redis",
+        "@alchemy.run/rivet",
+        "@alchemy.run/sql",
+        "@alchemy.run/stripe",
+        "@alchemy.run/tailscale",
+        "@alchemy.run/test",
+        "@alchemy.run/turso",
+        "@alchemy.run/vercel",
+        "alchemy",
+      ]
 
 catalog:
   "@1password/sdk": "0.6.0"
@@ -216,7 +272,7 @@ catalog:
   react-server-dom-webpack: "~19.3.1"
   remotion: "4.0.535"
   rolldown: "1.2.16"
-  rolldown-plugin-dts: "github:pattobrien/rolldown-plugin-dts#6383e00fa635852feed3a347087738298769a871"
+  rolldown-plugin-dts: "github:pattobrien/rolldown-plugin-dts#06fa8e7f609bb60c87aa85fcf299883b462dcea4"
   satteri: "^0.10.5"
   sharp: "^0.35.5"
   shiki: "^4.5.0"
@@ -241,7 +297,7 @@ catalog:
   vite-plugin-solid: "^2.11.12"
   vite-plugin-vue-devtools: "^8.1.1"
   vite-plus: "1.9.0"
-  vitest: "^5.0.4"
+  vitest: "5.1.2"
   vocs: "2.11.1"
   vue: "^3.5.44"
   vue-router: "^5.4.0"

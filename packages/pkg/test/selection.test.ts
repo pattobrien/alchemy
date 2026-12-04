@@ -1,4 +1,3 @@
-import { expect, test } from "vite-plus/test";
 import { spawn } from "node:child_process";
 import {
   mkdtempSync,
@@ -11,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { expect, test } from "vite-plus/test";
 import type { Manifest } from "../src/Manifest.ts";
 
 const cli = resolve(import.meta.dirname, "../src/cli/bin.ts");

@@ -10,6 +10,13 @@ on:
 
 permissions:
   contents: read
+  id-token: write
+
+env:
+  VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
+  VP_REMOTE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'read' || 'read-write' }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
 concurrency:
   group: sync-cloudflare-permission-groups
@@ -37,19 +44,12 @@ jobs:
         with:
           token: ${{ steps.bot-token.outputs.token }}
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
-        with:
-          cache: true
-          install: true
-          require-lockfile: true
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       # The token needs `Account API Tokens Read` to list permission groups.
       - name: Sync permission groups
-        run: pnpm -C packages/cloudflare sync:permission-groups
+        run: vp run @alchemy.run/cloudflare#sync:permission-groups
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.TEST_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.TEST_CLOUDFLARE_ACCOUNT_ID }}

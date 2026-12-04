@@ -85,8 +85,7 @@
   "scripts": {
     "check": "vp check",
     "build": "vp pack",
-    "dev": "vp pack --watch",
-    "test": "vp test"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "oxc-parser": "catalog:",
@@ -106,7 +105,7 @@
     "@effect/vitest": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
-    "@vitest/coverage-v8": "5.0.4",
+    "@vitest/coverage-v8": "5.1.2",
     "alchemy": "workspace:*",
     "effect": "catalog:",
     "foldkit": "catalog:",
