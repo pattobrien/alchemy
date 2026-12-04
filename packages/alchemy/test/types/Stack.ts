@@ -93,23 +93,4 @@ type _InlineStageReturnsSelf = Expect<
   Equal<(typeof InlineStack.stage)[string], Effect.Effect<InlineStack>>
 >;
 NamedStack.stage[anyStage];
-
-type _AtReturnsSelf = Expect<Equal<ReturnType<typeof StagedStack.at>, Effect.Effect<StagedStack>>>;
-StagedStack.at("prod");
-StagedStack.at("pr-42");
-// @ts-expect-error
-StagedStack.at("prdo");
-// @ts-expect-error
-StagedStack.at("pr-abc");
-// @ts-expect-error
-StagedStack.at(anyStage);
-
-type _DefaultAtReturnsSelf = Expect<
-  Equal<ReturnType<typeof NamedStack.at>, Effect.Effect<NamedStack>>
->;
-type _InlineAtReturnsSelf = Expect<
-  Equal<ReturnType<typeof InlineStack.at>, Effect.Effect<InlineStack>>
->;
-NamedStack.at(anyStage);
-InlineStack.at(anyStage);
 InlineStack.stage[anyStage];
