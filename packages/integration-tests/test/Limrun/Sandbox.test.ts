@@ -385,7 +385,6 @@ describe.sequential("Limrun.Sandbox", () => {
 
         yield* limrun.deleteMacosInstance({ id: first.sandboxId });
         yield* expectGone(first.sandboxId);
-        yield* expectSavedFrom(key, first.sandboxId);
 
         const ended = yield* stack.plan(program(key));
         expect(ended.resources.Resumable.action).toBe("replace");

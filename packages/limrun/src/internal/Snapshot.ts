@@ -67,10 +67,13 @@ const followWhileProgressing = <A, E, R>(
 const restoreProgress = (status: macos.SnapshotStatus) =>
   `${status.restore.phase}:${status.restore.doneBytes ?? 0}`;
 
+const RESTORE_REQUESTABLE: ReadonlyArray<string> = ["disabled", "failed"];
+
 /**
- * Restore the snapshot into a ready sandbox once. The guest reports a restore
- * it has already taken, so a sandbox that was restored, or is restoring, is
- * followed rather than asked again.
+ * Restore the snapshot into a ready sandbox. The guest reports a restore it
+ * has already taken, so a sandbox that was restored, or is restoring, is
+ * followed rather than asked again; a failed restore is asked again, which
+ * the guest runs anew.
  */
 export const restoreSnapshot = Effect.fn(function* (
   sandboxId: string,
@@ -78,12 +81,11 @@ export const restoreSnapshot = Effect.fn(function* (
   note: (message: string) => Effect.Effect<void>,
 ) {
   const observed = yield* macos.getSnapshotStatus({});
-  const started =
-    observed.restore.phase === "disabled"
-      ? yield* note(`Restoring snapshot ${snapshot.key}...`).pipe(
-          Effect.andThen(macos.restoreSnapshot(restoreRequest(snapshot))),
-        )
-      : observed;
+  const started = RESTORE_REQUESTABLE.includes(observed.restore.phase)
+    ? yield* note(`Restoring snapshot ${snapshot.key}...`).pipe(
+        Effect.andThen(macos.restoreSnapshot(restoreRequest(snapshot))),
+      )
+    : observed;
   const settled = yield* followWhileProgressing(
     macos.getSnapshotStatus({}),
     isRestoreSettled,
@@ -102,7 +104,7 @@ export const restoreSnapshot = Effect.fn(function* (
     return yield* new SnapshotRestoreFailed({
       message: `Sandbox ${sandboxId} could not restore snapshot ${snapshot.key}: ${
         message ?? reason ?? "no reason given"
-      }`,
+      }. Fix the cause and deploy again to retry the restore; ending the sandbox before a restore succeeds can save its unrestored disk over the snapshot.`,
       sandboxId,
       key: snapshot.key,
       reason,
@@ -157,35 +159,53 @@ const globPattern = (pattern: string) =>
       .replaceAll("?", ".")}$`,
   );
 
-const grants = (permission: string, verb: string, name: string) => {
+interface Needed {
+  readonly verb: string;
+  readonly name: string;
+  readonly prefix: boolean;
+}
+
+const literalHead = (pattern: string) => pattern.split(/[*?]/, 1)[0] ?? "";
+
+const grantsName = (pattern: string, { name, prefix }: Needed) => {
+  if (globPattern(pattern).test(name)) return true;
+  if (!prefix) return false;
+  const head = literalHead(pattern);
+  return head.startsWith(name) || (head !== pattern && name.startsWith(head));
+};
+
+const grants = (permission: string, needed: Needed) => {
   const first = permission.indexOf(":");
   const last = permission.lastIndexOf(":");
   if (first < 0 || last === first) return false;
   const resource = permission.slice(0, first);
   const target = permission.slice(first + 1, last);
-  if (resource !== "asset" || permission.slice(last + 1) !== verb) return false;
-  return target === "*" || (target.startsWith("name/") && globPattern(target.slice(5)).test(name));
+  const verb = permission.slice(last + 1);
+  if (resource !== "asset" && resource !== "*") return false;
+  if (verb !== needed.verb && verb !== "*") return false;
+  return target === "*" || (target.startsWith("name/") && grantsName(target.slice(5), needed));
 };
 
 /**
  * Fail when a role leaves out a permission the snapshot needs. A permission
  * grants a verb on a name when it is `asset:*:<verb>` or `asset:name/<pattern>:<verb>`,
- * with `*` and `?` globs in the pattern.
+ * with `*` and `?` globs in the pattern and `*` accepted for the resource and
+ * the verb. A `restoreKeys` entry is a name or a prefix, so a read grant on
+ * names that start with it, such as `asset:name/<entry>/*:read`, covers it.
  */
 export const checkSnapshotPermissions = (
   snapshot: SnapshotSettings,
   permissions: ReadonlyArray<string>,
 ) => {
-  const needed = [
-    ...[snapshot.key, ...(snapshot.restoreKeys ?? [])].map((name) => ({ verb: "read", name })),
-    ...["create", "upload", "update"].map((verb) => ({ verb, name: snapshot.key })),
+  const needed: ReadonlyArray<Needed> = [
+    { verb: "read", name: snapshot.key, prefix: false },
+    ...(snapshot.restoreKeys ?? []).map((name) => ({ verb: "read", name, prefix: true })),
+    ...["create", "upload", "update"].map((verb) => ({ verb, name: snapshot.key, prefix: false })),
   ];
   const missing = [
     ...new Set(
       needed
-        .filter(
-          ({ verb, name }) => !permissions.some((permission) => grants(permission, verb, name)),
-        )
+        .filter((need) => !permissions.some((permission) => grants(permission, need)))
         .map(({ verb, name }) => `asset:name/${name}:${verb}`),
     ),
   ];

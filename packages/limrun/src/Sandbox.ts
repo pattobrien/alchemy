@@ -522,7 +522,10 @@ const snapshotIdentity = (snapshot: SandboxSnapshot | undefined) =>
     ? undefined
     : {
         key: snapshot.key,
-        restoreKeys: snapshot.restoreKeys,
+        restoreKeys:
+          snapshot.restoreKeys?.length === 1 && snapshot.restoreKeys[0] === snapshot.key
+            ? undefined
+            : snapshot.restoreKeys,
         encryptionKey: Redacted.isRedacted(snapshot.encryptionKey)
           ? Redacted.value(snapshot.encryptionKey)
           : snapshot.encryptionKey,
@@ -679,6 +682,9 @@ export const SandboxProvider = () =>
                 : ensured
                   ? yield* observeEnsured(kind, known)
                   : yield* observeSandbox(kind, known);
+            if (current === undefined && known !== undefined && news.snapshot !== undefined) {
+              yield* waitUntilSaved(known, session.note);
+            }
             const instance =
               current === undefined
                 ? yield* ensureSandbox(kind, id, instanceId, request, session.note)
