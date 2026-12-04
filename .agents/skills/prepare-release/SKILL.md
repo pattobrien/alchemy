@@ -135,7 +135,7 @@ step's run.
    ```
    Before step 1 only, also clear the test state:
    `pnpm clear:state --profile testing --yes --no-input`. What the census
-   still lists is residue (`scripts/nuke.sh` excludes, e.g.
+   still lists is residue (`stacks/scripts/nuke.ts` excludes, e.g.
    `AWS.BackupSearch.SearchJob`, zone singletons). A holdout that survives two
    nukes is a stuck delete in that provider: its `list` or `delete` is the
    bug. Fix it in this step.
@@ -334,7 +334,7 @@ tags, blocked steps). Don't report CI status in place of these results.
 - **`DynamoDB state table 'alchemy-state' never became ACTIVE`** means a nuke
   scheduled the state store's KMS key for deletion. `aws kms
   cancel-key-deletion` + `enable-key` on the table's `KMSMasterKeyArn`
-  restores it in minutes; then fix the spare filter in `scripts/nuke.sh`.
+  restores it in minutes; then fix the spare filter in `stacks/scripts/nuke.ts`.
 - **Commit with the pinned env sourced.** The pre-commit hook runs pnpm; with
   the wrong bun/node or a stray temp workspace dir under `examples/` (left by
   a killed test) it re-installs and rewrites `pnpm-lock.yaml`. Never commit
