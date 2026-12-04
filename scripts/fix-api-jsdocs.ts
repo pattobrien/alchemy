@@ -35,6 +35,7 @@ const packages = [
   "daytona",
   "archil",
   "boat",
+  "limrun",
   "modal",
   "planetscale",
   "neon",

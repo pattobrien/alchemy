@@ -48,6 +48,7 @@ export CONVEX_ACCESS_TOKEN=alchemy-fake-local-convex-token
 export NEON_API_KEY=alchemy-fake-local-neon-key
 export ARCHIL_API_KEY=alchemy-fake-local-archil-key
 export BOAT_API_KEY=boat_alchemy-fake-local-key
+export LIM_API_KEY=lim_alchemy-fake-local-key
 
 export PLANETSCALE_API_TOKEN_ID=alchemy-fake-local-planetscale-id
 export PLANETSCALE_API_TOKEN=alchemy-fake-local-planetscale-token

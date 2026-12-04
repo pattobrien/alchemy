@@ -133,6 +133,7 @@
     { "path": "../railway/tsconfig.json" },
     { "path": "../fly/tsconfig.json" },
     { "path": "../github/tsconfig.json" },
+    { "path": "../limrun/tsconfig.json" },
     { "path": "../linear/tsconfig.json" },
     { "path": "../doppler/tsconfig.json" },
     { "path": "../tailscale/tsconfig.json" },

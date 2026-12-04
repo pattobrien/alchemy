@@ -42,6 +42,9 @@
       "path": "./submodules/distilled/packages/boat-dev/tsconfig.json"
     },
     {
+      "path": "./submodules/distilled/packages/limrun/tsconfig.json"
+    },
+    {
       "path": "./submodules/distilled/packages/rivet/tsconfig.json"
     },
     {
@@ -173,6 +176,9 @@
     },
     {
       "path": "./packages/boat/tsconfig.json"
+    },
+    {
+      "path": "./packages/limrun/tsconfig.json"
     },
     {
       "path": "./packages/ai/tsconfig.json"
@@ -480,6 +486,9 @@
     },
     {
       "path": "./examples/boat-program/tsconfig.json"
+    },
+    {
+      "path": "./examples/limrun-program/tsconfig.json"
     },
     {
       "path": "./examples/e2b-program-async/tsconfig.json"
