@@ -967,6 +967,17 @@ Durable Objects on Rivet: a control plane and pools of nodes you run on Docker, 
 - [What is Rivet?](https://alchemy.run/rivet/what-is-rivet) — The concepts behind Rivet — Actors, one instance per name, state that lives with it, sleeping and waking, calls, the control plane, namespaces, pools, the gateway, Rivet Services and Rivet Cloud — and how @alchemy.run/rivet models each of them.
 - [Setup](https://alchemy.run/rivet/setup) — Install the Rivet provider, the provider for the cloud you run it on, and get Docker ready to run Rivet on your machine.
 - [Control planes and namespaces](https://alchemy.run/rivet/namespaces) — What holds a Rivet app — a control plane you run or Rivet Cloud, divided into namespaces — how Alchemy gives each stage its own namespace, and when to give an environment a control plane of its own.
+## Limrun
+
+Limrun macOS sandboxes: what Limrun is, organizations and API keys, sandboxes declared in a Stack or created from any Worker, their timeouts, commands, files and TCP ports, and programs run in a sandbox.
+
+- [Limrun](https://alchemy.run/limrun) — Run macOS sandboxes on Limrun with Alchemy. Declare sandboxes and their programs in TypeScript, and create sandboxes from any Worker or Function.
+- [What is Limrun?](https://alchemy.run/limrun/what-is-limrun) — The concepts behind Limrun — organizations and API keys, macOS sandboxes and their timeouts, jurisdictions, programs and ports — and how @alchemy.run/limrun models each of them.
+- [Setup](https://alchemy.run/limrun/setup) — Install @alchemy.run/limrun, sign in to Limrun with an API key, and deploy from CI.
+- [Organization & API keys](https://alchemy.run/limrun/organization-and-keys) — How a Limrun organization holds your sandboxes, how your profile signs in with an API key, and why each host gets the deployer's key.
+- [Sandboxes](https://alchemy.run/limrun/sandboxes/sandboxes) — Limrun macOS sandboxes — sizes, inactivity and hard timeouts, jurisdictions, labels — declared in the Stack or created per task from a Worker or Function, with commands, processes, files and TCP ports.
+- [Programs](https://alchemy.run/limrun/sandboxes/programs) — Run an Effect HTTP program in its own Limrun macOS sandbox, restarted in place when its code changes, and reach it through the sandbox's port forward.
+
 - [Tokens and networks](https://alchemy.run/rivet/tokens-and-networks) — Who can reach a Rivet control plane and with what — the admin token and everything that holds it, the HTTPS address each control plane gets without a domain, nodes that only connect out, and the credentials a deploy needs in CI.
 - [Secrets](https://alchemy.run/rivet/secrets) — Give a Rivet Durable Object an API key or a password with Config, hand a control plane its object storage keys, and choose where each stage's values come from.
 - [Part 1: Your First Durable Object](https://alchemy.run/rivet/tutorial/part-1) — Run a Rivet control plane and pool on Docker, and deploy a chat room that counts its visitors.

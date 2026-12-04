@@ -1,0 +1,172 @@
+---
+title: Sandboxes
+description: Limrun macOS sandboxes — sizes, inactivity and hard timeouts, jurisdictions, labels — declared in the Stack or created per task from a Worker or Function, with commands, processes, files and TCP ports.
+---
+
+import StateMachine from "../../../../components/diagrams/StateMachine.astro";
+
+A **sandbox** is a macOS virtual machine. It comes in four sizes, named for vCPUs and GiB of memory: `4c11g`, `4c15g` (the default), `6c23g` and `6c31g`. Commands run as the user `limrun`, whose home folder is `/Users/limrun`.
+
+## A sandbox runs until it goes idle, then ends
+
+Limrun ends a sandbox after its `inactivityTimeout` without commands, file calls or input, or at its `hardTimeout`. An ended sandbox is gone for good:
+
+<StateMachine
+  states={[
+    { id: "creating", label: "creating", col: 0, row: 0, start: true },
+    { id: "assigned", label: "assigned", col: 1, row: 0 },
+    { id: "ready", label: "ready", type: "running", col: 2, row: 0, tone: "accent" },
+    { id: "terminating", label: "terminating", col: 3, row: 0 },
+    { id: "terminated", label: "terminated", col: 4, row: 0, end: true },
+  ]}
+  transitions={[
+    { from: "creating", to: "assigned" },
+    { from: "assigned", to: "ready" },
+    { from: "ready", to: "terminating", label: "idle, hardTimeout, delete" },
+    { from: "terminating", to: "terminated" },
+  ]}
+  caption="A sandbox is created, assigned and becomes ready. Idle past its inactivityTimeout, at its hardTimeout, or when deleted, it ends. Limrun can't stop a sandbox and start it again."
+/>
+
+The inactivity timeout is your organization's default unless you set one: 3 minutes for a new organization, and at most 24 hours. A `hardTimeout` of zero means no limit.
+
+## Declare a sandbox
+
+A sandbox in the Stack is one the app keeps: a build machine, an agent's Mac, a shared test device.
+
+```typescript title="src/Mac.ts"
+import * as Limrun from "@alchemy.run/limrun";
+
+export const Mac = Limrun.Sandbox("Mac", {
+  jurisdiction: "eu",
+  inactivityTimeout: "1 hour",
+  hardTimeout: "8 hours",
+});
+```
+
+`labels` and `role` update in place. Changing `kind`, `size`, `displayName`, `name`, `jurisdiction`, `inactivityTimeout` or `hardTimeout`, or adding or removing `main`, creates a fresh sandbox and ends the old one.
+
+Once Limrun has ended a declared sandbox, the next deploy creates a new one, with a new `sandboxId` and an empty disk.
+
+## Label a sandbox
+
+Labels tag a sandbox, and you can list sandboxes by them. Keys hold letters, digits, `-`, `_` and `.`, and start and end with a letter or digit:
+
+```typescript
+export const Mac = Limrun.Sandbox("Mac", {
+  labels: { team: "mobile", purpose: "ci" },
+});
+```
+
+Alchemy adds its own labels (`alchemy.stack`, `alchemy.stage`, `alchemy.id`, `alchemy.instance`) to recognise the sandboxes it owns.
+
+`role` sets the asset permissions the sandbox's own token carries, such as `asset:*:read`. Left out, Limrun applies the organization's default.
+
+## Use a sandbox the Stack doesn't manage
+
+Look one up by its id. The Stack reads it, binds it like its own, and never changes or deletes it:
+
+```typescript
+const shared = Limrun.Sandbox.lookup({
+  sandboxId: "macos_useb_01m908hmr9eny884ctrdaymg3w",
+});
+```
+
+## Create sandboxes while your app runs
+
+For a sandbox per request or per task, bind `CreateSandbox` in a Worker or Function, and create sandboxes while it runs:
+
+```typescript title="src/Api.ts"
+const sandboxes = yield* Limrun.CreateSandbox();
+// in fetch:
+const sandbox = yield* Effect.acquireRelease(
+  sandboxes.create({ inactivityTimeout: "3 minutes" }),
+  (sandbox) => Effect.ignore(sandbox.delete()),
+);
+const result = yield* sandbox.exec("sw_vers -productVersion");
+```
+
+Provide `Limrun.CreateSandboxHttp`. `create` takes `labels`, `displayName`, `size`, `jurisdiction`, `inactivityTimeout` and `hardTimeout`, and waits until the sandbox is ready.
+
+## Find a sandbox again by its labels
+
+Labels mark a sandbox when it's created. Find it by them on the next request:
+
+```typescript
+const [existing] = yield* sandboxes.list({ labels: { task }, state: "ready" });
+const sandbox = existing
+  ? yield* sandboxes.connect(existing.metadata.id)
+  : yield* sandboxes.create({ labels: { task } });
+```
+
+Sandboxes a binding creates also carry `alchemy.stack`, `alchemy.stage` and `alchemy.id`. Your labels never replace those. They aren't deleted when the Stack is destroyed; Limrun ends them after their timeouts, and you can list them by those labels to end them sooner.
+
+## Run commands
+
+`exec` runs to completion and returns `{ exitCode, stdout, stderr }`. A non-zero exit is returned, not failed. A string runs in zsh, and an array runs its arguments quoted:
+
+```typescript
+const build = yield* sandbox.exec("xcodebuild -version", { cwd: "/Users/limrun" });
+const version = yield* sandbox.exec(["node", "--version"]);
+const greeted = yield* sandbox.exec("echo $GREETING", { env: { GREETING: "hi" } });
+const slow = yield* sandbox.exec("sleep 60", { timeout: "5 seconds" });
+```
+
+A command that runs past its `timeout` exits with 124, and a `cwd` that doesn't exist exits with 127. Limrun's guest API has no stdin, so `exec` writes `stdin` to a file in `/tmp`, runs the command from it, and removes it afterwards.
+
+For anything longer, or a server, start it in the background and read its output as it comes:
+
+```typescript
+const server = yield* sandbox.start("python3 -m http.server 8000");
+yield* server.output.pipe(
+  Stream.take(1),
+  Stream.runForEach((chunk) => Effect.log(new TextDecoder().decode(chunk.data))),
+);
+yield* server.kill();
+```
+
+A background command stops after its `timeout`, an hour unless you say otherwise. It keeps running after the request ends; `sandbox.processes.attach(server.id)` picks it up again. `kill` cancels it, and it exits with -1. `write` fails with `Limrun.ProcessStdinUnsupported`.
+
+## Read and write files
+
+Paths are absolute, start with `~/`, or are relative to `/Users/limrun`:
+
+```typescript
+yield* sandbox.files.makeDir("/tmp/work");
+yield* sandbox.files.write("/tmp/work/a.txt", "hello");
+const text = yield* sandbox.files.readText("/tmp/work/a.txt");
+const entries = yield* sandbox.files.list("/tmp/work");
+yield* sandbox.files.remove("/tmp/work/a.txt");
+```
+
+A missing path fails with `FileNotFound`. `makeDir` runs `mkdir -p`, and fails with `Limrun.GuestCommandFailed` when it exits non-zero. `stat` reports files and directories, never symlinks.
+
+## Connect to a port
+
+A sandbox has no public address. `getTcpPort` reaches a port inside it through Limrun's port forward, and `connect` opens a raw TCP connection, closed with the ambient scope:
+
+```typescript
+const port = yield* sandbox.getTcpPort(8000);
+const reply = yield* Effect.scoped(
+  Effect.flatMap(port.connect, (connection) =>
+    connection.exchange("GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"),
+  ),
+);
+```
+
+`port.fetch` fails with `Limrun.PortFetchUnavailable`: HTTP over the port forward needs a client the Limrun SDK doesn't offer yet. Send HTTP over `connect` instead.
+
+## Drive a declared sandbox from a Worker
+
+Bind `ConnectSandbox` to reach a sandbox the Stack declares, from a Worker or Function:
+
+```typescript
+const mac = yield* Limrun.ConnectSandbox(Mac);
+// in fetch:
+const build = yield* mac.exec("git pull && npm test", { cwd: "/Users/limrun/repo" });
+const log = yield* mac.files.readText("/Users/limrun/repo/build.log");
+```
+
+Provide `Limrun.ConnectSandboxHttp`. The handle has the same operations as a created sandbox, except `delete`, and its `sandboxId` is an Effect read at run time. Commands and file calls reset the sandbox's inactivity timer. Once Limrun has ended it, calls fail with `InstanceNotRunning` or `ConfigError` until the next deploy creates a new one.
+
+To run your own server in a sandbox, see [Programs](/limrun/sandboxes/programs).

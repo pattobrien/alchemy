@@ -1,0 +1,89 @@
+---
+title: Limrun
+description: Run macOS sandboxes on Limrun with Alchemy. Declare sandboxes and their programs in TypeScript, and create sandboxes from any Worker or Function.
+---
+
+import HubMap from "../../../components/HubMap.astro";
+
+Limrun runs macOS virtual machines in the cloud, for agents, builds and tests that need a Mac. A sandbox boots on request, runs commands, processes and file operations through Limrun's API, and ends once it goes idle. Declare sandboxes and their programs in your Stack, and create sandboxes from any Worker or Function.
+
+**New to Limrun?** Start with [What is Limrun?](/limrun/what-is-limrun).
+
+## A quick example
+
+A sandbox declared in the Stack, a Mac that stays up for an idle hour:
+
+```typescript title="src/Mac.ts"
+import * as Limrun from "@alchemy.run/limrun";
+
+export const Mac = Limrun.Sandbox("Mac", { inactivityTimeout: "1 hour" });
+```
+
+A Worker runs a command in it on each request, and creates a fresh sandbox for each request to `/fresh`, ended when the request ends:
+
+```typescript title="src/Api.ts"
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Limrun from "@alchemy.run/limrun";
+import * as Effect from "effect/Effect";
+import { HttpServerRequest } from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import * as Layer from "effect/Layer";
+import { Mac } from "./Mac.ts";
+
+export default class Api extends Cloudflare.Worker<Api>()(
+  "Api",
+  { main: import.meta.url },
+  Effect.gen(function* () {
+    const mac = yield* Limrun.ConnectSandbox(Mac);
+    const sandboxes = yield* Limrun.CreateSandbox();
+    return {
+      fetch: Effect.gen(function* () {
+        const request = yield* HttpServerRequest;
+        if (request.url.startsWith("/fresh")) {
+          const sandbox = yield* Effect.acquireRelease(
+            sandboxes.create({ inactivityTimeout: "3 minutes" }),
+            (sandbox) => Effect.ignore(sandbox.delete()),
+          );
+          return yield* HttpServerResponse.json(yield* sandbox.exec("sw_vers -productVersion"));
+        }
+        return yield* HttpServerResponse.json(yield* mac.exec("xcodebuild -version"));
+      }).pipe(Effect.scoped, Effect.orDie),
+    };
+  }).pipe(Effect.provide(Layer.mergeAll(Limrun.CreateSandboxHttp, Limrun.ConnectSandboxHttp))),
+) {}
+```
+
+And the Stack deploys both:
+
+```typescript title="alchemy.run.ts"
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Limrun from "@alchemy.run/limrun";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import Api from "./src/Api.ts";
+import { Mac } from "./src/Mac.ts";
+
+export default Alchemy.Stack(
+  "MyApp",
+  {
+    providers: Layer.mergeAll(Cloudflare.providers(), Limrun.providers()),
+    state: Cloudflare.state(),
+  },
+  Effect.gen(function* () {
+    const mac = yield* Mac;
+    const api = yield* Api;
+    return { sandboxId: mac.sandboxId, url: api.url.as<string>() };
+  }),
+);
+```
+
+## Where to start
+
+**Want to build?** Start with [Setup](/limrun/setup) to sign in to Limrun, then [Sandboxes](/limrun/sandboxes/sandboxes).
+
+**Looking for something specific?** Every section of these docs is listed below, and every resource is in the generated [API reference](/providers).
+
+## The docs
+
+<HubMap />

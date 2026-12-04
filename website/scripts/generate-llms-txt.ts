@@ -775,6 +775,21 @@ const SECTIONS: Section[] = [
     },
   },
   {
+    heading: "Limrun",
+    intro:
+      "Limrun macOS sandboxes: what Limrun is, organizations and API keys, sandboxes declared in a Stack or created from any Worker, their timeouts, commands, files and TCP ports, and programs run in a sandbox.",
+    pages: {
+      slugs: [
+        "limrun/index",
+        "limrun/what-is-limrun",
+        "limrun/setup",
+        "limrun/organization-and-keys",
+        "limrun/sandboxes/sandboxes",
+        "limrun/sandboxes/programs",
+      ],
+    },
+  },
+  {
     heading: "Rivet",
     intro:
       "Durable Objects on Rivet: a control plane and pools of nodes you run on Docker, AWS, GCP, Kubernetes, Fly, Hetzner or Railway (or Rivet Cloud), with key-value storage, SQL and alarms, called by name from any runtime.",

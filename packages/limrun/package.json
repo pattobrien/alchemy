@@ -1,6 +1,7 @@
 {
   "name": "@alchemy.run/limrun",
   "version": "2.0.0-beta.88",
+  "description": "Limrun macOS sandboxes for Alchemy.",
   "keywords": [
     "alchemy",
     "effect",

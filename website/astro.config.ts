@@ -50,6 +50,7 @@ function providersSidebarEntry() {
       { label: "Modal", link: "/modal" },
       { label: "Archil", link: "/archil" },
       { label: "Boat", link: "/boat" },
+      { label: "Limrun", link: "/limrun" },
       { label: "AI", link: "/ai" },
       { label: "Prisma", link: "/prisma" },
       { label: "Better Auth", link: "/better-auth" },
@@ -1743,6 +1744,26 @@ export default defineConfig({
               ],
             },
             providerResourcesEntry("Boat"),
+          ],
+        },
+        {
+          label: "Limrun",
+          items: [
+            { label: "Overview", link: "/limrun" },
+            { label: "What is Limrun?", link: "/limrun/what-is-limrun" },
+            { label: "Setup", link: "/limrun/setup" },
+            {
+              label: "Accounts & access",
+              items: [{ label: "Organization & API keys", link: "/limrun/organization-and-keys" }],
+            },
+            {
+              label: "Sandboxes",
+              items: [
+                { label: "Sandboxes", link: "/limrun/sandboxes/sandboxes" },
+                { label: "Programs", link: "/limrun/sandboxes/programs" },
+              ],
+            },
+            providerResourcesEntry("Limrun"),
           ],
         },
         {
