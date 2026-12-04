@@ -43,10 +43,11 @@ const nativeGitResult = (
 
     execFileSync("git", ["init", "--quiet"], { cwd: root });
     return paths.filter((path) => {
-      const result = spawnSync("git", ["check-ignore", "--no-index", path], {
-        cwd: root,
-        encoding: "utf8",
-      });
+      const result = spawnSync(
+        "git",
+        ["-c", "core.excludesFile=/dev/null", "check-ignore", "--no-index", path],
+        { cwd: root, encoding: "utf8" },
+      );
       return result.status !== 0;
     });
   } finally {
