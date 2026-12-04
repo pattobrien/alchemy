@@ -16,7 +16,7 @@
     "deploy": "alchemy deploy",
     "dev": "alchemy dev",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test"
   },
   "dependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",

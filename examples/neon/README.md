@@ -75,7 +75,7 @@ timeout 240 bun test test/policy.test.ts test/EffectApi.test.ts test/composition
 
 `pnpm test` selects the same offline files. The 17 preserved Effect AI tests use a mock model, including for paid-gate, SSE/context, error, and cancellation coverage; no inference is performed. Composition and native negative-path checks are offline too.
 
-`test/integ.test.ts` and `test/preview.test.ts` are preserved **live** suites. `pnpm test:integ` deploys real resources; `pnpm test:preview` uses configured parent/preview IDs and writes data. Run either only with explicit cloud-test authorization. Preview fixtures must be disposable, test-owned stacks: process a parent upload before forking, set `PARENT_PROJECT_ID`, `PARENT_BRANCH_ID`, `PARENT_BUCKET_NAME`, and `PREVIEW_BRANCH_ID` from those stacks, and stop parent browser writes before asserting isolation. Never point this test at an existing user's backend. Do not run bare `bun test` when intending offline verification.
+`test/integ.test.ts` and `test/preview.test.ts` are preserved **live** suites. `pnpm test:live` deploys real resources; `pnpm test:preview` uses configured parent/preview IDs and writes data. Run either only with explicit cloud-test authorization. Preview fixtures must be disposable, test-owned stacks: process a parent upload before forking, set `PARENT_PROJECT_ID`, `PARENT_BRANCH_ID`, `PARENT_BUCKET_NAME`, and `PREVIEW_BRANCH_ID` from those stacks, and stop parent browser writes before asserting isolation. Never point this test at an existing user's backend. Do not run bare `bun test` when intending offline verification.
 
 ## Verification limits
 

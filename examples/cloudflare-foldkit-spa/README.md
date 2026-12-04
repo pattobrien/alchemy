@@ -14,7 +14,7 @@ pnpm deploy
 pnpm destroy
 ```
 
-`pnpm build` runs the standard Vite build. `pnpm test` runs the credentialed
+`pnpm build` runs the standard Vite build. `pnpm test:live` runs the credentialed
 Cloudflare integration checks and destroys the example afterward.
 
 `alchemy.run.ts` uses `Cloudflare.Website.Foldkit`. The application’s Vite plugin

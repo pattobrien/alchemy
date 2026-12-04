@@ -21,7 +21,7 @@ export const defaultTestStage = Effect.fn(function* () {
   const user = yield* Config.String("USER").pipe(Config.withDefault("unknown"));
   const base = `test_${user.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-+|-+$/g, "") || "unknown"}`;
   // A linked worktree's `.git` is a file: `gitdir: <common>/.git/worktrees/<name>`.
-  const dotGit = path.resolve(import.meta.dirname, "..", ".git");
+  const dotGit = path.resolve(import.meta.dirname, "..", "..", "..", ".git");
   const info = yield* fs.stat(dotGit).pipe(Effect.option);
   if (Option.isNone(info) || info.value.type !== "File") return base;
   const gitdir = /^gitdir:\s*(.+)$/m.exec(yield* fs.readFileString(dotGit))?.[1]?.trim();
