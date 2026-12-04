@@ -763,7 +763,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp check",
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "build": "vp pack",
     "dev": "vp pack --watch"
   },
@@ -794,7 +794,8 @@
     "alchemy": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
