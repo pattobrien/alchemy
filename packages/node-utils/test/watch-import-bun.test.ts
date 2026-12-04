@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -12,7 +12,7 @@ afterEach(() => {
   }
 });
 
-describe("trackBunImports", () => {
+describe.skipIf(process.versions.bun === undefined)("trackBunImports", () => {
   it("records project-local modules and reports changes to them", async () => {
     const temporaryDirectory = realpathSync(
       mkdtempSync(path.join(os.tmpdir(), "alchemy-import-bun-")),
