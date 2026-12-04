@@ -6,6 +6,7 @@ import * as limrun from "@distilled.cloud/limrun/limrun";
 import * as macos from "@distilled.cloud/limrun/macos";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Ref from "effect/Ref";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
 import { INSTANCES } from "./fixtures/limit.ts";
@@ -32,6 +33,28 @@ const expectGone = (sandboxId: string) =>
     Effect.repeat({ schedule: Schedule.spaced("1 second"), until: isGone, times: 15 }),
     Effect.map((instance) => expect(isGone(instance)).toBe(true)),
   );
+
+/**
+ * End a sandbox the way Limrun does, and wait until ten reads in a row agree.
+ * Limrun's reads lag a delete: for about a second one can still report
+ * `ready`, and a deploy that reads it plans a no-op.
+ */
+const endOutOfBand = (sandboxId: string) =>
+  Effect.gen(function* () {
+    yield* limrun.deleteMacosInstance({ id: sandboxId });
+    const agreed = yield* Ref.make(0);
+    const reads = yield* observe(sandboxId).pipe(
+      Effect.flatMap((instance) =>
+        Ref.updateAndGet(agreed, (count) => (isGone(instance) ? count + 1 : 0)),
+      ),
+      Effect.repeat({
+        schedule: Schedule.spaced("300 millis"),
+        until: (count) => count >= 10,
+        times: 40,
+      }),
+    );
+    expect(reads).toBe(10);
+  });
 
 const guestHardware = (sandboxId: string) =>
   Effect.gen(function* () {
@@ -239,8 +262,7 @@ describe.sequential("Limrun.Sandbox", () => {
 
         const first = yield* stack.deploy(program);
         expect(first.dependent.labels.upstream).toBe(first.box.sandboxId);
-        yield* limrun.deleteMacosInstance({ id: first.box.sandboxId });
-        yield* expectGone(first.box.sandboxId);
+        yield* endOutOfBand(first.box.sandboxId);
 
         const plan = yield* stack.plan(program);
         expect(plan.resources.Recreated.action).toBe("update");
