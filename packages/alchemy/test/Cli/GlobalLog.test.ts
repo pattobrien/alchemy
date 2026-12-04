@@ -171,7 +171,9 @@ describe("lazyRunLog", { tags: ["unit", "local"] }, () => {
 describe("color levels", { tags: ["unit", "local"] }, () => {
   it("downsamples to the detected level when colors aren't set explicitly", () => {
     const forced = process.env.FORCE_COLOR;
+    const colorTerm = process.env.COLORTERM;
     process.env.FORCE_COLOR = "1";
+    delete process.env.COLORTERM;
     try {
       const line = prettyLine({
         date: new Date(0),
@@ -189,6 +191,7 @@ describe("color levels", { tags: ["unit", "local"] }, () => {
     } finally {
       if (forced === undefined) delete process.env.FORCE_COLOR;
       else process.env.FORCE_COLOR = forced;
+      if (colorTerm !== undefined) process.env.COLORTERM = colorTerm;
     }
   });
 });
