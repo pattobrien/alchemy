@@ -1,6 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts", "src/**/*.tsx", "scripts", "vite.config.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "scripts", "oxlint.config.ts", "vite.config.ts"],
   "compilerOptions": {
     "noEmit": true,
     "module": "Preserve",
