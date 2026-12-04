@@ -51,6 +51,7 @@
     "access": "public"
   },
   "scripts": {
+    "check": "vp check",
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts"
   },
