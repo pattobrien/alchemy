@@ -6,15 +6,16 @@ export default defineConfig({
   run: {
     tasks: {
       generate: {
-        command: "node ../../scripts/generate-iam-actions.ts",
+        command: "node scripts/generate-iam-actions.ts",
         cache: {
           input: [
             { pattern: "submodules/distilled/packages/aws/src/services/**", base: "workspace" },
-            { pattern: "scripts/generate-iam-actions.ts", base: "workspace" },
+            "scripts/generate-iam-actions.ts",
           ],
           output: ["src/IAM/actions.generated.ts"],
         },
       },
+      "audit:service": { command: "node scripts/audit-service.ts", cache: false },
     },
   },
 });
