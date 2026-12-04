@@ -53,29 +53,32 @@ const command = Command.make(
 
     const directories = (yield* fs.readDirectory(packages)).sort();
     // Packages whose published export maps block everything named `internal`.
-    const blocking: Array<string> = [];
-    for (const name of directories) {
-      const directory = path.join(packages, name);
-      if (!(yield* fs.exists(path.join(directory, "scripts", "build.ts")))) continue;
-      const exitCode = yield* run("node", ["scripts/build.ts"], directory);
-      if (exitCode !== 0) {
-        return yield* Effect.fail(
-          new Error(`packages/${name}: export sync exited with ${exitCode}`),
-        );
-      }
-      const text = yield* fs.readFileString(path.join(directory, "package.json"));
-      const manifest = yield* Effect.try({
-        try: () =>
-          JSON.parse(text) as {
-            name: string;
-            publishConfig?: { exports?: Record<string, unknown> };
-          },
-        catch: (cause) => new InvalidManifest({ path: `packages/${name}/package.json`, cause }),
-      });
-      if (Object.values(manifest.publishConfig?.exports ?? {}).includes(null)) {
-        blocking.push(manifest.name.replaceAll(".", String.raw`\.`));
-      }
-    }
+    const blocking = (yield* Effect.forEach(
+      directories,
+      Effect.fnUntraced(function* (name) {
+        const directory = path.join(packages, name);
+        if (!(yield* fs.exists(path.join(directory, "scripts", "build.ts")))) return [];
+        const exitCode = yield* run("node", ["scripts/build.ts"], directory);
+        if (exitCode !== 0) {
+          return yield* Effect.fail(
+            new Error(`packages/${name}: export sync exited with ${exitCode}`),
+          );
+        }
+        const text = yield* fs.readFileString(path.join(directory, "package.json"));
+        const manifest = yield* Effect.try({
+          try: () =>
+            JSON.parse(text) as {
+              name: string;
+              publishConfig?: { exports?: Record<string, unknown> };
+            },
+          catch: (cause) => new InvalidManifest({ path: `packages/${name}/package.json`, cause }),
+        });
+        return Object.values(manifest.publishConfig?.exports ?? {}).includes(null)
+          ? [manifest.name.replaceAll(".", String.raw`\.`)]
+          : [];
+      }),
+      { concurrency: 8 },
+    )).flat();
 
     if (check) {
       const exitCode = yield* run(

@@ -4,7 +4,6 @@
   "compilerOptions": {
     "noEmit": true,
     "composite": true,
-    "tsBuildInfoFile": "../.cache/tsconfig.stacks.tsbuildinfo",
     "types": ["bun", "node"]
   },
   "references": [

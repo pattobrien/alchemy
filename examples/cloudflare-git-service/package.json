@@ -15,7 +15,8 @@
     "destroy": "alchemy destroy",
     "logs": "alchemy logs",
     "tail": "alchemy tail",
-    "test": "bun test"
+    "test": "bun test",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/better-auth": "workspace:*",

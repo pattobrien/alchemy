@@ -22,7 +22,8 @@
     "seed": "tsx scripts/seed.ts",
     "start": "node .output/server/index.mjs",
     "tail": "alchemy logs --tail",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

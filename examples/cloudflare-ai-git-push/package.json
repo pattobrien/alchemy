@@ -11,7 +11,8 @@
   "type": "module",
   "scripts": {
     "deploy": "alchemy deploy",
-    "destroy": "alchemy destroy"
+    "destroy": "alchemy destroy",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/ai": "workspace:*",
