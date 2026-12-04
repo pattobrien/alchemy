@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: measure-${{ github.event.pull_request.number || github.ref }}
@@ -13,62 +14,163 @@ concurrency:
 
 env:
   MEASURE: ${{ github.workspace }}/.github/scripts/measure.ts
+  VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
+  VP_REMOTE_CACHE: off
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
 jobs:
-  build:
-    name: Build packages twice
-    runs-on: nscloud-ubuntu-24.04-amd64-16x32
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: node "$MEASURE" "build packages" vp run --filter "{packages/*}..." build
-      - run: node "$MEASURE" "build packages, second run" vp run -v --filter "{packages/*}..." build
-
-  typecheck:
-    name: Typecheck
-    runs-on: nscloud-ubuntu-24.04-amd64-16x32
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: vp run --filter "{packages/*}..." build
-      - run: node "$MEASURE" "typecheck" vp run typecheck
-
-  test:
-    name: Test
+  vp:
+    name: vp, ${{ matrix.name }}
     runs-on: nscloud-ubuntu-24.04-amd64-16x32
     timeout-minutes: 45
+    env:
+      MEASURE_SIDE: vp
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: install
+            run: |
+              find . -name node_modules -type d -prune -exec rm -rf {} +
+              measure install 'pnpm install --frozen-lockfile' pnpm install --frozen-lockfile
+          - name: lint
+            run: |
+              measure lint 'vp run lint' vp run lint
+          - name: typecheck
+            run: |
+              measure typecheck 'vp run --filter "{packages/*}..." build' vp run --filter "{packages/*}..." build
+              measure typecheck 'vp run typecheck' vp run typecheck
+          - name: build
+            run: |
+              measure build-cold 'vp run --filter "{packages/*}..." build' vp run --filter "{packages/*}..." build
+              measure build-second 'vp run --filter "{packages/*}..." build' vp run --filter "{packages/*}..." build
+          - name: build-remote
+            prepare: vp run --remote-cache read-write --filter "{packages/*}..." build
+            run: |
+              rm -rf node_modules/.vite/task-cache
+              measure build-remote 'vp run --remote-cache read-write --filter "{packages/*}..." build' vp run --remote-cache read-write --filter "{packages/*}..." build
+          - name: test
+            prepare: vp run --filter "{packages/*}..." build
+            run: |
+              measure test 'vp run --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test' vp run --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
+              measure test 'vp run @alchemy.run/integration-tests#test test/Domain --retry 0' vp run @alchemy.run/integration-tests#test test/Domain --retry 0
+          - name: website
+            prepare: vp run --filter "{website}^..." build
+            run: |
+              measure website 'vp run website#build' vp run website#build
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: vp run --filter "{packages/*}..." build
-      - run: node "$MEASURE" "test packages" vp run --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
+      - if: ${{ matrix.prepare }}
+        run: ${{ matrix.prepare }}
+      - name: Measure
+        run: |
+          failed=0
+          measure() { node "$MEASURE" "$@" || failed=1; }
+          ${{ matrix.run }}
+          exit "$failed"
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: measurements-vp-${{ matrix.name }}
+          path: ${{ runner.temp }}/measurements.jsonl
+          if-no-files-found: ignore
 
-  website:
-    name: Build website
+  main:
+    name: main, ${{ matrix.name }}
     runs-on: nscloud-ubuntu-24.04-amd64-16x32
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      MEASURE_SIDE: main
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: install
+            run: |
+              find . -name node_modules -type d -prune -exec rm -rf {} +
+              measure install 'pnpm install --frozen-lockfile' pnpm install --frozen-lockfile
+          - name: lint
+            prepare: pnpm typecheck
+            run: |
+              measure lint 'pnpm format:check' pnpm format:check
+              measure lint 'pnpm lint:providers' pnpm lint:providers
+              measure lint 'pnpm lint' pnpm lint
+          - name: typecheck
+            run: |
+              measure typecheck 'pnpm typecheck' pnpm typecheck
+          - name: build
+            run: |
+              measure build-cold 'pnpm build:packages' pnpm build:packages
+              measure build-second 'pnpm build:packages' pnpm build:packages
+          - name: test
+            prepare: pnpm typecheck
+            run: |
+              measure test 'pnpm -C packages/node-utils test' pnpm -C packages/node-utils test
+              measure test 'pnpm -C packages/pkg test' pnpm -C packages/pkg test
+              measure test 'pnpm test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded' pnpm test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
+              measure test 'pnpm test:integration test/Domain --retry 0' pnpm test:integration test/Domain --retry 0
+              measure test 'pnpm test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1' pnpm test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
+              measure test 'pnpm test:integration test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1' pnpm test:integration test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
+              measure test 'pnpm test:cloudflare-packages' pnpm test:cloudflare-packages
+              measure test 'pnpm -C packages/domain test' pnpm -C packages/domain test
+          - name: website
+            prepare: pnpm typecheck
+            run: |
+              measure website 'pnpm docs:build' pnpm docs:build
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: vp run --filter "{website}^..." build
-      - run: node "$MEASURE" "build website" vp run website#build
+        with:
+          path: pull-request
+          sparse-checkout: .github/scripts
+      - run: mv pull-request/.github/scripts "$RUNNER_TEMP/measure" && rm -rf pull-request
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          cache: true
+          install: true
+          require-lockfile: true
+      - if: ${{ matrix.prepare }}
+        run: ${{ matrix.prepare }}
+      - name: Measure
+        run: |
+          failed=0
+          measure() { node "$RUNNER_TEMP/measure/measure.ts" "$@" || failed=1; }
+          ${{ matrix.run }}
+          exit "$failed"
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: measurements-main-${{ matrix.name }}
+          path: ${{ runner.temp }}/measurements.jsonl
+          if-no-files-found: ignore
 
   distilled-sdk:
-    name: Distilled ${{ matrix.sdk }}, ${{ matrix.build.name }}
+    name: Distilled ${{ matrix.sdk }}, ${{ matrix.build.command }}
     runs-on: nscloud-ubuntu-24.04-amd64-16x32
     timeout-minutes: 30
+    env:
+      MEASURE_SIDE: ${{ matrix.build.side }}
     strategy:
       fail-fast: false
       matrix:
         sdk: [aws, cloudflare]
         build:
-          - name: tsrs -b
+          - id: tsrs
+            side: main
+            row: ""
             command: pnpm exec tsrs -b
-          - name: vp pack
+          - id: pack
+            side: vp
+            row: ""
             command: vp pack
-          - name: vp pack without declarations
+          - id: pack-no-dts
+            side: vp
+            row: -no-dts
             command: vp pack --no-dts
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,16 +179,26 @@ jobs:
       - name: Warm up, then measure three runs
         working-directory: submodules/distilled/packages/${{ matrix.sdk }}
         run: |
-          ${{ matrix.build.command }}
+          failed=0
+          ${{ matrix.build.command }} || failed=1
           for run in 1 2 3; do
             rm -rf lib tsconfig.tsbuildinfo
-            node "$MEASURE" "${{ matrix.sdk }}, ${{ matrix.build.name }}, run $run" ${{ matrix.build.command }}
+            node "$MEASURE" "distilled-${{ matrix.sdk }}${{ matrix.build.row }}" "${{ matrix.build.command }}" ${{ matrix.build.command }} || failed=1
           done
+          exit "$failed"
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: measurements-distilled-${{ matrix.sdk }}-${{ matrix.build.id }}
+          path: ${{ runner.temp }}/measurements.jsonl
+          if-no-files-found: ignore
 
   distilled-checks:
     name: Distilled checks
     runs-on: nscloud-ubuntu-24.04-amd64-16x32
     timeout-minutes: 45
+    env:
+      MEASURE_SIDE: vp
     defaults:
       run:
         working-directory: submodules/distilled
@@ -95,15 +207,21 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           working-directory: submodules/distilled
-      - run: node "$MEASURE" "distilled build" vp run -r build
+      - run: node "$MEASURE" distilled-workspace-build 'vp run -r build' vp run -r build
       - name: The second build is all cache hits
         run: |
-          node "$MEASURE" "distilled build, second run" vp run -r build | tee "$RUNNER_TEMP/second-build.txt"
+          node "$MEASURE" distilled-workspace-build-second 'vp run -r build' vp run -r build 2>&1 | tee "$RUNNER_TEMP/second-build.txt"
           grep -F "cache hit (100%)" "$RUNNER_TEMP/second-build.txt"
-      - run: node "$MEASURE" "distilled bundle" vp run bundle
-      - run: node "$MEASURE" "distilled typecheck:ci" pnpm typecheck:ci
+      - run: node "$MEASURE" distilled-workspace-bundle 'vp run bundle' vp run bundle
+      - run: node "$MEASURE" distilled-workspace-typecheck 'pnpm typecheck:ci' pnpm typecheck:ci
       - run: pnpm validate:publish-packages
       - run: pnpm test vitest
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: measurements-distilled-checks
+          path: ${{ runner.temp }}/measurements.jsonl
+          if-no-files-found: ignore
 
   distilled-generated:
     name: Distilled generated code
@@ -123,6 +241,8 @@ jobs:
     name: Type errors in packages/aws
     runs-on: nscloud-ubuntu-24.04-amd64-16x32
     timeout-minutes: 30
+    env:
+      MEASURE_SIDE: vp
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
@@ -130,5 +250,35 @@ jobs:
       - name: Count the type errors
         working-directory: packages/aws
         run: |
-          node "$MEASURE" "typecheck packages/aws" pnpm exec tsrs -b | tee "$RUNNER_TEMP/aws-types.txt" || true
+          node "$MEASURE" aws-types 'pnpm exec tsrs -b in packages/aws' pnpm exec tsrs -b | tee "$RUNNER_TEMP/aws-types.txt" || true
           echo "- **packages/aws type errors**: $(grep -c "error TS" "$RUNNER_TEMP/aws-types.txt")" >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: measurements-aws-types
+          path: ${{ runner.temp }}/measurements.jsonl
+          if-no-files-found: ignore
+
+  summary:
+    name: Summary
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [vp, main, distilled-sdk, distilled-checks, aws-types]
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: mkdir -p "$RUNNER_TEMP/measurements"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: measurements-*
+          path: ${{ runner.temp }}/measurements
+      - run: node .github/scripts/measure-summary.ts "$RUNNER_TEMP/measurements"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
