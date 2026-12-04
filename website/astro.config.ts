@@ -1753,6 +1753,10 @@ export default defineConfig({
             { label: "What is Limrun?", link: "/limrun/what-is-limrun" },
             { label: "Setup", link: "/limrun/setup" },
             {
+              label: "Tutorial",
+              items: [{ autogenerate: { directory: "limrun/tutorial" } }],
+            },
+            {
               label: "Accounts & access",
               items: [{ label: "Organization & API keys", link: "/limrun/organization-and-keys" }],
             },
@@ -2609,6 +2613,7 @@ export default defineConfig({
                 { label: "Daytona", link: "/ai/daytona" },
                 { label: "Modal", link: "/ai/modal" },
                 { label: "Archil", link: "/ai/archil" },
+                { label: "Limrun", link: "/ai/limrun" },
                 { label: "Sandbox gateway", link: "/ai/sandbox-gateway" },
                 { label: "Build your own sandbox", link: "/ai/custom-sandboxes" },
               ],

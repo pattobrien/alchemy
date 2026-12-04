@@ -1,0 +1,65 @@
+---
+title: "Part 5: Testing"
+description: Deploy the Stack in a test, run a command on the Mac through the Worker, and check its output.
+sidebar:
+  order: 5
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+## Deploy once per test file
+
+```typescript title="test/integ.test.ts"
+import { expect } from "bun:test";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Limrun from "@alchemy.run/limrun";
+import * as Test from "@alchemy.run/test/Bun";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+import Stack from "../alchemy.run.ts";
+
+const { test, beforeAll, afterAll, deploy, destroy } = Test.make({
+  providers: Layer.mergeAll(Cloudflare.providers(), Limrun.providers()),
+  state: Alchemy.localState(),
+});
+
+const stack = beforeAll(deploy(Stack));
+afterAll.skipIf(!!process.env.NO_DESTROY)(destroy(Stack));
+```
+
+The test deploys the Stack to a stage of its own, Mac included, and destroys it afterwards.
+
+## Check a command runs on the Mac
+
+```diff lang="typescript"
+// test/integ.test.ts
++const Ran = Schema.Struct({ exitCode: Schema.Number, stdout: Schema.String });
++
++test(
++  "runs commands as the limrun user",
++  Effect.gen(function* () {
++    const { url } = yield* stack;
++    const res = yield* Test.executeWhenReady(
++      HttpClientRequest.post(`${url}/run`).pipe(HttpClientRequest.bodyText("whoami")),
++    );
++    const ran = yield* Schema.decodeUnknownEffect(Ran)(yield* res.json);
++    expect(ran).toEqual({ exitCode: 0, stdout: "limrun\n" });
++  }),
++  { timeout: 180_000 },
++);
+```
+
+The command only prints `limrun` if it ran on the Mac.
+
+## Run it
+
+<PackageManagers script={`bun test`} />
+
+Set `NO_DESTROY=1` to keep the deployment, and the Mac, between runs while you iterate. Without it, each run creates a new Mac.
+
+## Next
+
+[Part 6](/limrun/tutorial/part-6) deploys more copies, from CI.

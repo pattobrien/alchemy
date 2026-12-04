@@ -1,0 +1,33 @@
+---
+title: Limrun
+description: Give an agent a Mac on Limrun with a sandbox program whose bindings run in a gateway, or build an AI.Sandboxes Layer over Limrun.CreateSandbox.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+
+Run an agent's work on a Mac with [Limrun](/limrun). Each sandbox is a macOS virtual machine: the user is `limrun`, the home folder is `/Users/limrun`, the shell is zsh, and `node` is installed.
+
+## Install
+
+<PackageManagers add="@alchemy.run/limrun" />
+
+Add `Limrun.providers()` to your Stack and sign in to Limrun with your profile, as [Setup](/limrun/setup) shows.
+
+## Sandboxes for a harness
+
+`@alchemy.run/ai` has no `AI.Sandboxes` Layer for Limrun yet. Write one over `Limrun.CreateSandbox`, as [Build your own](/ai/custom-sandboxes) shows for Boat. Find a key's sandbox by a label:
+
+```typescript
+const [existing] = yield* sandboxes.list({ labels: { key }, state: "ready" });
+const sandbox = existing
+  ? yield* sandboxes.connect(existing.metadata.id)
+  : yield* sandboxes.create({ labels: { key } });
+```
+
+Limrun can't stop a sandbox and start it again. After its `inactivityTimeout` without commands or file calls, it ends with its files, and `create` starts the key over on an empty disk.
+
+## Keep credentials out of the Mac
+
+A program in a `Limrun.Sandbox` uses bindings like any other host. Provide a [gateway](/ai/sandbox-gateway) to its binding Layers, and the credentials stay in the gateway. See [Use bindings from the program](/limrun/sandboxes/programs#use-bindings-from-the-program).
+
+`CreateSandbox` and `ConnectSandbox` give their host your organization-wide API key. Bind them only in a host you trust. See [Hosts get your key](/limrun/organization-and-keys#hosts-get-your-key).

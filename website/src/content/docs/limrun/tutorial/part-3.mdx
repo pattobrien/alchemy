@@ -1,0 +1,75 @@
+---
+title: "Part 3: A Sandbox per Task"
+description: Create a Limrun sandbox for each task from the Worker, find it again by its label, and read and write its files.
+sidebar:
+  order: 3
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+## Bind CreateSandbox
+
+```diff lang="typescript"
+// src/Api.ts
+  Effect.gen(function* () {
+    const mac = yield* Limrun.ConnectSandbox(Mac);
++    const sandboxes = yield* Limrun.CreateSandbox();
+```
+
+Provide its Layer next to `ConnectSandboxHttp`:
+
+```diff lang="typescript"
+// src/Api.ts
++import * as Layer from "effect/Layer";
+
+-  }).pipe(Effect.provide(Limrun.ConnectSandboxHttp)),
++  }).pipe(Effect.provide(Layer.mergeAll(Limrun.CreateSandboxHttp, Limrun.ConnectSandboxHttp))),
+```
+
+## Find or create a task's sandbox
+
+```diff lang="typescript"
+// src/Api.ts
++    const taskSandbox = Effect.fn("taskSandbox")(function* (task: string) {
++      const [existing] = yield* sandboxes.list({ labels: { task }, state: "ready" });
++      return existing
++        ? yield* sandboxes.connect(existing.metadata.id)
++        : yield* sandboxes.create({ labels: { task }, inactivityTimeout: "10 minutes" });
++    });
+```
+
+A task's first request creates its sandbox, labelled with the task. The label finds it again on the next request. `create` waits until the sandbox is ready.
+
+## Read and write its files
+
+```diff lang="typescript"
+// src/Api.ts
+        if (request.method === "POST" && url.pathname === "/run") {
+          const result = yield* mac.exec(yield* request.text, { cwd: "/Users/limrun" });
+          return yield* HttpServerResponse.json(result);
+        }
++        const match = /^\/tasks\/([a-z0-9-]+)\/files\/(.+)$/.exec(url.pathname);
++        if (match !== null) {
++          const sandbox = yield* taskSandbox(match[1]!);
++          if (request.method === "PUT") yield* sandbox.files.write(match[2]!, yield* request.text);
++          return yield* HttpServerResponse.json({ content: yield* sandbox.files.readText(match[2]!) });
++        }
+```
+
+A relative path is under `/Users/limrun`. Each task writes to its own Mac, so the `Mac` sandbox never sees these files.
+
+## When a task's sandbox ends
+
+Limrun ends the sandbox after ten minutes without commands or file calls. Its files end with it. The next request for that task finds no ready sandbox and creates a new, empty one.
+
+<PackageManagers
+  script={`{run} alchemy deploy
+curl -X PUT "$URL/tasks/task-42/files/notes.md" -d 'hello'
+curl "$URL/tasks/task-42/files/notes.md"`}
+/>
+
+These sandboxes carry the labels `alchemy.stack`, `alchemy.stage` and `alchemy.id` beside yours. Destroying the Stack doesn't end them; Limrun ends each after its timeout.
+
+## Next
+
+[Part 4](/limrun/tutorial/part-4) changes the Mac.

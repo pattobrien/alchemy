@@ -78,9 +78,20 @@ export default Alchemy.Stack(
 );
 ```
 
+## Out of scope
+
+`@alchemy.run/limrun` covers macOS sandboxes. It doesn't offer these parts of Limrun:
+
+- **iOS simulators, Android emulators, and Xcode and Gradle instances.** Not yet.
+- **Assets, secrets and tunnels.** Not yet.
+- **API keys, workload identity federation, webhooks, SSO, SCIM and members.** Limrun lets only a signed-in member manage them, not an API key.
+- **Analytics, billing, support tickets and audit logs.** These are account data, not infrastructure.
+- **Lifecycle events for macOS sandboxes.** Limrun sends instance webhooks for iOS, Android, Xcode and Gradle instances only.
+- **Workflows and websites.** Limrun has no durable execution engine, and a sandbox has no public address to serve a site from.
+
 ## Where to start
 
-**Want to build?** Start with [Setup](/limrun/setup) to sign in to Limrun, then [Sandboxes](/limrun/sandboxes/sandboxes).
+**Want to build?** Start with [Setup](/limrun/setup) to sign in to Limrun, then the [tutorial](/limrun/tutorial/part-1), which builds a command-running API one step at a time.
 
 **Looking for something specific?** Every section of these docs is listed below, and every resource is in the generated [API reference](/providers).
 
