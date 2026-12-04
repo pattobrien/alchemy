@@ -59,6 +59,9 @@ export const workspace = <E, R>(sandboxes: Layer.Layer<AI.Sandboxes, E, R>) =>
               : [],
           );
         }),
+        key: Effect.fn(function* (name: string) {
+          return (yield* harness.conversationByName(name)).sandboxKey;
+        }),
         suspend: (name: string) => harness.suspendSandbox(name),
         remove: (name: string) => harness.removeSandbox(name),
         delete: (name: string) => harness.deleteConversation(name),
@@ -83,6 +86,7 @@ interface Workspace {
     requestId: string,
   ): Effect.Effect<string, unknown, RuntimeContext>;
   results(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
+  key(name: string): Effect.Effect<string, unknown, RuntimeContext>;
   suspend(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
   remove(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
   delete(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
@@ -113,6 +117,8 @@ export const api = <E, R>(
             });
           case "results":
             return yield* HttpServerResponse.json(yield* workspace.results(name));
+          case "key":
+            return yield* HttpServerResponse.json({ key: yield* workspace.key(name) });
           case "suspend":
             yield* workspace.suspend(name);
             return yield* HttpServerResponse.json({ ok: true });

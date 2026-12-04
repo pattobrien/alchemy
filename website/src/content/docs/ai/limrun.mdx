@@ -1,6 +1,6 @@
 ---
 title: Limrun
-description: Give an agent a Mac on Limrun with a sandbox program whose bindings run in a gateway, or build an AI.Sandboxes Layer over Limrun.CreateSandbox.
+description: Give an agent a Mac on Limrun with AILimrun.Sandboxes, or with a sandbox program whose bindings run in a gateway.
 ---
 
 import PackageManagers from "../../../components/PackageManagers.astro";
@@ -15,16 +15,40 @@ Add `Limrun.providers()` to your Stack and sign in to Limrun with your profile, 
 
 ## Sandboxes for a harness
 
-`@alchemy.run/ai` has no `AI.Sandboxes` Layer for Limrun yet. Write one over `Limrun.CreateSandbox`, as [Build your own](/ai/custom-sandboxes) shows for Boat. Find a key's sandbox by a label:
+`AILimrun.Sandboxes` runs a harness's [sandboxes](/ai/sandboxes) on Limrun. `@alchemy.run/limrun` is an optional peer of `@alchemy.run/ai`.
 
-```typescript
-const [existing] = yield* sandboxes.list({ labels: { key }, state: "ready" });
-const sandbox = existing
-  ? yield* sandboxes.connect(existing.metadata.id)
-  : yield* sandboxes.create({ labels: { key } });
+```typescript title="src/Sandbox.ts"
+import * as AILimrun from "@alchemy.run/ai/Limrun";
+
+export const Sandbox = AILimrun.Sandboxes();
 ```
 
-Limrun can't stop a sandbox and start it again. After its `inactivityTimeout` without commands or file calls, it ends with its files, and `create` starts the key over on an empty disk.
+A sandbox is found again by a `key` label. `open` connects to the key's ready sandbox, or creates one that restores the key's disk.
+
+## Idle timeout
+
+Limrun ends a sandbox that goes `inactivityTimeout` without commands or file calls, `"10 minutes"` by default:
+
+```diff lang="typescript" title="src/Sandbox.ts"
+import * as AILimrun from "@alchemy.run/ai/Limrun";
+
+-export const Sandbox = AILimrun.Sandboxes();
++export const Sandbox = AILimrun.Sandboxes({
++  inactivityTimeout: "30 minutes",
++});
+```
+
+## Files outlive a sandbox
+
+Limrun can't stop a sandbox and start it again. It saves a sandbox's disk as a snapshot when the sandbox ends, so `suspend` ends the sandbox, and the next `open` creates one that restores the disk. The same happens after Limrun ends an idle sandbox.
+
+A snapshot holds the home folder, `/Users/limrun`, and `/Users/Shared`. Files in `/tmp` and `/var/tmp` are not kept, and neither are running processes. Each key's snapshot is the asset `ai-sandboxes/<key>`.
+
+`remove` ends the sandbox and deletes its snapshot, so the next `open` starts on an empty disk.
+
+## Limits
+
+A sandbox has no terminal, and a running process has no stdin. It has no public address.
 
 ## Keep credentials out of the Mac
 

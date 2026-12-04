@@ -81,7 +81,7 @@ export class Sandbox extends Context.Service<
 /**
  * What a harness needs from a platform's sandbox: commands run to completion, and a
  * background command whose output can be followed. Every Alchemy sandbox
- * handle (E2B, Daytona, Modal, Boat, Archil) has both.
+ * handle (E2B, Daytona, Modal, Boat, Archil, Limrun) has both.
  */
 export interface SandboxHandle {
   exec(
