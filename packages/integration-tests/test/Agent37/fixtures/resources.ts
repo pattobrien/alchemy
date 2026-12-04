@@ -9,20 +9,30 @@ export const CREATED_NAME = "alchemy-bindings-created";
 /** The port the echo server listens on inside the sandbox. */
 export const ECHO_PORT = 8080;
 
+export const REDIRECT_PORT = 8081;
+
+export const REDIRECT_TARGET = "https://example.com/agent37-key";
+
 /** `seq` lines a background command prints, each stream past one poll's piece. */
 export const STDOUT_LINES = 60_000;
 export const STDERR_LINES = 40_000;
 
 /**
- * Answers every request with 201 and what it received: method, path, query,
- * headers and body.
+ * Answers `/redirect` with a 302 to another origin, and every other request
+ * with 201 and what it received: method, path, query, headers and body.
  */
 export const ECHO_SERVER = `
-import http.server, json, urllib.parse
+import http.server, json, sys, urllib.parse
 
 class Echo(http.server.BaseHTTPRequestHandler):
     def echo(self):
         url = urllib.parse.urlsplit(self.path)
+        if url.path == "/redirect":
+            self.send_response(302)
+            self.send_header("location", "${REDIRECT_TARGET}")
+            self.send_header("content-length", "0")
+            self.end_headers()
+            return
         length = int(self.headers.get("content-length") or 0)
         out = json.dumps({
             "method": self.command,
@@ -39,7 +49,7 @@ class Echo(http.server.BaseHTTPRequestHandler):
 
     do_GET = do_POST = echo
 
-http.server.ThreadingHTTPServer(("0.0.0.0", ${ECHO_PORT}), Echo).serve_forever()
+http.server.ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), Echo).serve_forever()
 `;
 
 /** 700 KiB: two write requests and three read requests. */

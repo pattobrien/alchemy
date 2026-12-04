@@ -3,6 +3,7 @@ import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as sandbox from "@distilled.cloud/agent37/sandbox";
 import * as Alchemy from "alchemy";
+import { adopt } from "alchemy/AdoptPolicy";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 
@@ -322,6 +323,80 @@ describe(
           yield* expectGone(recreated.sandboxId);
         }),
       { timeout: 120_000, exclusive: INSTANCES },
+    );
+
+    test.provider(
+      "refuses a same-named sandbox it does not own, and adopts it on request",
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+
+          const name = `adopt-${stack.stage}`.slice(0, 60);
+          const foreign = yield* sandbox.createInstance({
+            name,
+            template: "agent37-base",
+            metadata: { origin: "outside" },
+          });
+          yield* Effect.gen(function* () {
+            const program = Agent37.Sandbox("Box", { name, metadata: { team: "ours" } });
+
+            const refused = yield* stack.deploy(program).pipe(Effect.flip);
+            expect(refused._tag).toBe("OwnedBySomeoneElse");
+            expect((yield* live(foreign.id)).metadata?.origin).toBe("outside");
+
+            const adopted = yield* stack.deploy(program.pipe(adopt(true)));
+            expect(adopted.sandboxId).toBe(foreign.id);
+            const after = yield* live(foreign.id);
+            expect(withoutGeneration(after)).toEqual({ team: "ours", ...ownership(stack, "Box") });
+            expect(after.status).toBe("running");
+
+            const plan = yield* stack.plan(program);
+            expect(plan.resources.Box.action).toBe("noop");
+
+            yield* stack.destroy();
+            yield* expectGone(foreign.id);
+          }).pipe(
+            Effect.ensuring(
+              sandbox.deleteInstance({ id: foreign.id }).pipe(
+                Effect.catchTag("ResourceNotFound", () => Effect.void),
+                Effect.ignore,
+              ),
+            ),
+          );
+        }),
+      { timeout: 120_000, exclusive: INSTANCES },
+    );
+
+    test.provider(
+      "resizes cpu and memory in place, keeping the sandbox and its data",
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+
+          const box = yield* stack.deploy(
+            Agent37.Sandbox("Box", { resources: { cpu: 2, memory: "4 GB" } }),
+          );
+          yield* run(box.sandboxId, "echo kept > /home/node/marker.txt");
+
+          const resizedProgram = Agent37.Sandbox("Box", { resources: { cpu: 4, memory: "8 GB" } });
+          const resized = yield* stack.deploy(resizedProgram);
+          expect(resized.sandboxId).toBe(box.sandboxId);
+          expect(resized.resources.cpu).toBe(4);
+          expect(resized.resources.memoryGB).toBe(8);
+
+          const observed = yield* live(box.sandboxId);
+          expect(observed.status).toBe("running");
+          expect(observed.resources.cpu).toBe(4);
+          expect(observed.resources.memory).toBe(8);
+          expect(yield* run(box.sandboxId, "cat /home/node/marker.txt")).toBe("kept");
+
+          const plan = yield* stack.plan(resizedProgram);
+          expect(plan.resources.Box.action).toBe("noop");
+
+          yield* stack.destroy();
+          yield* expectGone(box.sandboxId);
+        }),
+      { timeout: 180_000, exclusive: INSTANCES },
     );
 
     const target = beforeAll(deploy(TargetStack));

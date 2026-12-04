@@ -38,7 +38,7 @@ export class SandboxFileError extends Data.TaggedError("Agent37.SandboxFileError
 
 /** Agent37 answered an exec without an exit code, which only a background command does. */
 export class ExecNoExitCode extends Data.TaggedError("Agent37.ExecNoExitCode")<{
-  readonly command: string;
+  readonly sandboxId: string;
 }> {
   override get message() {
     return "Agent37 answered the command without an exit code.";
@@ -47,14 +47,27 @@ export class ExecNoExitCode extends Data.TaggedError("Agent37.ExecNoExitCode")<{
 
 /** Agent37 answered a background exec without a process id. */
 export class ExecNoProcessId extends Data.TaggedError("Agent37.ExecNoProcessId")<{
-  readonly command: string;
+  readonly sandboxId: string;
 }> {
   override get message() {
     return "Agent37 started the command in the background without returning its process id.";
   }
 }
 
-/** A lifecycle call left the sandbox `failed`. */
+/** An environment variable name a shell cannot set: it must match `[A-Za-z_][A-Za-z0-9_]*`. */
+export class InvalidEnvName extends Data.TaggedError("Agent37.InvalidEnvName")<{
+  readonly name: string;
+}> {
+  override get message() {
+    return `Not a valid environment variable name: ${JSON.stringify(this.name)}`;
+  }
+}
+
+/**
+ * A lifecycle call left the sandbox `failed`, or a sandbox just created or
+ * forked did not reach `running`; that sandbox is deleted, and `sandboxId`
+ * names it.
+ */
 export class SandboxLifecycleFailed extends Data.TaggedError("Agent37.SandboxLifecycleFailed")<{
   readonly sandboxId: string;
   readonly code: string;
@@ -76,7 +89,7 @@ export class SandboxNotOwned extends Data.TaggedError("Agent37.SandboxNotOwned")
 
 /**
  * A background command that ended without recording how: the sandbox
- * restarted or stopped under it, or its state under `/tmp` was removed.
+ * restarted under it, or its state under `/tmp` was removed.
  */
 export class SandboxProcessLost extends Data.TaggedError("Agent37.SandboxProcessLost")<{
   readonly sandboxId: string;
@@ -87,17 +100,29 @@ export class SandboxProcessLost extends Data.TaggedError("Agent37.SandboxProcess
   }
 }
 
+/** No background command started with `start` has this process id, or it has been cleaned up. */
+export class SandboxProcessNotFound extends Data.TaggedError("Agent37.SandboxProcessNotFound")<{
+  readonly sandboxId: string;
+  readonly processId: number;
+}> {
+  override get message() {
+    return `No background command ${this.processId} in the sandbox ${this.sandboxId}.`;
+  }
+}
+
 /** Errors a sandbox call can fail with. */
 export type Agent37Error =
   | sandbox.Agent37OpError
   | ExecTimedOut
   | ExecNoExitCode
   | ExecNoProcessId
+  | InvalidEnvName
   | SandboxFileNotFound
   | SandboxFileError
   | SandboxNotOwned
   | SandboxLifecycleFailed
   | SandboxProcessLost
+  | SandboxProcessNotFound
   | NotSettled;
 
 /** A command: a shell line (run with `sh -c`) or an argument vector (no shell). */
@@ -105,9 +130,11 @@ export type Command = Sandbox.Command;
 
 /**
  * `cwd` defaults to the image user's home folder (`/home/node` on system
- * templates). `timeout` kills the command with the `timeout` utility and
- * fails with `Agent37.ExecTimedOut`. `stdin` of any size is written to the
- * command's stdin.
+ * templates). `timeout` sends the command `SIGTERM`, then `SIGKILL` 5
+ * seconds later, and fails with `Agent37.ExecTimedOut`; a command that exits
+ * 124 or 137 by itself under a `timeout` reads as timed out too. `stdin` of
+ * any size is written to the command's stdin. `env` names must match
+ * `[A-Za-z_][A-Za-z0-9_]*`, or the call fails with `Agent37.InvalidEnvName`.
  */
 export type ExecOptions = Sandbox.ExecOptions;
 
@@ -131,7 +158,11 @@ export type ProcessOutput = Sandbox.ProcessOutput;
 /**
  * A command running in the background. It keeps running after the request
  * that started it ends; `processes.attach(processId)` picks it up again.
- * Agent37 has no stdin for background commands.
+ * Agent37 has no stdin for background commands. Once `output` has read the
+ * last of an ended command's output, the command's state is removed:
+ * `wait` on the same `Process` still answers, but `attach` no longer finds it.
+ * A command that outlives a restart of the sandbox fails `output` and `wait`
+ * with `Agent37.SandboxProcessLost`.
  */
 export interface Process {
   /** The process id, as a string. */
@@ -151,7 +182,11 @@ export interface Process {
 
 /** Background commands in the sandbox. */
 export interface Processes {
-  /** Picks up a background command by its process id; its output continues from now. */
+  /**
+   * Picks up a background command by its process id; its output continues
+   * from now. Fails with `Agent37.SandboxProcessNotFound` for an id `start`
+   * did not return or one already cleaned up.
+   */
   attach(processId: number): Effect.Effect<Process, Agent37Error, RuntimeContext>;
 }
 

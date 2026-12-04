@@ -132,7 +132,8 @@ const stageContextDirectory = Effect.fn(function* (
     }
   }
   if (selected.dockerfilePath !== "Dockerfile") {
-    yield* fs.writeFile(path.join(staging, "Dockerfile"), yield* fs.readFile(selected.dockerfile));
+    const dockerfile = yield* fs.readFile(selected.dockerfile);
+    yield* fs.writeFile(path.join(staging, "Dockerfile"), dockerfile);
   }
 });
 
@@ -158,7 +159,8 @@ export const packPlanContext = Effect.fn(function* (plan: BuildPlan.BuildPlan) {
   for (const file of plan.files) {
     const to = path.join(staging, file.path);
     yield* fs.makeDirectory(path.dirname(to), { recursive: true });
-    yield* fs.writeFile(to, yield* BuildPlan.readContextFile(file));
+    const contents = yield* BuildPlan.readContextFile(file);
+    yield* fs.writeFile(to, contents);
   }
   return yield* tarGzipDirectory(staging, { preserveMode: true });
 });

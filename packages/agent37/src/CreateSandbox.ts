@@ -39,12 +39,14 @@ export interface SandboxesClient {
  * creates them from a template declared or looked up in the stack;
  * `Agent37.CreateSandbox()` from `agent37-base`.
  *
- * Every sandbox it creates carries the host's stack, stage and logical ID
- * and the binding in its metadata (`alchemy::stack`, `alchemy::stage`,
- * `alchemy::id`, `alchemy::binding`). `list`, `get`, `connect` and `delete`
- * see only those, and fail with `Agent37.SandboxNotOwned` for any other id.
- * Destroying the stack does not delete them: delete each one when its work
- * is done.
+ * On a host (a Worker, Function or other runtime), every sandbox it creates
+ * carries the host's stack, stage and logical ID and the binding in its
+ * metadata (`alchemy::stack`, `alchemy::stage`, `alchemy::id`,
+ * `alchemy::binding`). `list`, `get`, `connect` and `delete` see only those,
+ * and fail with `Agent37.SandboxNotOwned` for any other id. With no host (a
+ * script), only `alchemy::binding` is set, so they see every sandbox created
+ * by a script's binding to the same template. Destroying the stack does not
+ * delete them: delete each one when its work is done.
  *
  * Agent37 mints keys only in its dashboard, every key reaches the whole
  * workspace, and the platform signs no workload identity, so no key can be
@@ -56,25 +58,83 @@ export interface SandboxesClient {
  * ### Creating sandboxes
  * **Example:** One sandbox per request, deleted when the request ends
  * ```typescript
- * const sandboxes = yield* Agent37.CreateSandbox();
- * // in fetch:
- * const box = yield* Effect.acquireRelease(sandboxes.create(), (box) => Effect.ignore(box.delete()));
- * const result = yield* box.exec("node --version");
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Cloudflare from "@alchemy.run/cloudflare";
+ * import * as Effect from "effect/Effect";
+ * import * as HttpServerResponse from "effect/http/HttpServerResponse";
+ *
+ * export default class Jobs extends Cloudflare.Worker<Jobs>()(
+ *   "Jobs",
+ *   { main: import.meta.url },
+ *   Effect.gen(function* () {
+ *     const sandboxes = yield* Agent37.CreateSandbox();
+ *     return {
+ *       fetch: Effect.gen(function* () {
+ *         const box = yield* Effect.acquireRelease(sandboxes.create(), (created) =>
+ *           Effect.ignore(created.delete()),
+ *         );
+ *         const version = yield* box.exec("node --version");
+ *         return yield* HttpServerResponse.json(version);
+ *       }),
+ *     };
+ *   }).pipe(Effect.provide(Agent37.CreateSandboxHttp)),
+ * ) {}
  * ```
  *
  * **Example:** From a template declared in the stack
  * ```typescript
- * const agent = yield* Agent37.Template("Agent", { context: "./agent" });
- * const sandboxes = yield* Agent37.CreateSandbox(agent);
- * const box = yield* sandboxes.create({ name: "job-42", auto_sleep: true });
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Cloudflare from "@alchemy.run/cloudflare";
+ * import * as Effect from "effect/Effect";
+ * import * as HttpServerResponse from "effect/http/HttpServerResponse";
+ *
+ * export const AgentTemplate = Agent37.Template("AgentTemplate", { context: "./agent" });
+ *
+ * export default class Jobs extends Cloudflare.Worker<Jobs>()(
+ *   "Jobs",
+ *   { main: import.meta.url },
+ *   Effect.gen(function* () {
+ *     const sandboxes = yield* Agent37.CreateSandbox(AgentTemplate);
+ *     return {
+ *       fetch: Effect.gen(function* () {
+ *         const box = yield* sandboxes.create({ name: "job-42", auto_sleep: true });
+ *         return yield* HttpServerResponse.json({ sandboxId: box.sandboxId });
+ *       }),
+ *     };
+ *   }).pipe(Effect.provide(Agent37.CreateSandboxHttp)),
+ * ) {}
  * ```
  *
  * **Example:** A long-lived sandbox per task, found by metadata
  * ```typescript
- * const existing = (yield* sandboxes.list()).find((box) => box.metadata?.task === task);
- * const box = existing
- *   ? yield* sandboxes.connect(existing.id)
- *   : yield* sandboxes.create({ metadata: { task } });
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Cloudflare from "@alchemy.run/cloudflare";
+ * import * as Effect from "effect/Effect";
+ * import { HttpServerRequest } from "effect/http/HttpServerRequest";
+ * import * as HttpServerResponse from "effect/http/HttpServerResponse";
+ *
+ * export default class Jobs extends Cloudflare.Worker<Jobs>()(
+ *   "Jobs",
+ *   { main: import.meta.url },
+ *   Effect.gen(function* () {
+ *     const sandboxes = yield* Agent37.CreateSandbox();
+ *     return {
+ *       fetch: Effect.gen(function* () {
+ *         const request = yield* HttpServerRequest;
+ *         const task = new URL(request.url, "http://jobs").searchParams.get("task") ?? "default";
+ *         const sandboxList = yield* sandboxes.list();
+ *         const existing = sandboxList.find((instance) => instance.metadata?.task === task);
+ *         let box: Agent37.Agent37Sandbox;
+ *         if (existing === undefined) {
+ *           box = yield* sandboxes.create({ metadata: { task } });
+ *         } else {
+ *           box = yield* sandboxes.connect(existing.id);
+ *         }
+ *         return yield* HttpServerResponse.json({ sandboxId: box.sandboxId });
+ *       }),
+ *     };
+ *   }).pipe(Effect.provide(Agent37.CreateSandboxHttp)),
+ * ) {}
  * ```
  *
  * ### Working in a sandbox
@@ -84,16 +144,58 @@ export interface SandboxesClient {
  *
  * **Example:** Commands and files
  * ```typescript
- * yield* box.files.write("job/input.json", JSON.stringify(input));
- * const run = yield* box.exec("node job.js", { cwd: "/home/node/job", timeout: "5 minutes" });
- * const output = yield* box.files.read("job/output.bin");
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Cloudflare from "@alchemy.run/cloudflare";
+ * import * as Effect from "effect/Effect";
+ * import { HttpServerRequest } from "effect/http/HttpServerRequest";
+ * import * as HttpServerResponse from "effect/http/HttpServerResponse";
+ *
+ * export default class Jobs extends Cloudflare.Worker<Jobs>()(
+ *   "Jobs",
+ *   { main: import.meta.url },
+ *   Effect.gen(function* () {
+ *     const sandboxes = yield* Agent37.CreateSandbox();
+ *     return {
+ *       fetch: Effect.gen(function* () {
+ *         const request = yield* HttpServerRequest;
+ *         const input = yield* request.json;
+ *         const box = yield* Effect.acquireRelease(sandboxes.create(), (created) =>
+ *           Effect.ignore(created.delete()),
+ *         );
+ *         yield* box.files.write("job/input.json", JSON.stringify(input));
+ *         const run = yield* box.exec("node job.js", { cwd: "/home/node/job", timeout: "5 minutes" });
+ *         const output = yield* box.files.read("job/output.bin");
+ *         return HttpServerResponse.uint8Array(output, { status: run.exitCode === 0 ? 200 : 500 });
+ *       }),
+ *     };
+ *   }).pipe(Effect.provide(Agent37.CreateSandboxHttp)),
+ * ) {}
  * ```
  *
  * ### Forking and snapshots
  * **Example:** Fork a prepared sandbox, and save it as a template
  * ```typescript
- * const copy = yield* box.fork({ name: "job-42-retry" });
- * yield* box.snapshot("job-base");
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Cloudflare from "@alchemy.run/cloudflare";
+ * import * as Effect from "effect/Effect";
+ * import * as HttpServerResponse from "effect/http/HttpServerResponse";
+ *
+ * export default class Jobs extends Cloudflare.Worker<Jobs>()(
+ *   "Jobs",
+ *   { main: import.meta.url },
+ *   Effect.gen(function* () {
+ *     const sandboxes = yield* Agent37.CreateSandbox();
+ *     return {
+ *       fetch: Effect.gen(function* () {
+ *         const box = yield* sandboxes.create({ name: "job-42" });
+ *         yield* box.exec("npm ci", { cwd: "/home/node/job" });
+ *         const copy = yield* box.fork({ name: "job-42-retry" });
+ *         yield* box.snapshot("job-base");
+ *         return yield* HttpServerResponse.json({ original: box.sandboxId, copy: copy.sandboxId });
+ *       }),
+ *     };
+ *   }).pipe(Effect.provide(Agent37.CreateSandboxHttp)),
+ * ) {}
  * ```
  *
  * @binding

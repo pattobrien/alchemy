@@ -130,7 +130,8 @@ const hostCredentials: Effect.Effect<ResolveCredentials> = Effect.gen(function* 
           });
     return Effect.flatMap(config, check).pipe(orDieCredentialsUnavailable("Agent37"));
   }
-  return deployerCredentials(yield* Effect.serviceOption(Credentials));
+  const ambient = yield* Effect.serviceOption(Credentials);
+  return deployerCredentials(ambient);
 });
 
 /**

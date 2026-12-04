@@ -21,7 +21,13 @@ export const DEFAULT_SANDBOX_TEMPLATE = "agent37-base";
 
 const GONE = new Set<sandbox.InstanceStatus>(["deleting", "deleted"]);
 
-const parseOwner = (json: string): Record<string, string> => JSON.parse(json || "{}");
+const parseOwner = (json: string): Record<string, string> => {
+  try {
+    return JSON.parse(json || "{}");
+  } catch {
+    return {};
+  }
+};
 
 /**
  * HTTP implementation of {@link CreateSandbox}: Agent37's Sandbox API with
@@ -73,7 +79,8 @@ export const CreateSandboxHttp = Layer.effect(
 
       const owned = Effect.fn("Agent37.CreateSandbox.get")(function* (sandboxId: string) {
         const instance = yield* ops.getInstance({ id: sandboxId });
-        if (!isOwned(instance, yield* owner)) return yield* new SandboxNotOwned({ sandboxId });
+        const expected = yield* owner;
+        if (!isOwned(instance, expected)) return yield* new SandboxNotOwned({ sandboxId });
         return instance;
       });
 
@@ -81,12 +88,16 @@ export const CreateSandboxHttp = Layer.effect(
         create: Effect.fn("Agent37.CreateSandbox.create")(function* (
           options: CreateSandboxOptions = {},
         ) {
+          let template = DEFAULT_SANDBOX_TEMPLATE;
+          if (templateName !== undefined) template = yield* templateName;
+          const ownerMetadata = yield* owner;
           const created = yield* ops.createInstance({
             ...options,
-            template: templateName === undefined ? DEFAULT_SANDBOX_TEMPLATE : yield* templateName,
-            metadata: { ...options.metadata, ...(yield* owner) },
+            template,
+            metadata: { ...options.metadata, ...ownerMetadata },
           });
-          return makeSandboxHandle(ops, yield* untilRunning(ops, created), owner);
+          const running = yield* untilRunning(ops, created);
+          return makeSandboxHandle(ops, running, owner);
         }),
         connect: (sandboxId) =>
           Effect.map(owned(sandboxId), (instance) => makeSandboxHandle(ops, instance, owner)),
