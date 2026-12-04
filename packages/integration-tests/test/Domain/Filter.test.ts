@@ -64,3 +64,5 @@ describe("Domain Filter", { tags: ["unit", "local"] }, () => {
     expect(sort(rows, { n: "asc" }).map((r) => r.n)).toEqual([1, 2, 3]);
   });
 });
+
+export type EvalProbe = string;
