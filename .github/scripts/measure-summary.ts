@@ -64,10 +64,26 @@ const median = (values: ReadonlyArray<number>) => {
   return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
 
+type Outcome = "passed" | "failed" | "timed out" | "killed for memory";
+
+const outcomeOf = (runs: ReadonlyArray<Measurement>): Outcome =>
+  runs.some((run) => run.oomKills > 0)
+    ? "killed for memory"
+    : runs.some((run) => run.exitCode === 124)
+      ? "timed out"
+      : runs.some((run) => run.exitCode !== 0)
+        ? "failed"
+        : "passed";
+
+const worst = (outcomes: ReadonlyArray<Outcome>): Outcome =>
+  (["killed for memory", "timed out", "failed"] as const).find((outcome) =>
+    outcomes.includes(outcome),
+  ) ?? "passed";
+
 interface Cell {
   readonly wallSeconds: number;
   readonly peakRssGb: number;
-  readonly failed: boolean;
+  readonly outcome: Outcome;
   readonly ran: string;
   readonly cacheHit: string | undefined;
 }
@@ -83,7 +99,7 @@ const cell = (ids: ReadonlyArray<string>, side: Measurement["side"]): Cell | und
       return {
         wallSeconds: median(runs.map((run) => run.wallSeconds)),
         peakRssGb: median(runs.map((run) => run.peakRssGb)),
-        failed: runs.some((run) => run.exitCode !== 0),
+        outcome: outcomeOf(runs),
         cacheHit,
         ran:
           `\`${runs[0]?.label}\`` +
@@ -95,7 +111,7 @@ const cell = (ids: ReadonlyArray<string>, side: Measurement["side"]): Cell | und
   return {
     wallSeconds: steps.reduce((total, step) => total + step.wallSeconds, 0),
     peakRssGb: Math.max(...steps.map((step) => step.peakRssGb)),
-    failed: steps.some((step) => step.failed),
+    outcome: worst(steps.map((step) => step.outcome)),
     ran: steps.map((step) => step.ran).join(", then "),
     cacheHit: steps.findLast((step) => step.cacheHit !== undefined)?.cacheHit,
   };
@@ -115,12 +131,12 @@ const change = (before: number | undefined, after: number | undefined) => {
 const time = (value: Cell | undefined) =>
   value === undefined
     ? "not measured"
-    : `${duration(value.wallSeconds)}${value.failed ? " (failed)" : ""}`;
+    : `${duration(value.wallSeconds)}${value.outcome === "passed" ? "" : ` (${value.outcome})`}`;
 
 const memory = (value: Cell | undefined) =>
   value === undefined
     ? "not measured"
-    : `${value.peakRssGb.toFixed(2)} GB${value.failed ? " (failed)" : ""}`;
+    : `${value.peakRssGb.toFixed(2)} GB${value.outcome === "passed" ? "" : ` (${value.outcome})`}`;
 
 const table = [
   "| | main | vp | Time change | main peak RSS | vp peak RSS | Memory change | vp cache |",
@@ -184,7 +200,7 @@ const section = [
   "",
   ...table,
   "",
-  "Peak RSS is the largest single process, as `/usr/bin/time -v` reports it. Every row ran on `namespace-profile-linux-default` (4 vCPU, 8 GB). A command stops after 45 minutes. A row with several commands adds their times and takes the largest peak. The remote cache is off in every vp row except the one that names it. The distilled rows build this pull request's distilled checkout with both tools.",
+  "Peak RSS is the largest single process, as `/usr/bin/time -v` reports it. Every row ran on `namespace-profile-linux-default` (4 vCPU, 8 GB). A command stops after 45 minutes. A row marked killed for memory lost a process to the kernel while it ran; its peak is still the largest single process, so it can sit well under 8 GB. A row with several commands adds their times and takes the largest peak. The remote cache is off in every vp row except the one that names it. The distilled rows build this pull request's distilled checkout with both tools.",
   "",
   `Whole workflow: main's \`Check\` took ${workflowTime(latestRun("check.yml", "--branch", "main", "--status", "success"))}; this pull request's \`CI\` took ${workflowTime(latestRun("ci.yml", "--commit", commit))}.`,
   "",
