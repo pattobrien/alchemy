@@ -1,35 +1,72 @@
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { appendFileSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const [label, command, ...args] = process.argv.slice(2);
-if (label === undefined || command === undefined) {
-  throw new Error("usage: measure.ts <label> <command> [args...]");
-}
-const summary = process.env.GITHUB_STEP_SUMMARY;
-if (summary === undefined) {
-  throw new Error("GITHUB_STEP_SUMMARY is not set");
+export interface Measurement {
+  readonly row: string;
+  readonly side: "main" | "vp";
+  readonly label: string;
+  readonly wallSeconds: number;
+  readonly peakRssGb: number;
+  readonly exitCode: number;
+  readonly cacheHit?: string;
 }
 
-const report = join(mkdtempSync(join(tmpdir(), "measure-")), "time.txt");
-const { status, error } = spawnSync("/usr/bin/time", ["-v", "-o", report, command, ...args], {
-  stdio: "inherit",
-});
-if (error !== undefined) throw error;
-
-const field = (name: string) => {
-  const line = readFileSync(report, "utf8")
-    .split("\n")
-    .find((entry) => entry.includes(name));
-  if (line === undefined) throw new Error(`${name} is missing from ${report}`);
-  return line.slice(line.lastIndexOf(": ") + 2);
+const required = (name: string) => {
+  const value = process.env[name];
+  if (value === undefined || value === "") throw new Error(`${name} is not set`);
+  return value;
 };
 
-const wall = field("Elapsed (wall clock) time");
-const peak = (Number(field("Maximum resident set size")) / 1024 / 1024).toFixed(2);
+const [row, label, command, ...args] = process.argv.slice(2);
+if (row === undefined || label === undefined || command === undefined) {
+  throw new Error("usage: measure.ts <row> <label> <command> [args...]");
+}
+const side = required("MEASURE_SIDE");
+if (side !== "main" && side !== "vp") throw new Error(`MEASURE_SIDE is ${side}, not main or vp`);
+const summary = required("GITHUB_STEP_SUMMARY");
+const records = join(required("RUNNER_TEMP"), "measurements.jsonl");
+
+const report = join(mkdtempSync(join(tmpdir(), "measure-")), "time.txt");
+const started = performance.now();
+const child = spawn("/usr/bin/time", ["-v", "-o", report, command, ...args], {
+  stdio: ["inherit", "pipe", "pipe"],
+});
+let tail = "";
+child.stdout.on("data", (chunk: Buffer) => {
+  process.stdout.write(chunk);
+  tail = (tail + chunk.toString()).slice(-4096);
+});
+child.stderr.on("data", (chunk: Buffer) => {
+  process.stderr.write(chunk);
+  tail = (tail + chunk.toString()).slice(-4096);
+});
+const exitCode = await new Promise<number>((resolve, reject) => {
+  child.on("error", reject);
+  child.on("close", (code) => resolve(code ?? 1));
+});
+const wallSeconds = (performance.now() - started) / 1000;
+
+const peakLine = readFileSync(report, "utf8")
+  .split("\n")
+  .find((entry) => entry.includes("Maximum resident set size"));
+if (peakLine === undefined) throw new Error(`Maximum resident set size is missing from ${report}`);
+const peakRssGb = Number(peakLine.slice(peakLine.lastIndexOf(": ") + 2)) / 1024 / 1024;
+
+const cacheHit = /vp run: (\d+\/\d+ cache hit \([^)]*\))/.exec(tail)?.[1];
+const measurement: Measurement = {
+  row,
+  side,
+  label,
+  wallSeconds,
+  peakRssGb,
+  exitCode,
+  ...(cacheHit === undefined ? {} : { cacheHit }),
+};
+appendFileSync(records, `${JSON.stringify(measurement)}\n`);
 appendFileSync(
   summary,
-  `- **${label}**: ${wall} wall, ${peak} GB peak RSS of the largest process, exit ${status}\n`,
+  `- **${side}, ${label}**: ${wallSeconds.toFixed(1)}s wall, ${peakRssGb.toFixed(2)} GB peak RSS of the largest process, exit ${exitCode}\n`,
 );
-process.exit(status ?? 1);
+process.exit(exitCode);
