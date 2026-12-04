@@ -10,6 +10,7 @@ import { Builder, BuilderProvider } from "./Builder.ts";
 import { fromAuthProvider } from "./Credentials.ts";
 import { Devbox, DevboxProvider } from "./Devbox.ts";
 import { DevboxBlueprint, DevboxBlueprintProvider } from "./DevboxBlueprint.ts";
+import { DevboxBindingOwner, DevboxBindingOwnerProvider } from "./internal/DevboxOwner.ts";
 import { RevokableToken, RevokableTokenProvider } from "./RevokableToken.ts";
 import { RunnerProfile, RunnerProfileProvider } from "./RunnerProfile.ts";
 
@@ -26,7 +27,14 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
 export const providers = () =>
   Layer.effect(
     Providers,
-    Provider.collection([RunnerProfile, DevboxBlueprint, Devbox, Builder, RevokableToken]),
+    Provider.collection([
+      RunnerProfile,
+      DevboxBlueprint,
+      Devbox,
+      Builder,
+      RevokableToken,
+      DevboxBindingOwner,
+    ]),
   ).pipe(
     Layer.provide([
       RunnerProfileProvider(),
@@ -34,6 +42,7 @@ export const providers = () =>
       DevboxProvider(),
       BuilderProvider(),
       RevokableTokenProvider(),
+      DevboxBindingOwnerProvider(),
     ]),
     Layer.provideMerge(Layer.succeed(NamespaceLabsRetry, DeployRetry.policy)),
     Layer.provideMerge(fromAuthProvider()),
