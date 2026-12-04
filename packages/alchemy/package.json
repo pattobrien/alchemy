@@ -139,7 +139,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp check",
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "build": "vp pack",
     "dev": "vp pack --watch"
   },
@@ -180,6 +180,7 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "uuid": "catalog:",
+    "vite-plus": "catalog:",
     "wrangler": "catalog:",
     "ws": "catalog:"
   },
