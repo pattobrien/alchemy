@@ -52,6 +52,7 @@ jobs:
       - run: vpr --filter "{packages/*}..." build
       - run: vpr --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
       - run: vpr @alchemy.run/integration-tests#test test/Domain --retry 0
+      - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
 
   verify:
     if: always()
