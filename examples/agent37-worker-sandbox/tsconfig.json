@@ -8,11 +8,5 @@
     "moduleResolution": "Bundler",
     "target": "ESNext"
   },
-  "references": [
-    { "path": "../../packages/alchemy/tsconfig.json" },
-    { "path": "../../packages/agent37/tsconfig.json" },
-    { "path": "../../packages/cloudflare/tsconfig.json" },
-    { "path": "../../submodules/distilled/packages/agent37/tsconfig.json" },
-    { "path": "../../packages/alchemy-test/tsconfig.json" }
-  ]
+  "references": [{ "path": "../../submodules/distilled/packages/agent37/tsconfig.json" }]
 }
