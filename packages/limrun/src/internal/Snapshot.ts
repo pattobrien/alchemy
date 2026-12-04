@@ -104,7 +104,7 @@ export const restoreSnapshot = Effect.fn(function* (
     return yield* new SnapshotRestoreFailed({
       message: `Sandbox ${sandboxId} could not restore snapshot ${snapshot.key}: ${
         message ?? reason ?? "no reason given"
-      }. Fix the cause and restore again; ending the sandbox before a restore succeeds can save its unrestored disk over the snapshot.`,
+      }. The saved snapshot is unchanged: a sandbox whose restore failed does not save over it.`,
       sandboxId,
       key: snapshot.key,
       reason,
