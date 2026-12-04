@@ -1,0 +1,133 @@
+name: Measure (temporary)
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  MEASURE: ${{ github.workspace }}/.github/scripts/measure.ts
+
+jobs:
+  build:
+    name: Build packages twice
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: node "$MEASURE" "build packages" vp run --filter "{packages/*}..." build
+      - run: node "$MEASURE" "build packages, second run" vp run -v --filter "{packages/*}..." build
+
+  typecheck:
+    name: Typecheck
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: node "$MEASURE" "typecheck" vp run typecheck
+
+  test:
+    name: Test
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vp run --filter "{packages/*}..." build
+      - run: node "$MEASURE" "test packages" vp run --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
+
+  website:
+    name: Build website
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vp run --filter "{website}^..." build
+      - run: node "$MEASURE" "build website" vp run website#build
+
+  distilled-sdk:
+    name: Distilled ${{ matrix.sdk }}, ${{ matrix.build.name }}
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [aws, cloudflare]
+        build:
+          - name: tsrs -b
+            command: pnpm exec tsrs -b
+          - name: vp pack
+            command: vp pack
+          - name: vp pack without declarations
+            command: vp pack --no-dts
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vp run --filter "@distilled.cloud/${{ matrix.sdk }}^..." build
+      - name: Warm up, then measure three runs
+        working-directory: submodules/distilled/packages/${{ matrix.sdk }}
+        run: |
+          ${{ matrix.build.command }}
+          for run in 1 2 3; do
+            rm -rf lib tsconfig.tsbuildinfo
+            node "$MEASURE" "${{ matrix.sdk }}, ${{ matrix.build.name }}, run $run" ${{ matrix.build.command }}
+          done
+
+  distilled-checks:
+    name: Distilled checks
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: submodules/distilled
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          working-directory: submodules/distilled
+      - run: node "$MEASURE" "distilled build" vp run -r build
+      - name: The second build is all cache hits
+        run: |
+          node "$MEASURE" "distilled build, second run" vp run -r build | tee "$RUNNER_TEMP/second-build.txt"
+          grep -F "cache hit (100%)" "$RUNNER_TEMP/second-build.txt"
+      - run: node "$MEASURE" "distilled bundle" vp run bundle
+      - run: node "$MEASURE" "distilled typecheck:ci" pnpm typecheck:ci
+      - run: pnpm validate:publish-packages
+      - run: pnpm test vitest
+
+  distilled-generated:
+    name: Distilled generated code
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: submodules/distilled
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+        with:
+          working-directory: submodules/distilled
+      - run: node scripts/check-generated.ts "$(git ls-remote origin refs/heads/main | cut -f1)"
+
+  aws-types:
+    name: Type errors in packages/aws
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vp run --filter "@alchemy.run/aws^..." build
+      - name: Count the type errors
+        working-directory: packages/aws
+        run: |
+          node "$MEASURE" "typecheck packages/aws" pnpm exec tsrs -b | tee "$RUNNER_TEMP/aws-types.txt" || true
+          echo "- **packages/aws type errors**: $(grep -c "error TS" "$RUNNER_TEMP/aws-types.txt")" >> "$GITHUB_STEP_SUMMARY"
