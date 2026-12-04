@@ -19,6 +19,7 @@
   ],
   "compilerOptions": {
     "noEmit": true,
+    "rewriteRelativeImportExtensions": false,
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "target": "ESNext",
