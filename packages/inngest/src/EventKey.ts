@@ -1,11 +1,11 @@
 import * as Inngest from "@distilled.cloud/inngest";
+import * as Provider from "alchemy/Provider";
+import { Resource } from "alchemy/Resource";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
-import * as Provider from "../Provider.ts";
-import { Resource } from "../Resource.ts";
 import type { Providers } from "./Providers.ts";
 
 export interface EventKeyProps {

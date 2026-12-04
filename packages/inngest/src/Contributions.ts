@@ -1,4 +1,4 @@
-import * as Contributions from "../Contributions.ts";
+import * as Contributions from "alchemy/Contributions";
 
 export default Contributions.make({
   name: "inngest",

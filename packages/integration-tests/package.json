@@ -35,6 +35,7 @@
     "@alchemy.run/github": "workspace:*",
     "@alchemy.run/hetzner": "workspace:*",
     "@alchemy.run/infisical": "workspace:*",
+    "@alchemy.run/inngest": "workspace:*",
     "@alchemy.run/kubernetes": "workspace:*",
     "@alchemy.run/modal": "workspace:*",
     "@alchemy.run/namespacelabs": "workspace:*",

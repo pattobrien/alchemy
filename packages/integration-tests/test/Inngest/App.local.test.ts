@@ -1,11 +1,11 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Inngest from "@alchemy.run/inngest";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as InngestApi from "@distilled.cloud/inngest";
 import { Credentials, fromApiKey } from "@distilled.cloud/inngest/Credentials";
 import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
 import * as Alchemy from "alchemy";
-import * as Inngest from "alchemy/Inngest";
 import * as Output from "alchemy/Output";
 import { findAvailablePort } from "alchemy/Util/Node";
 import * as Effect from "effect/Effect";

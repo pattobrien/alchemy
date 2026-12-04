@@ -1,14 +1,14 @@
 import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
+import { Unowned } from "alchemy/AdoptPolicy";
+import { isResolved } from "alchemy/Diff";
+import type { InputProps } from "alchemy/Input";
+import * as Provider from "alchemy/Provider";
+import type { ResourceBinding } from "alchemy/Resource";
+import { Resource } from "alchemy/Resource";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import { Unowned } from "../AdoptPolicy.ts";
-import { isResolved } from "../Diff.ts";
-import type { InputProps } from "../Input.ts";
-import * as Provider from "../Provider.ts";
-import type { ResourceBinding } from "../Resource.ts";
-import { Resource } from "../Resource.ts";
 import { makeBranchEnvironmentApi } from "./BranchEnvironmentApi.ts";
 import type { Providers } from "./Providers.ts";
 

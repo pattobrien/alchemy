@@ -1,3 +1,9 @@
+import * as LocalProvider from "alchemy/Local/LocalProvider";
+import * as ProviderLayer from "alchemy/Local/ProviderLayer";
+import * as Provider from "alchemy/Provider";
+import { Resource } from "alchemy/Resource";
+import { findAvailablePort, isPortFree, moduleExtension } from "alchemy/Util/Node";
+import { makeResourceOutput, type OutputChannel } from "alchemy/Util/ResourceOutput";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -6,12 +12,6 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import * as LocalProvider from "../Local/LocalProvider.ts";
-import * as ProviderLayer from "../Local/ProviderLayer.ts";
-import * as Provider from "../Provider.ts";
-import { Resource } from "../Resource.ts";
-import { findAvailablePort, isPortFree, moduleExtension } from "../Util/Node.ts";
-import { makeResourceOutput, type OutputChannel } from "../Util/ResourceOutput.ts";
 import type { Providers } from "./Providers.ts";
 
 export const DEFAULT_DEV_SERVER_PORT = 8288;
