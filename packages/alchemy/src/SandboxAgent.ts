@@ -1,3 +1,4 @@
+import { constants } from "node:os";
 import type * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Data from "effect/Data";
@@ -111,6 +112,22 @@ interface Terminal {
 const spawnError = (error: PlatformError.PlatformError) =>
   new SandboxSpawnError({ message: error.message });
 
+const signalNumbers: Readonly<Record<string, number | undefined>> = constants.signals;
+
+const exitCodeOf = (
+  status: ChildProcessSpawner.ExitStatus,
+): Effect.Effect<number, SandboxSpawnError> => {
+  if (status._tag === "Exited") return Effect.succeed(Number(status.code));
+  const signal = signalNumbers[status.signal];
+  return signal === undefined
+    ? Effect.fail(
+        new SandboxSpawnError({
+          message: `The process was killed by ${status.signal}, which this platform has no number for.`,
+        }),
+      )
+    : Effect.succeed(128 + signal);
+};
+
 const fileType = (type: FileSystem.File.Type): Sandbox.FileEntry["type"] =>
   type === "File"
     ? "file"
@@ -210,16 +227,25 @@ const makeSandboxAgent = Effect.fn(function* (activity: { streams: number }) {
       options?.stdin === undefined ? "ignore" : Stream.make(fromBase64(options.stdin));
     const run = Effect.gen(function* () {
       const handle = yield* spawner.spawn(toCommand(command, options, stdin));
-      const [stdout, stderr, exitCode] = yield* Effect.all(
+      return yield* Effect.all(
         [
           handle.stdout.pipe(Stream.decodeText, Stream.mkString),
           handle.stderr.pipe(Stream.decodeText, Stream.mkString),
-          handle.exitCode,
+          handle.exitStatus,
         ],
         { concurrency: "unbounded" },
       );
-      return { exitCode: Number(exitCode), stdout, stderr } satisfies Sandbox.ExecResult;
-    }).pipe(Effect.scoped, Effect.mapError(spawnError));
+    }).pipe(
+      Effect.scoped,
+      Effect.mapError(spawnError),
+      Effect.flatMap(([stdout, stderr, status]) =>
+        Effect.map(exitCodeOf(status), (exitCode): Sandbox.ExecResult => ({
+          exitCode,
+          stdout,
+          stderr,
+        })),
+      ),
+    );
     const timeoutMs = options?.timeoutMs;
     if (timeoutMs === undefined) return yield* run;
     // Closing the command's scope on timeout kills it.
@@ -270,9 +296,10 @@ const makeSandboxAgent = Effect.fn(function* (activity: { streams: number }) {
       ],
       { concurrency: "unbounded", discard: true },
     ).pipe(
-      Effect.andThen(handle.exitCode),
-      Effect.map((exitCode) => ({ exitCode: Number(exitCode) })),
+      Effect.andThen(handle.exitStatus),
       Effect.mapError(spawnError),
+      Effect.flatMap(exitCodeOf),
+      Effect.map((exitCode) => ({ exitCode })),
       Effect.exit,
       Effect.flatMap((exit) =>
         Effect.gen(function* () {
@@ -533,8 +560,8 @@ export const runSandboxAgent = Effect.fn(function* (command: ReadonlyArray<strin
         stderr: "inherit",
       }),
     );
-    return Number(yield* handle.exitCode);
-  }).pipe(Effect.scoped, Effect.mapError(spawnError));
+    return yield* handle.exitStatus;
+  }).pipe(Effect.scoped, Effect.mapError(spawnError), Effect.flatMap(exitCodeOf));
 
   if (env.token === undefined || env.token === "") {
     if (command.length === 0) {
