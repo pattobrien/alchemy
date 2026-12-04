@@ -6,6 +6,5 @@
     "rootDir": ".",
     "types": ["bun", "@cloudflare/workers-types", "vite/client"],
     "jsx": "react-jsx"
-  },
-  "references": [{ "path": "../../../../packages/alchemy/tsconfig.json" }]
+  }
 }
