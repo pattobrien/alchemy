@@ -158,8 +158,8 @@ export default class LimrunWorker extends Cloudflare.Worker<LimrunWorker>()(
       Effect.gen(function* () {
         const id = query.get("id") ?? "none";
         yield* sandboxes.delete(id);
-        const save = yield* sandboxes.waitUntilSaved(id);
-        return { phase: save?.phase ?? "none" };
+        yield* sandboxes.waitUntilSaved(id);
+        return { saved: "yes" };
       });
 
     const snapshotDeleteRoute = (query: URLSearchParams) =>

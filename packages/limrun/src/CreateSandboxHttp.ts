@@ -134,9 +134,7 @@ export const CreateSandboxHttp = Layer.succeed(
             state,
           });
         }
-        return yield* auth.authorize(
-          waitUntilSaved(sandboxId, (message) => Effect.logInfo(message)),
-        );
+        yield* auth.authorize(waitUntilSaved(sandboxId, (message) => Effect.logInfo(message)));
       }),
       deleteSnapshot: Effect.fn("Limrun.CreateSandbox.deleteSnapshot")(function* (key) {
         const assets = yield* auth.authorize(

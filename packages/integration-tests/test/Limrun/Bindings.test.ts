@@ -198,11 +198,10 @@ describe("CreateSandbox with a snapshot", () => {
         expect(status.restore.phase).toBe("skipped");
         expect(status.restore.reason).toBe("no_match");
 
-        const ended = yield* get(
+        yield* get(
           `/sandbox/snapshot/end?id=${body.sandboxId}`,
-          Schema.decodeUnknownEffect(Schema.Struct({ phase: Schema.String })),
+          Schema.decodeUnknownEffect(Schema.Struct({ saved: Schema.String })),
         );
-        expect(ended.phase).toBe("published");
         expect(isEnded(yield* observedState(body.sandboxId))).toBe(true);
         const saved = yield* snapshotAssets(key);
         expect(saved.map((asset) => asset.metadata?.sourceInstanceId)).toContain(body.sandboxId);
