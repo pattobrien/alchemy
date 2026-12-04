@@ -82,7 +82,8 @@ const worst = (outcomes: ReadonlyArray<Outcome>): Outcome =>
 
 interface Cell {
   readonly wallSeconds: number;
-  readonly peakRssGb: number;
+  readonly commandPeakGb: number;
+  readonly largestProcessGb: number;
   readonly outcome: Outcome;
   readonly ran: string;
   readonly cacheHit: string | undefined;
@@ -98,7 +99,8 @@ const cell = (ids: ReadonlyArray<string>, side: Measurement["side"]): Cell | und
       const cacheHit = runs.at(-1)?.cacheHit;
       return {
         wallSeconds: median(runs.map((run) => run.wallSeconds)),
-        peakRssGb: median(runs.map((run) => run.peakRssGb)),
+        commandPeakGb: median(runs.map((run) => run.commandPeakGb)),
+        largestProcessGb: median(runs.map((run) => run.largestProcessGb)),
         outcome: outcomeOf(runs),
         cacheHit,
         ran:
@@ -110,7 +112,8 @@ const cell = (ids: ReadonlyArray<string>, side: Measurement["side"]): Cell | und
   );
   return {
     wallSeconds: steps.reduce((total, step) => total + step.wallSeconds, 0),
-    peakRssGb: Math.max(...steps.map((step) => step.peakRssGb)),
+    commandPeakGb: Math.max(...steps.map((step) => step.commandPeakGb)),
+    largestProcessGb: Math.max(...steps.map((step) => step.largestProcessGb)),
     outcome: worst(steps.map((step) => step.outcome)),
     ran: steps.map((step) => step.ran).join(", then "),
     cacheHit: steps.findLast((step) => step.cacheHit !== undefined)?.cacheHit,
@@ -136,15 +139,18 @@ const time = (value: Cell | undefined) =>
 const memory = (value: Cell | undefined) =>
   value === undefined
     ? "not measured"
-    : `${value.peakRssGb.toFixed(2)} GB${value.outcome === "passed" ? "" : ` (${value.outcome})`}`;
+    : `${value.commandPeakGb.toFixed(2)} GB${value.outcome === "passed" ? "" : ` (${value.outcome})`}`;
+
+const largest = (value: Cell | undefined) =>
+  value === undefined ? "not measured" : `${value.largestProcessGb.toFixed(2)} GB`;
 
 const table = [
-  "| | main | vp | Time change | main peak RSS | vp peak RSS | Memory change | vp cache |",
-  "|---|---|---|---|---|---|---|---|",
+  "| | main | vp | Time change | main peak memory | vp peak memory | Memory change | main largest process | vp largest process | vp cache |",
+  "|---|---|---|---|---|---|---|---|---|---|",
   ...rows.map((row) => {
     const main = cell(row.main, "main");
     const vp = cell(row.vp, "vp");
-    return `| ${row.title} | ${time(main)} | ${time(vp)} | ${change(main, vp, (cell) => cell.wallSeconds)} | ${memory(main)} | ${memory(vp)} | ${change(main, vp, (cell) => cell.peakRssGb)} | ${vp?.cacheHit ?? ""} |`;
+    return `| ${row.title} | ${time(main)} | ${time(vp)} | ${change(main, vp, (cell) => cell.wallSeconds)} | ${memory(main)} | ${memory(vp)} | ${change(main, vp, (cell) => cell.commandPeakGb)} | ${largest(main)} | ${largest(vp)} | ${vp?.cacheHit ?? ""} |`;
   }),
 ];
 
@@ -200,7 +206,7 @@ const section = [
   "",
   ...table,
   "",
-  "Peak RSS is the largest single process, as `/usr/bin/time -v` reports it. Every row ran on `namespace-profile-linux-default` (4 vCPU, 8 GB). A command stops after 45 minutes. A row marked killed for memory lost a process to the kernel while it ran; its peak is still the largest single process, so it can sit well under 8 GB. A row with several commands adds their times and takes the largest peak. The remote cache is off in every vp row except the one that names it. The distilled rows build this pull request's distilled checkout with both tools.",
+  "Peak memory is for the whole command: the job container's anonymous and shared memory, read from its cgroup's `memory.stat` every 250 ms, above what was in use when the command started. The runner mounts its cgroup read-only and runs no systemd, so a command cannot have a cgroup of its own and `memory.peak` cannot be read per command. Largest process is what `/usr/bin/time -v` reports. Every row ran on `namespace-profile-linux-default` (4 vCPU, 8 GB). A command stops after 45 minutes. A row marked killed for memory lost a process to the kernel while it ran. A row with several commands adds their times and takes the largest peak. The remote cache is off in every vp row except the one that names it. The distilled rows build this pull request's distilled checkout with both tools.",
   "",
   `Whole workflow: main's \`Check\` took ${workflowTime(latestRun("check.yml", "--branch", "main", "--status", "success"))}; this pull request's \`CI\` took ${workflowTime(latestRun("ci.yml", "--commit", commit))}.`,
   "",
