@@ -1,6 +1,6 @@
-import { defineConfig, type OxlintConfig } from "oxlint";
+import type { OxlintConfig } from "vite-plus/lint";
 
-export default defineConfig({
+const config: OxlintConfig = {
   options: {
     reportUnusedDisableDirectives: "error",
     typeAware: true,
@@ -259,4 +259,6 @@ export default defineConfig({
       rules: { "effecttsgo/experimental-api-usage": "off" },
     },
   ],
-} satisfies OxlintConfig);
+};
+
+export default config;
