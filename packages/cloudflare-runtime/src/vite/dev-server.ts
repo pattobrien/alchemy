@@ -128,7 +128,7 @@ const closeScope = async (scope: Scope.Closeable) => {
  */
 const resolveAllowedModulePath = async (
   target: string,
-  config: vite.ResolvedConfig,
+  environments: vite.ViteDevServer["environments"],
 ): Promise<string | null> => {
   let real: string;
   try {
@@ -139,10 +139,14 @@ const resolveAllowedModulePath = async (
   } catch {
     return null;
   }
-  return isFileLoadingAllowed(config, real) ? real : null;
+  return Object.values(environments).some((environment) =>
+    isFileLoadingAllowed(environment.config, real),
+  )
+    ? real
+    : null;
 };
 
-const makeModuleFallbackService = (config: vite.ResolvedConfig) =>
+const makeModuleFallbackService = (environments: vite.ViteDevServer["environments"]) =>
   Effect.gen(function* () {
     const server = NodeHttp.createServer(async (req, res) => {
       try {
@@ -174,7 +178,7 @@ const makeModuleFallbackService = (config: vite.ResolvedConfig) =>
         // to what Vite would itself serve, and read the exact canonical path we
         // validated, so it can't exfiltrate /etc/passwd, an SSH key, a .env, or
         // the plaintext local state under .alchemy/.
-        const allowedPath = await resolveAllowedModulePath(modulePath, config);
+        const allowedPath = await resolveAllowedModulePath(modulePath, environments);
         if (allowedPath === null) {
           res.writeHead(403, { "Content-Type": "text/plain" });
           res.end(`Module path not allowed: ${modulePath}`);
@@ -255,7 +259,7 @@ const serve = Effect.fn(function* <B extends BindingHooks = BindingHooks>(
   const runtime = yield* Runtime.Runtime;
   // The module fallback server reads only what Vite's own file-loading policy
   // (fs.allow + fs.deny + resolved safeModulePaths) permits.
-  const moduleFallback = yield* makeModuleFallbackService(server.config);
+  const moduleFallback = yield* makeModuleFallbackService(server.environments);
 
   const name =
     options.worker?.name ??

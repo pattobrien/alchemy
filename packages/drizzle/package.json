@@ -51,8 +51,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts"
+    "build": "vp pack",
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/sql": "workspace:*",
@@ -62,6 +62,7 @@
   "devDependencies": {
     "@alchemy.run/cloudflare": "workspace:*",
     "@cloudflare/workers-types": "catalog:",
+    "@distilled.cloud/core": "workspace:*",
     "@effect/sql-libsql": "catalog:",
     "@effect/sql-mysql2": "catalog:",
     "@effect/sql-pg": "catalog:",
@@ -69,7 +70,8 @@
     "alchemy": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

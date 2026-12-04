@@ -764,9 +764,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "sync:permission-groups": "bun scripts/sync-permission-groups.ts"
+    "build": "vp pack",
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/acme": "workspace:*",
@@ -795,7 +794,8 @@
     "alchemy": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",

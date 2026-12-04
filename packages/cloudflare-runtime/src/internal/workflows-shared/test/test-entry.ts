@@ -31,7 +31,7 @@ export function setTestWorkflowCallback(cb: WorkflowCallback | undefined): void 
 /**
  * A WorkerEntrypoint subclass for tests that delegates run() to a
  * module-level callback. Configured as the USER_WORKFLOW service binding
- * in vitest.config.ts so it survives DO aborts (unlike manual env injection).
+ * in vite.config.ts so it survives DO aborts (unlike manual env injection).
  */
 export class TestWorkflow extends WorkerEntrypoint {
   async run(event: Readonly<WorkflowEvent<unknown>>, step: WorkflowStep): Promise<unknown> {

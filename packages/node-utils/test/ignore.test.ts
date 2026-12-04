@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vite-plus/test";
 import ignore from "../src/ignore.ts";
 import { cases, SHOULD_TEST_WINDOWS } from "./fixtures/cases.ts";
 

@@ -50,20 +50,22 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts"
+    "build": "vp pack",
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/docker": "workspace:*",
     "yaml": "catalog:"
   },
   "devDependencies": {
+    "@distilled.cloud/core": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@effect/platform-bun": "catalog:",

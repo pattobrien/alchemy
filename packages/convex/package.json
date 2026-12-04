@@ -58,8 +58,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts"
+    "build": "vp pack",
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@distilled.cloud/convex": "workspace:*",
@@ -74,7 +74,8 @@
     "alchemy": "workspace:*",
     "convex": "1.49.0",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/aws": "workspace:*",

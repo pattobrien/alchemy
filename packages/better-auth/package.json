@@ -50,9 +50,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "test": "alchemy-test"
+    "build": "vp pack",
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/sql": "workspace:*"
@@ -79,7 +78,8 @@
     "mysql2": "catalog:",
     "pathe": "catalog:",
     "pg": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/aws": "workspace:*",

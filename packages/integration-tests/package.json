@@ -5,8 +5,7 @@
   "description": "Tests that span alchemy and its provider packages, and the provider packages' live suites.",
   "type": "module",
   "scripts": {
-    "check": "vp check",
-    "test": "alchemy-test"
+    "check": "vp check"
   },
   "devDependencies": {
     "@1password/sdk": "catalog:",
@@ -191,6 +190,7 @@
     "vinext": "catalog:",
     "vite": "catalog:",
     "vite-plugin-vue-devtools": "catalog:",
+    "vite-plus": "catalog:",
     "vocs": "catalog:",
     "vue": "catalog:",
     "vue-router": "catalog:",

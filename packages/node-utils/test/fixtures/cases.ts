@@ -5,7 +5,7 @@ const debug = (..._args) => {};
 import ignore from "../../src/ignore.ts";
 
 function readPatterns(file) {
-  file = path.join(import.meta.dir, file);
+  file = path.join(import.meta.dirname, file);
   return fs.readFileSync(file).toString();
 }
 

@@ -513,25 +513,9 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "clean": "rm -rf dist",
-    "test": "vitest run",
-    "test:core": "vitest run src/core/test",
-    "test:astro": "vitest run src/astro/test",
-    "test:nextjs": "vitest run src/nextjs/test",
-    "test:nuxt": "vitest run src/nuxt/test",
-    "test:octane": "vitest run src/octane/test",
-    "test:react-router": "vitest run src/react-router/test",
-    "test:solidstart": "vitest run src/solidstart/test",
-    "test:sveltekit": "vitest run src/sveltekit/test",
-    "test:tanstack-start": "vitest run src/tanstack-start/test",
-    "test:vite": "vitest run src/vite/test",
-    "test:vinext": "vitest run src/vinext/test",
-    "test:waku": "vitest run src/waku/test",
-    "test:vocs": "vitest run src/vocs/test",
-    "typecheck": "tsrs -b tsconfig.json && tsrs --noEmit -p tsconfig.test.json"
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "check": "vp check"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",
@@ -567,6 +551,7 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:",
     "vocs": "catalog:",
     "waku": "catalog:"
