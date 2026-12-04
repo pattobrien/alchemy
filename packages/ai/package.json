@@ -29,6 +29,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./src/index.ts",
+    "./Agent37": "./src/Agent37/index.ts",
     "./Anthropic": "./src/Anthropic/index.ts",
     "./Archil": "./src/Archil/index.ts",
     "./Boat": "./src/Boat/index.ts",
@@ -51,6 +52,12 @@
         "bun": "./src/index.ts",
         "worker": "./src/index.ts",
         "default": "./lib/index.js"
+      },
+      "./Agent37": {
+        "types": "./lib/Agent37/index.d.ts",
+        "bun": "./src/Agent37/index.ts",
+        "worker": "./src/Agent37/index.ts",
+        "default": "./lib/Agent37/index.js"
       },
       "./Anthropic": {
         "types": "./lib/Anthropic/index.d.ts",
@@ -144,6 +151,7 @@
     "acorn": "8.18.0"
   },
   "devDependencies": {
+    "@alchemy.run/agent37": "workspace:*",
     "@alchemy.run/archil": "workspace:*",
     "@alchemy.run/boat": "workspace:*",
     "@alchemy.run/cloudflare": "workspace:*",
@@ -162,6 +170,7 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
+    "@alchemy.run/agent37": "workspace:*",
     "@alchemy.run/archil": "workspace:*",
     "@alchemy.run/boat": "workspace:*",
     "@alchemy.run/cloudflare": "workspace:*",
@@ -178,6 +187,9 @@
     "effect": "catalog:"
   },
   "peerDependenciesMeta": {
+    "@alchemy.run/agent37": {
+      "optional": true
+    },
     "@alchemy.run/archil": {
       "optional": true
     },

@@ -51,7 +51,14 @@ const generationOf = (instance: sandbox.Instance) => instance.metadata?.["alchem
 
 const withoutGeneration = (instance: sandbox.Instance) =>
   Object.fromEntries(
-    Object.entries(instance.metadata ?? {}).filter(([key]) => key !== "alchemy::instance"),
+    Object.entries(instance.metadata ?? {}).filter(
+      ([key, value]) => key !== "alchemy::instance" && value !== null,
+    ),
+  );
+
+const alchemyKeys = (instance: sandbox.Instance) =>
+  Object.fromEntries(
+    Object.entries(instance.metadata ?? {}).filter(([key]) => key.startsWith("alchemy::")),
   );
 
 const TargetStack = Alchemy.Stack(
@@ -139,6 +146,9 @@ describe(
           expect(after.status).toBe("running");
           expect(after.name).toBe(name);
           expect(withoutGeneration(after)).toEqual({ team: "b", ...ownership(stack, "Box") });
+          expect(typeof after.metadata?.keep).not.toBe("string");
+          expect(alchemyKeys(after)).toEqual(alchemyKeys(before));
+          expect(Object.keys(alchemyKeys(before))).toHaveLength(4);
           expect(generationOf(after)).toBe(generationOf(before));
           expect(after.auto_sleep).toBe(true);
           expect(after.idle_timeout_seconds).toBe(600);
@@ -180,6 +190,54 @@ describe(
           expect(observed.template).toBe(PINNED_BASE);
           expect(observed.status).toBe("running");
           expect(yield* run(box.sandboxId, "cat /home/node/marker.txt")).toBe("kept");
+
+          yield* stack.destroy();
+          yield* expectGone(box.sandboxId);
+        }),
+      { timeout: 120_000, exclusive: INSTANCES },
+    );
+
+    test.provider(
+      "keeps a sandbox on a pinned template when an unrelated prop changes",
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+
+          const pinned = (name: string) =>
+            Agent37.Sandbox("Box", { template: PINNED_BASE, metadata: { name } });
+          const box = yield* stack.deploy(pinned("one"));
+          expect((yield* live(box.sandboxId)).template).toBe(PINNED_BASE);
+          yield* run(box.sandboxId, "echo same-container > /tmp/outside-mount.txt");
+
+          const changed = yield* stack.deploy(pinned("two"));
+          expect(changed.sandboxId).toBe(box.sandboxId);
+          const observed = yield* live(box.sandboxId);
+          expect(observed.template).toBe(PINNED_BASE);
+          expect(observed.metadata?.name).toBe("two");
+          expect(yield* run(box.sandboxId, "cat /tmp/outside-mount.txt")).toBe("same-container");
+
+          const plan = yield* stack.plan(pinned("two"));
+          expect(plan.resources.Box.action).toBe("noop");
+
+          yield* stack.destroy();
+          yield* expectGone(box.sandboxId);
+        }),
+      { timeout: 120_000, exclusive: INSTANCES },
+    );
+
+    test.provider(
+      "keeps the sandbox when mountPath is set to the folder it already has",
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+
+          const box = yield* stack.deploy(Agent37.Sandbox("Box", {}));
+          const defaultMount = (yield* live(box.sandboxId)).mount_path;
+          expect(defaultMount).toBe("/home/node");
+
+          const explicit = yield* stack.deploy(Agent37.Sandbox("Box", { mountPath: defaultMount }));
+          expect(explicit.sandboxId).toBe(box.sandboxId);
+          expect(explicit.mountPath).toBe(defaultMount);
 
           yield* stack.destroy();
           yield* expectGone(box.sandboxId);

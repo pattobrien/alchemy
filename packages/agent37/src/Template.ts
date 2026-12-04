@@ -3,35 +3,31 @@ import type { RegistryImageSource } from "@alchemy.run/docker/ImageSource";
 import { validateImageSource } from "@alchemy.run/docker/ImageSource";
 import {
   createTemplate,
-  createTemplateBuild,
   deleteTemplate,
   getTemplate,
-  getTemplateBuild,
-  getTemplateBuildLogs,
   listTemplates,
-  startTemplateBuild,
   updateTemplate,
   type Template as ObservedTemplate,
-  type TemplateBuild,
-  type TemplateBuildErrorCode,
   type TemplateScope,
   type TemplateStatus,
   type UpdateTemplateRequest,
 } from "@distilled.cloud/agent37/sandbox";
 import { unownedUnlessPrevious } from "alchemy/AdoptPolicy";
 import { deepEqual, isResolved } from "alchemy/Diff";
-import { createPhysicalName } from "alchemy/PhysicalName";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
-import * as HttpClient from "effect/http/HttpClient";
-import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as HttpClientResponse from "effect/http/HttpClientResponse";
-import * as Redacted from "effect/Redacted";
-import * as Schedule from "effect/Schedule";
+import type * as Redacted from "effect/Redacted";
 import { waitUntilSettled } from "./internal/Settle.ts";
-import { packTemplateContext, templateContextHash } from "./internal/TemplateContext.ts";
+import {
+  generatedTemplateName,
+  isGeneratedTemplateName,
+  packTemplateContext,
+  publishedTemplate,
+  runTemplateBuild,
+  templateContextHash,
+} from "./internal/TemplateContext.ts";
 import type { Providers } from "./Providers.ts";
 
 /** A registry login, used once to copy a private image and never stored by Agent37. */
@@ -109,6 +105,8 @@ export interface TemplateProps {
   /**
    * The command instances run, replacing the image's `ENTRYPOINT` and
    * `CMD`, as an array of arguments. Changing it publishes a new revision.
+   * A cloud build cannot set it, so the first build of a template with an
+   * `entrypoint` publishes two revisions: the build, then the command.
    *
    * @default the image's own command
    */
@@ -174,11 +172,12 @@ export interface Template extends Resource<
  * new `entrypoint` publish a new `revision` under the same name; the other
  * settings update in place.
  *
- * Agent37 templates carry no labels. Alchemy treats a template as its own
- * only when the stack's state holds it, so deploying onto a name that
- * already exists fails unless the resource is adopted. Without state to go
- * on, `alchemy nuke` deletes the workspace templates whose names end in the
- * suffix Alchemy generates, and leaves explicitly named ones alone.
+ * Agent37 templates carry no labels, so Alchemy recognises its templates
+ * by name. A generated name embeds the resource's instance id and is always
+ * Alchemy's. An explicit `name` that already exists outside the stack's
+ * state fails the deploy unless the resource is adopted. `alchemy nuke`
+ * deletes the workspace templates whose names end in the suffix Alchemy
+ * generates, and leaves explicitly named ones alone.
  *
  * ### Registering a Registry Image
  * **Example:** A stock image with a command
@@ -194,7 +193,7 @@ export interface Template extends Resource<
  * ```typescript
  * const agent = yield* Agent37.Template("Agent", {
  *   image: "ghcr.io/acme/agent:1.4.2",
- *   registryAuth: { username: "acme", password: yield* Config.redacted("GHCR_TOKEN") },
+ *   registryAuth: { username: "acme", password: yield* Config.Redacted("GHCR_TOKEN") },
  * });
  * ```
  *
@@ -225,7 +224,7 @@ export interface Template extends Resource<
  * ```typescript
  * const app = yield* Agent37.Template("App", {
  *   context: "./app",
- *   build: { secrets: { GITHUB_TOKEN: yield* Config.redacted("GITHUB_TOKEN") } },
+ *   build: { secrets: { GITHUB_TOKEN: yield* Config.Redacted("GITHUB_TOKEN") } },
  * });
  * ```
  *
@@ -249,20 +248,9 @@ export class TemplateSourceRequired extends Data.TaggedError("Agent37.TemplateSo
   }
 }
 
-/** A cloud build ended `failed`. */
-export class TemplateBuildFailed extends Data.TaggedError("Agent37.TemplateBuildFailed")<{
-  readonly template: string;
-  readonly buildId: string;
-  readonly code: TemplateBuildErrorCode | undefined;
-  readonly reason: string;
-  readonly logs: string;
-}> {
-  override get message() {
-    return `The build ${this.buildId} of template ${this.template} failed (${this.code ?? "unknown"}): ${this.reason}\n${this.logs}`;
-  }
-}
+export { TemplateBuildFailed, TemplateContextUploadFailed } from "./internal/TemplateContext.ts";
 
-/** A template is `failed`, or is not `ready` in time. */
+/** A template reads `failed` instead of `ready`. */
 export class TemplateNotReady extends Data.TaggedError("Agent37.TemplateNotReady")<{
   readonly template: string;
   readonly status: string;
@@ -289,18 +277,7 @@ const validateSource = Effect.fn(function* (id: string, props: TemplateProps) {
 });
 
 const templateName = (id: string, name: string | undefined) =>
-  name !== undefined
-    ? Effect.succeed(name)
-    : createPhysicalName({
-        id,
-        lowercase: true,
-        maxLength: 63,
-        delimiter: "-",
-        forbiddenPrefixes: ["agent37-", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"],
-      });
-
-const isGeneratedTemplateName = (name: string) =>
-  /-[a-z2-7]{16}$/.test(name) || (name.length === 63 && /[a-z2-7]{24}$/.test(name));
+  name !== undefined ? Effect.succeed(name) : generatedTemplateName(id);
 
 const observeTemplate = (name: string) =>
   getTemplate({ name }).pipe(
@@ -325,75 +302,17 @@ const toAttributes = (
   sourceHash,
 });
 
-const buildLogTail = Effect.fn(function* (buildId: string) {
-  let data = "";
-  let offset = 0;
-  for (let chunk = 0; chunk < 50; chunk++) {
-    const page = yield* getTemplateBuildLogs({ id: buildId, offset });
-    data += page.data;
-    if (page.data.length === 0 || page.offset <= offset) break;
-    offset = page.offset;
-  }
-  return data.trimEnd().split("\n").slice(-40).join("\n");
-});
-
-const BUILD_POLL_SPACING = "5 seconds";
-const BUILD_POLL_TIMES = (45 * 60) / 5;
-
 const runBuild = Effect.fn(function* (name: string, props: TemplateProps) {
   const tarball = yield* Effect.scoped(packTemplateContext(props));
-  const created = yield* createTemplateBuild({
+  yield* runTemplateBuild({
     name,
-    size_bytes: tarball.byteLength,
-    default_port: props.defaultPort,
+    tarball,
+    defaultPort: props.defaultPort,
     description: props.description,
-  });
-  const uploadUrl = Redacted.isRedacted(created.upload_url)
-    ? Redacted.value(created.upload_url)
-    : created.upload_url;
-  const http = yield* HttpClient.HttpClient;
-  // A presigned URL the API handed back, used as-is.
-  yield* http
-    .execute(HttpClientRequest.put(uploadUrl).pipe(HttpClientRequest.bodyUint8Array(tarball)))
-    .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
-  yield* startTemplateBuild({
-    id: created.id,
     secrets: props.build?.secrets,
-    registry_auth: props.build?.registryAuth,
-  }).pipe(
-    Effect.retry({
-      while: (error) => error._tag === "BuildConflict",
-      schedule: Schedule.spaced("10 seconds"),
-      times: 6,
-    }),
-  );
-  const finished: TemplateBuild = yield* waitUntilSettled({
-    resource: `the build ${created.id} of template ${name}`,
-    observe: getTemplateBuild({ id: created.id }),
-    settled: (build) => build.status === "succeeded" || build.status === "failed",
-    state: (build) => build.status,
-    spacing: BUILD_POLL_SPACING,
-    times: BUILD_POLL_TIMES,
+    registryAuth: props.build?.registryAuth,
   });
-  if (finished.status === "failed") {
-    return yield* new TemplateBuildFailed({
-      template: name,
-      buildId: created.id,
-      code: finished.error?.code,
-      reason: finished.error?.message ?? "no reason given",
-      logs: yield* buildLogTail(created.id),
-    });
-  }
 });
-
-const publishedTemplate = (name: string) =>
-  getTemplate({ name }).pipe(
-    Effect.retry({
-      while: (error) => error._tag === "ResourceNotFound",
-      schedule: Schedule.spaced("2 seconds"),
-      times: 10,
-    }),
-  );
 
 const updateFields = (
   source: TemplateSource,
@@ -436,18 +355,21 @@ export const TemplateProvider = () =>
   Provider.succeed(Template, {
     stables: ["name", "scope"],
 
-    diff: Effect.fn(function* ({ id, olds, news, output }) {
+    diff: Effect.fn(function* ({ id, news, output }) {
       if (!isResolved(news)) return undefined;
       const source = yield* validateSource(id, news);
       if (output === undefined) return undefined;
-      const replace =
-        news.name !== undefined && news.name === olds.name
+      if (news.name !== undefined && news.name !== output.name) {
+        return { action: "replace" } as const;
+      }
+      if (source.kind !== (output.imageRef === undefined ? "context" : "image")) {
+        return news.name !== undefined && news.name === output.name
           ? ({ action: "replace", deleteFirst: true } as const)
           : ({ action: "replace" } as const);
-      if (news.name !== undefined && news.name !== output.name) return replace;
-      if (source.kind !== (output.imageRef === undefined ? "context" : "image")) return replace;
-      if (source.kind === "context" && (yield* templateContextHash(news)) !== output.sourceHash) {
-        return { action: "update" } as const;
+      }
+      if (source.kind === "context") {
+        const sourceHash = yield* templateContextHash(news);
+        if (sourceHash !== output.sourceHash) return { action: "update" } as const;
       }
       return undefined;
     }),
@@ -457,7 +379,7 @@ export const TemplateProvider = () =>
       const live = yield* observeTemplate(name);
       if (live === undefined) return undefined;
       const attributes = toAttributes(live, output?.sourceHash);
-      return output !== undefined
+      return output !== undefined || olds.name === undefined
         ? attributes
         : unownedUnlessPrevious(attributes, previous, "name");
     }),

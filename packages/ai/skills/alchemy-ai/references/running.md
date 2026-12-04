@@ -151,7 +151,7 @@ export const SandboxLive = AIBoat.Sandboxes(
 );
 ```
 
-E2B, Daytona, Modal and Archil have the same Layer under `@alchemy.run/ai/<Platform>`. Only tools that use `AI.Sandbox`, and the coding tools, need one.
+E2B, Daytona, Modal, Archil and Agent37 have the same Layer under `@alchemy.run/ai/<Platform>`. Only tools that use `AI.Sandbox`, and the coding tools, need one.
 
 More: [Say where sandboxes run](https://alchemy.run/ai/sandboxes#say-where-sandboxes-run).
 

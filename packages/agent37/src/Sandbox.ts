@@ -1,16 +1,28 @@
+import * as BuildPlan from "@alchemy.run/docker/BuildPlan";
+import type { ContainerRuntime } from "@alchemy.run/docker/ContainerRuntime";
+import { Credentials } from "@distilled.cloud/agent37/Credentials";
 import * as Agent37 from "@distilled.cloud/agent37/sandbox";
 import { Unowned } from "alchemy/AdoptPolicy";
+import type * as Bundle from "alchemy/Bundle/Bundle";
 import { deepEqual, isResolved } from "alchemy/Diff";
 import { createPhysicalName } from "alchemy/PhysicalName";
+import { Platform, type Main, type PlatformProps } from "alchemy/Platform";
 import * as Provider from "alchemy/Provider";
 import { Resource, type ResourceBinding } from "alchemy/Resource";
+import { createHostRuntimeContext, type HostRuntimeContext } from "alchemy/Runtime/Process";
+import type { ServerHost } from "alchemy/Runtime/ServerHost";
+import { Stack } from "alchemy/Stack";
 import { sha256Object } from "alchemy/Util/sha256";
 import * as ByteSize from "effect/ByteSize";
 import * as Data from "effect/Data";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import * as Result from "effect/Result";
+import * as Schedule from "effect/Schedule";
 import {
   hasOwnershipMetadata,
   isAlchemyOwned,
@@ -21,6 +33,12 @@ import {
   userMetadata,
 } from "./internal/Ownership.ts";
 import { waitUntilSettled } from "./internal/Settle.ts";
+import {
+  generatedTemplateName,
+  packPlanContext,
+  publishedTemplate,
+  runTemplateBuild,
+} from "./internal/TemplateContext.ts";
 import type { Providers } from "./Providers.ts";
 
 /**
@@ -48,7 +66,7 @@ export interface SandboxBinding {
   env?: Record<string, any>;
 }
 
-export interface SandboxProps {
+export interface SandboxProps extends PlatformProps {
   /**
    * A label for the sandbox, up to 60 characters. Not unique. Renamed in
    * place.
@@ -61,7 +79,8 @@ export interface SandboxProps {
    * another workspace's public template as `{workspaceId}/{name}`, with an
    * optional `@<version>` pin. Changing it updates the sandbox in place: its
    * id, URL and the data under `mountPath` stay, everything else is rebuilt
-   * from the new image.
+   * from the new image. Not allowed with `main`, which builds the sandbox's
+   * own template.
    * @default "agent37-base"
    */
   template?: string;
@@ -79,8 +98,9 @@ export interface SandboxProps {
   region?: SandboxRegion;
   /**
    * The absolute folder the disk is mounted at, and the one folder a
-   * template change keeps. Any absolute path except `/`. Changing it
-   * replaces the sandbox.
+   * template change keeps. Any absolute path except `/`. Setting it to a
+   * different folder than the sandbox has replaces the sandbox. Removing it
+   * also replaces the sandbox, since the default depends on the template.
    * @default the image user's home folder (`/home/node` on system templates)
    */
   mountPath?: string;
@@ -143,6 +163,64 @@ export interface SandboxProps {
    * @default 0
    */
   monthlyBudget?: number;
+  /**
+   * Module entrypoint of a program the sandbox runs, typically
+   * `import.meta.url` in the class form or a handler file in the async form.
+   * Alchemy bundles it, has Agent37 build it into a template the sandbox
+   * owns, and runs the sandbox on that template. A code change builds a new
+   * revision of the same template and moves the sandbox onto it in place,
+   * keeping its id, URLs and the data under `mountPath`.
+   */
+  main?: string;
+  /**
+   * Named export to load from `main`.
+   * @default "default"
+   */
+  handler?: string;
+  /**
+   * Runtime the program runs on: `node` or `bun`, optionally with the
+   * version the base image is tagged with (`"node24"`, `"bun1.3"`).
+   * @default "node" (`node:26-slim`)
+   */
+  runtime?: ContainerRuntime;
+  /**
+   * Base image the program runs on. It needs the {@link runtime}'s
+   * executable on the `PATH`.
+   * @default the {@link runtime}'s base image
+   */
+  image?: string;
+  /**
+   * Port the program listens on. Written to `PORT`, and the template's
+   * default port, so the sandbox's `url` routes to it.
+   * @default 3000
+   */
+  port?: number;
+  /** Bundler options for `main`. */
+  build?: Bundle.BundleConfig;
+  /**
+   * Open the program's port to anyone. Alchemy keeps one public port on
+   * `port`, at `https://p{port}-{sandboxId}.agent37.app`, and `url` is that public
+   * URL. Otherwise `url` is the sandbox's own URL, which needs the
+   * workspace key as `X-Agent37-Key`. Updated in place.
+   * @default false
+   */
+  public?: boolean;
+}
+
+/** The program a sandbox with `main` runs. */
+export interface SandboxProgram {
+  /** The template the sandbox owns, built from the program. */
+  template: string;
+  /** The template revision the program was published as. */
+  templateRevision: number | undefined;
+  /** Content hash of the bundle and the generated Dockerfile. */
+  hash: string;
+  /** The port the program listens on. */
+  port: number;
+  /** The command the template runs. */
+  command: string[];
+  /** Whether the program's port is public. */
+  public: boolean;
 }
 
 /** A public port: a permanent, unauthenticated URL for one port of the sandbox. */
@@ -179,7 +257,8 @@ export interface SandboxAttributes {
   /**
    * The sandbox's URL, `https://{sandboxId}.agent37.app`, routed to the
    * template's default port. Requests need the workspace key as
-   * `X-Agent37-Key`.
+   * `X-Agent37-Key`. With `main` and `public`, the program's public URL,
+   * which needs no key.
    */
   url: string;
   /** The URL mirrored under each of the workspace's active custom domains. */
@@ -227,6 +306,8 @@ export interface SandboxAttributes {
   envHash: string | undefined;
   /** The names of the environment variables Alchemy last sent. */
   envKeys: string[] | undefined;
+  /** The program the sandbox runs, for a sandbox with `main`. */
+  program: SandboxProgram | undefined;
 }
 
 export interface Sandbox extends Resource<
@@ -237,6 +318,14 @@ export interface Sandbox extends Resource<
   Providers,
   { sandboxId: string }
 > {}
+
+export type SandboxServices = ServerHost;
+
+export type SandboxShape = Main<SandboxServices>;
+
+export type SandboxRuntimeContext = HostRuntimeContext;
+
+const SandboxResource = Resource<Sandbox>("Agent37.Sandbox");
 
 /**
  * An Agent37 sandbox: a persistent, isolated computer built from a template,
@@ -252,6 +341,14 @@ export interface Sandbox extends Resource<
  * the sandbox's `metadata` to recognise the sandboxes it owns, and finds an
  * owned sandbox by them before it creates one. A sandbox the platform put
  * to sleep, or that you stopped, stays that way across deploys.
+ *
+ * With `main`, the sandbox runs a program. Alchemy bundles it, has Agent37
+ * build it into a template the sandbox owns, and serves it on `port`. A code
+ * change builds a new revision and moves the sandbox onto it in place;
+ * deleting the sandbox deletes its template. A deploy returns once the
+ * program answers. The process gets the sandbox's `env`, its bindings' env,
+ * `PORT`, `HOST=0.0.0.0`, and `ALCHEMY_STACK_NAME`, `ALCHEMY_STAGE` and
+ * `ALCHEMY_PHASE=runtime`.
  *
  * ### Creating a Sandbox
  * **Example:** A plain Linux sandbox
@@ -294,6 +391,72 @@ export interface Sandbox extends Resource<
  * });
  * ```
  *
+ * ### Effect Program
+ * **Example:** An HTTP server on a public port
+ * ```typescript
+ * // src/Api.ts
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Config from "effect/Config";
+ * import * as Effect from "effect/Effect";
+ * import * as HttpServerResponse from "effect/http/HttpServerResponse";
+ *
+ * export default class Api extends Agent37.Sandbox<Api>()(
+ *   "Api",
+ *   { main: import.meta.url, public: true, env: { GREETING: "hello" } },
+ *   Effect.gen(function* () {
+ *     return {
+ *       fetch: Effect.gen(function* () {
+ *         const greeting = yield* Config.String("GREETING");
+ *         return yield* HttpServerResponse.json({ greeting });
+ *       }).pipe(Effect.orDie),
+ *     };
+ *   }),
+ * ) {}
+ * ```
+ *
+ * ```typescript
+ * // alchemy.run.ts
+ * import * as Agent37 from "@alchemy.run/agent37";
+ * import * as Alchemy from "alchemy";
+ * import * as Effect from "effect/Effect";
+ * import Api from "./src/Api.ts";
+ *
+ * export default Alchemy.Stack(
+ *   "App",
+ *   { providers: Agent37.providers() },
+ *   Effect.gen(function* () {
+ *     const api = yield* Api;
+ *     return { url: api.url };
+ *   }),
+ * );
+ * ```
+ *
+ * ### Async Program
+ * **Example:** A plain Node server, no Effect
+ * ```typescript
+ * // alchemy.run.ts
+ * import * as Agent37 from "@alchemy.run/agent37";
+ *
+ * export const Api = Agent37.Sandbox("Api", {
+ *   main: "./src/api.ts",
+ *   env: { GREETING: "hello" },
+ * });
+ * export type ApiEnv = Agent37.InferEnv<typeof Api>;
+ * ```
+ *
+ * ```typescript
+ * // src/api.ts
+ * import { createServer } from "node:http";
+ * import type { ApiEnv } from "../alchemy.run.ts";
+ *
+ * const env = process.env as unknown as ApiEnv;
+ *
+ * createServer((_request, response) => response.end(env.GREETING)).listen(
+ *   Number(process.env.PORT),
+ *   "0.0.0.0",
+ * );
+ * ```
+ *
  * ### Referencing a Sandbox the Stack Doesn't Manage
  * **Example:** Look one up by id
  * ```typescript
@@ -303,7 +466,15 @@ export interface Sandbox extends Resource<
  * @resource
  * @product Sandbox
  */
-export const Sandbox = Resource<Sandbox>("Agent37.Sandbox");
+export const Sandbox: Platform<Sandbox, SandboxServices, SandboxShape, SandboxRuntimeContext> & {
+  readonly lookup: ReturnType<typeof Resource<Sandbox>>["lookup"];
+} = Object.assign(
+  Platform("Agent37.Sandbox", {
+    createRuntimeContext: createHostRuntimeContext("Agent37.Sandbox"),
+    sandbox: {},
+  }),
+  { lookup: (props: { sandboxId: string }) => SandboxResource.lookup(props) },
+);
 
 export class SandboxFailed extends Data.TaggedError("Agent37.SandboxFailed")<{
   readonly sandboxId: string;
@@ -335,8 +506,37 @@ export class SandboxDiskShrink extends Data.TaggedError("Agent37.SandboxDiskShri
   }
 }
 
+export class SandboxProgramNotReady extends Data.TaggedError("Agent37.SandboxProgramNotReady")<{
+  readonly sandboxId: string;
+  readonly port: number;
+  readonly status: number | undefined;
+}> {
+  override get message() {
+    return `The program in sandbox ${this.sandboxId} did not answer on port ${this.port}${this.status === undefined ? "" : ` (last status ${this.status})`}.`;
+  }
+}
+
 const DEFAULT_TEMPLATE = "agent37-base";
 const DEFAULT_IDLE_TIMEOUT_SECONDS = 900;
+const DEFAULT_PORT = 3000;
+const PUBLIC_PORT_LABEL = "alchemy";
+const EDGE_UNAVAILABLE: ReadonlySet<number> = new Set([502, 503, 504]);
+
+const AGENT37_CAPABILITIES: BuildPlan.Capabilities = {
+  target: "Agent37.Sandbox",
+  buildArgs: false,
+  platforms: ["linux/amd64"],
+};
+
+const bootstrapEntry =
+  (handler: string) =>
+  (importPath: string): string =>
+    `
+import { bootstrap } from "@alchemy.run/agent37/Bootstrap";
+import { ${handler} as entrypoint } from ${JSON.stringify(importPath)};
+
+await bootstrap(entrypoint);
+`;
 
 const SETTLED: ReadonlySet<SandboxState> = new Set(["running", "sleeping", "stopped", "failed"]);
 const GONE: ReadonlySet<SandboxState> = new Set(["deleting", "deleted"]);
@@ -406,11 +606,23 @@ const normalizedNetwork = (network: Agent37.InstanceNetwork) =>
 const sandboxName = (id: string, name: string | undefined) =>
   name !== undefined ? Effect.succeed(name) : createPhysicalName({ id, maxLength: 60 });
 
+const checkProgramProps = (news: SandboxProps) =>
+  news.main !== undefined && news.template !== undefined
+    ? Effect.fail(
+        new SandboxInvalidProp({
+          prop: "template",
+          reason:
+            "cannot be set with `main`, which builds the sandbox's own template; set `image` for the program's base",
+        }),
+      )
+    : Effect.void;
+
 const desiredState = Effect.fn(function* (
   id: string,
   instanceId: string,
   news: SandboxProps,
   bindings: ReadonlyArray<ResourceBinding<SandboxBinding>>,
+  program: { template: string; env: Record<string, string> } | undefined,
 ) {
   const reserved = reservedMetadataKeys(news.metadata);
   if (reserved.length > 0) {
@@ -420,17 +632,16 @@ const desiredState = Effect.fn(function* (
     });
   }
   const env = Object.fromEntries(
-    Object.entries({ ...bindingEnv(bindings), ...news.env }).map(([key, value]) => [
-      key,
-      envValue(value),
-    ]),
+    Object.entries({ ...bindingEnv(bindings), ...program?.env, ...news.env }).map(
+      ([key, value]) => [key, envValue(value)],
+    ),
   );
   const plainEnv = Object.fromEntries(
     Object.entries(env).map(([key, value]) => [key, plainValue(value)]),
   );
   return {
     name: yield* sandboxName(id, news.name),
-    template: news.template ?? DEFAULT_TEMPLATE,
+    template: program?.template ?? news.template ?? DEFAULT_TEMPLATE,
     metadata: { ...news.metadata, ...(yield* ownershipMetadata(id, instanceId)) },
     env,
     envHash: yield* sha256Object(plainEnv),
@@ -509,6 +720,18 @@ const restoreState = (sandboxId: string, prior: SandboxState) =>
     yield* settle(sandboxId);
   });
 
+const metadataPatch = (
+  instance: Agent37.Instance,
+  desired: Desired,
+): Agent37.EditInstanceRequestMetadataMap => ({
+  ...Object.fromEntries(
+    Object.keys(stringMetadata(instance.metadata))
+      .filter((key) => !(key in desired.metadata))
+      .map((key) => [key, null]),
+  ),
+  ...desired.metadata,
+});
+
 const editFields = (
   desired: Desired,
   instance: Agent37.Instance,
@@ -517,7 +740,7 @@ const editFields = (
   ...(instance.name === desired.name ? {} : { name: desired.name }),
   ...(deepEqual(stringMetadata(instance.metadata), desired.metadata)
     ? {}
-    : { metadata: desired.metadata }),
+    : { metadata: metadataPatch(instance, desired) }),
   ...(env === undefined ? {} : { env }),
   ...(instance.auto_sleep === desired.autoSleep ? {} : { auto_sleep: desired.autoSleep }),
   ...(instance.idle_timeout_seconds === desired.idleTimeoutSeconds
@@ -530,11 +753,6 @@ const editFields = (
     ? {}
     : { network: desired.network }),
 });
-
-const metadataKeysToRemove = (instance: Agent37.Instance, desired: Desired) =>
-  Object.keys(instance.metadata ?? {}).filter(
-    (key) => desired.metadata[key] === undefined || instance.metadata?.[key] === null,
-  );
 
 const resizeFields = (desired: Desired, instance: Agent37.Instance) => ({
   ...(desired.resources.cpu === undefined || desired.resources.cpu === instance.resources.cpu
@@ -553,11 +771,12 @@ const toAttributes = (
   instance: Agent37.Instance,
   budget: Agent37.InstanceBudget,
   env: { envHash: string; envKeys: string[] } | undefined,
+  program?: { program: SandboxProgram; url: string },
 ): SandboxAttributes => ({
   sandboxId: instance.id,
   name: instance.name ?? undefined,
   state: instance.status,
-  url: instance.url,
+  url: program?.url ?? instance.url,
   domainUrls: instance.domain_urls,
   statusReason:
     instance.status_reason === null
@@ -596,14 +815,136 @@ const toAttributes = (
   created: instance.created,
   envHash: env?.envHash,
   envKeys: env?.envKeys,
+  program: program?.program,
 });
 
 const attributesOf = Effect.fn(function* (
   instance: Agent37.Instance,
   env: { envHash: string; envKeys: string[] } | undefined,
+  program?: { program: SandboxProgram; url: string },
 ) {
   const budget = yield* Agent37.getInstanceBudget({ id: instance.id });
-  return toAttributes(instance, budget, env);
+  return toAttributes(instance, budget, env, program);
+});
+
+const storedProgram = (output: SandboxAttributes | undefined, sandboxId: string) =>
+  output?.sandboxId === sandboxId && output.program !== undefined
+    ? { program: output.program, url: output.url }
+    : undefined;
+
+const observeTemplate = (name: string) =>
+  Agent37.getTemplate({ name }).pipe(
+    Effect.map((template): Agent37.Template | undefined => template),
+    Effect.catchTag("ResourceNotFound", () => Effect.undefined),
+  );
+
+const prepareProgram = Effect.fn(function* (news: SandboxProps & { main: string }, port: number) {
+  const plan = yield* BuildPlan.plan(
+    {
+      main: news.main,
+      image: news.image,
+      runtime: news.runtime,
+      handler: news.handler,
+      build: news.build,
+    },
+    {
+      capabilities: AGENT37_CAPABILITIES,
+      port,
+      bootstrap: news.isExternal ? undefined : bootstrapEntry(news.handler ?? "default"),
+    },
+  );
+  return { plan, command: [...(BuildPlan.startCommand(plan) ?? [])] };
+});
+
+const ensureProgramTemplate = Effect.fn(function* (options: {
+  readonly id: string;
+  readonly news: SandboxProps & { main: string };
+  readonly port: number;
+  readonly output: SandboxAttributes | undefined;
+  readonly note: (message: string) => Effect.Effect<void>;
+}) {
+  const { plan, command } = yield* prepareProgram(options.news, options.port);
+  const name = options.output?.program?.template ?? (yield* generatedTemplateName(options.id));
+  let template = yield* observeTemplate(name);
+  if (template === undefined || plan.hash !== options.output?.program?.hash) {
+    yield* options.note(`Building template ${name} for the program...`);
+    yield* runTemplateBuild({
+      name,
+      tarball: yield* Effect.scoped(packPlanContext(plan)),
+      defaultPort: options.port,
+    });
+    template = yield* publishedTemplate(name);
+  }
+  const entrypoint = command.length === 0 ? null : command;
+  const fields = {
+    ...(template.default_port === options.port ? {} : { default_port: options.port }),
+    ...(deepEqual(template.entrypoint ?? null, entrypoint) ? {} : { entrypoint }),
+  };
+  if (Object.keys(fields).length > 0) {
+    template = yield* Agent37.updateTemplate({ name, ...fields });
+  }
+  return { template, hash: plan.hash, command };
+});
+
+const deleteOwnedTemplate = (name: string) =>
+  Agent37.deleteTemplate({ name }).pipe(Effect.catchTag("ResourceNotFound", () => Effect.void));
+
+const syncPublicPort = Effect.fn(function* (sandboxId: string, port: number | undefined) {
+  const { data } = yield* Agent37.listInstancePublicPorts({ id: sandboxId });
+  for (const stale of data.filter(
+    (entry) => entry.label === PUBLIC_PORT_LABEL && entry.port !== port,
+  )) {
+    yield* Agent37.deleteInstancePublicPort({ id: sandboxId, port: stale.port }).pipe(
+      Effect.catchTag("ResourceNotFound", () => Effect.void),
+    );
+  }
+  if (port === undefined) return undefined;
+  const existing = data.find((entry) => entry.port === port);
+  if (existing !== undefined) return existing;
+  return yield* Agent37.createInstancePublicPort({
+    id: sandboxId,
+    port,
+    prefix: `p${port}`,
+    label: PUBLIC_PORT_LABEL,
+  }).pipe(
+    Effect.catchTag("PublicPortExists", () =>
+      Agent37.listInstancePublicPorts({ id: sandboxId }).pipe(
+        Effect.map(({ data }) => data.find((entry) => entry.port === port)),
+      ),
+    ),
+  );
+});
+
+const awaitProgram = Effect.fn(function* (options: {
+  readonly sandboxId: string;
+  readonly port: number;
+  readonly url: string;
+  readonly authenticated: boolean;
+}) {
+  const http = yield* HttpClient.HttpClient;
+  const headers = options.authenticated
+    ? { "X-Agent37-Key": Redacted.value((yield* yield* Credentials).apiKey) }
+    : {};
+  const status = yield* http
+    .execute(HttpClientRequest.get(options.url).pipe(HttpClientRequest.setHeaders(headers)))
+    .pipe(
+      Effect.map((response) => response.status),
+      Effect.timeout("15 seconds"),
+      Effect.result,
+      Effect.map((result) => (Result.isSuccess(result) ? result.success : undefined)),
+      Effect.repeat({
+        schedule: Schedule.spaced("2 seconds"),
+        until: (status) => status !== undefined && !EDGE_UNAVAILABLE.has(status),
+        times: 30,
+      }),
+    );
+  if (status === undefined || EDGE_UNAVAILABLE.has(status)) {
+    return yield* new SandboxProgramNotReady({
+      sandboxId: options.sandboxId,
+      port: options.port,
+      status,
+    });
+  }
 });
 
 const storedEnv = (output: SandboxAttributes | undefined, sandboxId: string) =>
@@ -614,8 +955,9 @@ const storedEnv = (output: SandboxAttributes | undefined, sandboxId: string) =>
 const replaces = (news: SandboxProps, olds: SandboxProps, output: SandboxAttributes | undefined) =>
   (news.type ?? "default") !== (output?.type ?? olds.type ?? "default") ||
   (news.region ?? "us") !== (output?.region ?? olds.region ?? "us") ||
-  news.mountPath !== olds.mountPath ||
-  (output !== undefined && news.mountPath !== undefined && news.mountPath !== output.mountPath);
+  (news.mountPath === undefined
+    ? olds.mountPath !== undefined
+    : news.mountPath !== (output?.mountPath ?? olds.mountPath));
 
 const shrinksDisk = (
   news: SandboxProps,
@@ -631,154 +973,247 @@ const shrinksDisk = (
 };
 
 export const SandboxProvider = () =>
-  Provider.succeed(Sandbox, {
-    stables: ["sandboxId", "url", "type", "region", "mountPath", "created"],
-
-    diff: Effect.fn(function* ({ news, olds, output }) {
-      if (!isResolved(news)) return undefined;
-      if (replaces(news, olds, output) || shrinksDisk(news, olds, output)) {
-        return { action: "replace" } as const;
-      }
-      return undefined;
-    }),
-
-    read: Effect.fn(function* ({ id, instanceId, output }) {
-      if (output === undefined) {
-        const owned = yield* observeOwned(id, instanceId);
-        return owned === undefined ? undefined : yield* attributesOf(owned, undefined);
-      }
-      const instance = yield* observeById(output.sandboxId);
-      if (instance === undefined) return undefined;
-      const attributes = yield* attributesOf(instance, storedEnv(output, instance.id));
-      return (yield* hasOwnershipMetadata(id, instance.metadata))
-        ? attributes
-        : Unowned(attributes);
-    }),
-
-    lookup: Effect.fn(function* ({ sandboxId }) {
-      const instance = yield* observeById(sandboxId);
-      return instance === undefined ? undefined : yield* attributesOf(instance, undefined);
-    }),
-
-    list: Effect.fn(function* () {
-      const { data } = yield* Agent37.listInstances({});
-      const owned = data.filter(
-        (instance) => !GONE.has(instance.status) && isAlchemyOwned(instance.metadata),
-      );
-      return yield* Effect.forEach(owned, (instance) => attributesOf(instance, undefined));
-    }),
-
-    reconcile: Effect.fn(function* ({ id, instanceId, news, output, bindings, session }) {
-      const desired = yield* desiredState(id, instanceId, news, bindings);
-
-      const observed =
-        (output === undefined ? undefined : yield* observeById(output.sandboxId)) ??
-        (yield* observeOwned(id, instanceId));
-
-      if (observed === undefined) {
-        yield* session.note(`Creating sandbox ${desired.name}...`);
-      }
-      const ensured =
-        observed ??
-        (yield* Agent37.createInstance({
-          name: desired.name,
-          template: desired.template,
-          ...(news.type === undefined ? {} : { type: news.type }),
-          ...(news.region === undefined ? {} : { region: news.region }),
-          ...(news.mountPath === undefined ? {} : { mount_path: news.mountPath }),
-          resources: desired.resources,
-          metadata: desired.metadata,
-          env: desired.env,
-          auto_sleep: desired.autoSleep,
-          idle_timeout_seconds: desired.idleTimeoutSeconds,
-          auto_delete_seconds: desired.autoDeleteSeconds,
-          network: desired.network,
-          budget: { monthly_cap_micros: desired.monthlyBudget },
-        }));
-      const sandboxId = ensured.id;
-      let instance = yield* settle(sandboxId);
-      const prior = instance.status;
-
-      if (
-        desired.resources.disk !== undefined &&
-        desired.resources.disk < instance.resources.disk
-      ) {
-        return yield* new SandboxDiskShrink({
-          sandboxId,
-          diskGB: instance.resources.disk,
-          desiredGB: desired.resources.disk,
-        });
-      }
-
-      const stored = observed === undefined ? desired : storedEnv(output, sandboxId);
-      const envPatch = {
-        ...Object.fromEntries(
-          (stored?.envKeys ?? []).filter((key) => !(key in desired.env)).map((key) => [key, null]),
-        ),
-        ...desired.env,
+  Provider.effect(
+    Sandbox,
+    Effect.gen(function* () {
+      const stack = yield* Stack;
+      const alchemyEnv = {
+        ALCHEMY_STACK_NAME: stack.name,
+        ALCHEMY_STAGE: stack.stage,
+        ALCHEMY_PHASE: "runtime",
+        HOST: "0.0.0.0",
       };
-      const envChanged = stored?.envHash !== desired.envHash && Object.keys(envPatch).length > 0;
-      const env = envChanged ? envPatch : undefined;
 
-      if (metadataKeysToRemove(instance, desired).length > 0) {
-        instance = yield* Agent37.editInstance({ id: sandboxId, metadata: {} });
-      }
-      const edit = editFields(desired, instance, env);
-      if (Object.keys(edit).length > 0) {
-        yield* session.note(`Updating sandbox ${desired.name}...`);
-        yield* Agent37.editInstance({ id: sandboxId, ...edit });
-      }
+      return {
+        stables: ["sandboxId", "type", "region", "mountPath", "created"],
 
-      let envApplied = !envChanged;
+        diff: Effect.fn(function* ({ news, olds, output }) {
+          if (!isResolved(news)) return undefined;
+          if (replaces(news, olds, output) || shrinksDisk(news, olds, output)) {
+            return { action: "replace" } as const;
+          }
+          if (output === undefined) return undefined;
+          if (news.main === undefined) {
+            return output.program === undefined ? undefined : ({ action: "update" } as const);
+          }
+          if (output.program === undefined) return { action: "update" } as const;
+          const { plan } = yield* prepareProgram(
+            { ...news, main: news.main },
+            news.port ?? DEFAULT_PORT,
+          );
+          return plan.hash === output.program.hash ? undefined : ({ action: "update" } as const);
+        }),
 
-      if (instance.template !== desired.template) {
-        yield* session.note(`Moving sandbox ${desired.name} to ${desired.template}...`);
-        yield* Agent37.updateInstance({ id: sandboxId, template: desired.template });
-        yield* restoreState(sandboxId, prior);
-        envApplied = true;
-      }
+        read: Effect.fn(function* ({ id, instanceId, output }) {
+          if (output === undefined) {
+            const owned = yield* observeOwned(id, instanceId);
+            return owned === undefined ? undefined : yield* attributesOf(owned, undefined);
+          }
+          const instance = yield* observeById(output.sandboxId);
+          if (instance === undefined) return undefined;
+          const attributes = yield* attributesOf(
+            instance,
+            storedEnv(output, instance.id),
+            storedProgram(output, instance.id),
+          );
+          return (yield* hasOwnershipMetadata(id, instance.metadata))
+            ? attributes
+            : Unowned(attributes);
+        }),
 
-      const resize = resizeFields(desired, instance);
-      if (Object.keys(resize).length > 0) {
-        yield* session.note(`Resizing sandbox ${desired.name}...`);
-        yield* awake(sandboxId, prior);
-        yield* Agent37.resizeInstance({ id: sandboxId, ...resize });
-        yield* restoreState(sandboxId, prior);
-        envApplied = true;
-      }
+        lookup: Effect.fn(function* ({ sandboxId }) {
+          const instance = yield* observeById(sandboxId);
+          return instance === undefined ? undefined : yield* attributesOf(instance, undefined);
+        }),
 
-      if (!envApplied && prior !== "stopped") {
-        yield* session.note(`Restarting sandbox ${desired.name} to apply its environment...`);
-        yield* awake(sandboxId, prior);
-        yield* Agent37.restartInstance({ id: sandboxId });
-        yield* restoreState(sandboxId, prior);
-      }
+        list: Effect.fn(function* () {
+          const { data } = yield* Agent37.listInstances({});
+          const owned = data.filter(
+            (instance) => !GONE.has(instance.status) && isAlchemyOwned(instance.metadata),
+          );
+          return yield* Effect.forEach(owned, (instance) => attributesOf(instance, undefined));
+        }),
 
-      const budget = yield* Agent37.getInstanceBudget({ id: sandboxId });
-      const finalBudget =
-        budget.monthly_cap_micros === desired.monthlyBudget
-          ? budget
-          : yield* Agent37.setInstanceBudget({
-              id: sandboxId,
-              monthly_cap_micros: desired.monthlyBudget,
+        reconcile: Effect.fn(function* ({ id, instanceId, news, output, bindings, session }) {
+          yield* checkProgramProps(news);
+          const port = news.port ?? DEFAULT_PORT;
+          const built =
+            news.main === undefined
+              ? undefined
+              : yield* ensureProgramTemplate({
+                  id,
+                  news: { ...news, main: news.main },
+                  port,
+                  output,
+                  note: session.note,
+                });
+          const desired = yield* desiredState(
+            id,
+            instanceId,
+            news,
+            bindings,
+            built === undefined
+              ? undefined
+              : { template: built.template.name, env: { ...alchemyEnv, PORT: String(port) } },
+          );
+
+          const observed =
+            (output === undefined ? undefined : yield* observeById(output.sandboxId)) ??
+            (yield* observeOwned(id, instanceId));
+
+          if (observed === undefined) {
+            yield* session.note(`Creating sandbox ${desired.name}...`);
+          }
+          const ensured =
+            observed ??
+            (yield* Agent37.createInstance({
+              name: desired.name,
+              template: desired.template,
+              ...(news.type === undefined ? {} : { type: news.type }),
+              ...(news.region === undefined ? {} : { region: news.region }),
+              ...(news.mountPath === undefined ? {} : { mount_path: news.mountPath }),
+              resources: desired.resources,
+              metadata: desired.metadata,
+              env: desired.env,
+              auto_sleep: desired.autoSleep,
+              idle_timeout_seconds: desired.idleTimeoutSeconds,
+              auto_delete_seconds: desired.autoDeleteSeconds,
+              network: desired.network,
+              budget: { monthly_cap_micros: desired.monthlyBudget },
+            }));
+          const sandboxId = ensured.id;
+          let instance = yield* settle(sandboxId);
+          const prior = instance.status;
+
+          if (
+            desired.resources.disk !== undefined &&
+            desired.resources.disk < instance.resources.disk
+          ) {
+            return yield* new SandboxDiskShrink({
+              sandboxId,
+              diskGB: instance.resources.disk,
+              desiredGB: desired.resources.disk,
             });
+          }
 
-      instance = yield* settle(sandboxId);
-      return toAttributes(instance, finalBudget, {
-        envHash: desired.envHash,
-        envKeys: desired.envKeys,
-      });
-    }),
+          const stored = observed === undefined ? desired : storedEnv(output, sandboxId);
+          const envPatch = {
+            ...Object.fromEntries(
+              (stored?.envKeys ?? [])
+                .filter((key) => !(key in desired.env))
+                .map((key) => [key, null]),
+            ),
+            ...desired.env,
+          };
+          const envChanged =
+            stored?.envHash !== desired.envHash && Object.keys(envPatch).length > 0;
+          const env = envChanged ? envPatch : undefined;
 
-    delete: Effect.fn(function* ({ output }) {
-      yield* Agent37.deleteInstance({ id: output.sandboxId }).pipe(
-        Effect.catchTag("ResourceNotFound", () => Effect.void),
-      );
-      yield* waitUntilSettled({
-        resource: `The sandbox ${output.sandboxId}`,
-        observe: observeById(output.sandboxId),
-        settled: (instance) => instance === undefined,
-        state: (instance) => instance?.status ?? "deleted",
-      });
+          const edit = editFields(desired, instance, env);
+          if (Object.keys(edit).length > 0) {
+            yield* session.note(`Updating sandbox ${desired.name}...`);
+            yield* Agent37.editInstance({ id: sandboxId, ...edit });
+          }
+
+          let envApplied = !envChanged;
+
+          const onBuiltTemplate = built !== undefined && instance.template === built.template.name;
+          const staleRevision =
+            onBuiltTemplate && instance.template_revision !== built.template.revision;
+          if (instance.template !== desired.template || staleRevision) {
+            yield* session.note(`Moving sandbox ${desired.name} to ${desired.template}...`);
+            yield* Agent37.updateInstance(
+              onBuiltTemplate ? { id: sandboxId } : { id: sandboxId, template: desired.template },
+            );
+            yield* restoreState(sandboxId, prior);
+            envApplied = true;
+          }
+
+          const resize = resizeFields(desired, instance);
+          if (Object.keys(resize).length > 0) {
+            yield* session.note(`Resizing sandbox ${desired.name}...`);
+            yield* awake(sandboxId, prior);
+            yield* Agent37.resizeInstance({ id: sandboxId, ...resize });
+            yield* restoreState(sandboxId, prior);
+            envApplied = true;
+          }
+
+          if (!envApplied && prior !== "stopped") {
+            yield* session.note(`Restarting sandbox ${desired.name} to apply its environment...`);
+            yield* awake(sandboxId, prior);
+            yield* Agent37.restartInstance({ id: sandboxId });
+            yield* restoreState(sandboxId, prior);
+          }
+
+          const abandoned = output?.program?.template;
+          if (abandoned !== undefined && abandoned !== built?.template.name) {
+            yield* deleteOwnedTemplate(abandoned);
+          }
+
+          const budget = yield* Agent37.getInstanceBudget({ id: sandboxId });
+          const finalBudget =
+            budget.monthly_cap_micros === desired.monthlyBudget
+              ? budget
+              : yield* Agent37.setInstanceBudget({
+                  id: sandboxId,
+                  monthly_cap_micros: desired.monthlyBudget,
+                });
+
+          const publicPort =
+            built !== undefined || output?.program !== undefined
+              ? yield* syncPublicPort(
+                  sandboxId,
+                  built !== undefined && news.public === true ? port : undefined,
+                )
+              : undefined;
+
+          instance = yield* settle(sandboxId);
+          const envState = { envHash: desired.envHash, envKeys: desired.envKeys };
+          if (built === undefined) return toAttributes(instance, finalBudget, envState);
+
+          const url =
+            publicPort === undefined
+              ? instance.url
+              : Redacted.isRedacted(publicPort.url)
+                ? Redacted.value(publicPort.url)
+                : publicPort.url;
+          if (instance.status === "running" || instance.status === "sleeping") {
+            yield* session.note(`Waiting for the program in sandbox ${desired.name}...`);
+            yield* awaitProgram({
+              sandboxId,
+              port,
+              url,
+              authenticated: publicPort === undefined,
+            });
+            instance = yield* settle(sandboxId);
+          }
+          return toAttributes(instance, finalBudget, envState, {
+            url,
+            program: {
+              template: built.template.name,
+              templateRevision: built.template.revision ?? undefined,
+              hash: built.hash,
+              port,
+              command: built.command,
+              public: publicPort !== undefined,
+            },
+          });
+        }),
+
+        delete: Effect.fn(function* ({ output }) {
+          yield* Agent37.deleteInstance({ id: output.sandboxId }).pipe(
+            Effect.catchTag("ResourceNotFound", () => Effect.void),
+          );
+          yield* waitUntilSettled({
+            resource: `The sandbox ${output.sandboxId}`,
+            observe: observeById(output.sandboxId),
+            settled: (instance) => instance === undefined,
+            state: (instance) => instance?.status ?? "deleted",
+          });
+          if (output.program !== undefined) {
+            yield* deleteOwnedTemplate(output.program.template);
+          }
+        }),
+      };
     }),
-  });
+  );

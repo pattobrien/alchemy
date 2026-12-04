@@ -3,8 +3,10 @@ import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { createTemplate, deleteTemplate, getTemplate } from "@distilled.cloud/agent37/sandbox";
 import * as Alchemy from "alchemy";
+import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
+import type * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 
@@ -36,8 +38,24 @@ const expectGone = (name: string) =>
     Effect.map((state) => expect(state).toBe("gone")),
   );
 
-const allNoop = (plan: { resources: Record<string, { action: string }> }) =>
-  Object.values(plan.resources).every((node) => node.action === "noop");
+const actionOf = (plan: { resources: Record<string, { action: string }> }, id: string) =>
+  plan.resources[id]?.action;
+
+const loseCommittedState = (
+  stack: { name: string; stage: string; state: Layer.Layer<State.State> },
+  fqn: string,
+) =>
+  Effect.gen(function* () {
+    const state = yield* yield* State.State;
+    const at = { stack: stack.name, stage: stack.stage, fqn };
+    const row = yield* state.get(at);
+    if (!State.isResourceState(row) || row.status !== "created") {
+      return yield* Effect.die(new Error(`no created state row for ${fqn}`));
+    }
+    const { attr, ...rest } = row;
+    expect(attr).toBeDefined();
+    yield* state.set({ ...at, value: { ...rest, status: "creating" as const } });
+  }).pipe(Effect.provide(stack.state));
 
 describe(
   "Agent37.Template",
@@ -69,9 +87,10 @@ describe(
           expect(created.entrypoint).toEqual(["sleep", "infinity"]);
           expect(created.public).toBe(false);
 
-          expect(
-            allNoop(yield* stack.plan(template({ description: "first", defaultPort: 8080 }))),
-          ).toBe(true);
+          const unchanged = yield* stack.plan(
+            template({ description: "first", defaultPort: 8080 }),
+          );
+          expect(actionOf(unchanged, "Registry")).toBe("noop");
 
           const v2 = yield* stack.deploy(template({ description: "second", defaultPort: 9090 }));
           expect(v2.name).toBe(v1.name);
@@ -92,7 +111,8 @@ describe(
           expect(cleared.default_port).toBeNull();
           expect(cleared.entrypoint).toEqual(["sleep", "infinity"]);
           expect(cleared.revision).toBe(v1.revision);
-          expect(allNoop(yield* stack.plan(template({})))).toBe(true);
+          const clearedPlan = yield* stack.plan(template({}));
+          expect(actionOf(clearedPlan, "Registry")).toBe("noop");
 
           yield* stack.destroy();
           yield* expectGone(v1.name);
@@ -173,9 +193,38 @@ describe(
           expect(base.imageRef).toEqual(expect.any(String));
           expect(base.revision).toBeUndefined();
           yield* stack.destroy();
-          expect(yield* presence("agent37-base")).toBe("present");
+          const system = yield* presence("agent37-base");
+          expect(system).toBe("present");
         }),
       { timeout: 60_000 },
+    );
+
+    test.provider(
+      "recovers a template whose create committed no state",
+      (stack) =>
+        Effect.gen(function* () {
+          const template = (description: string) =>
+            Agent37.Template("Recovered", {
+              image: BUSYBOX_137,
+              entrypoint: ["sleep", "infinity"],
+              description,
+            });
+
+          yield* stack.destroy();
+
+          const v1 = yield* stack.deploy(template("first"));
+          yield* loseCommittedState(stack, "Recovered");
+
+          const recovered = yield* stack.deploy(template("second"));
+          expect(recovered.name).toBe(v1.name);
+          expect(recovered.revision).toBe(v1.revision);
+          const live = yield* getTemplate({ name: v1.name });
+          expect(live.description).toBe("second");
+
+          yield* stack.destroy();
+          yield* expectGone(v1.name);
+        }),
+      { timeout: 120_000 },
     );
 
     test.provider(
@@ -195,11 +244,13 @@ describe(
 
           const v1 = yield* stack.deploy(named(first));
           expect(v1.name).toBe(first);
-          expect(yield* presence(first)).toBe("present");
+          const firstPresence = yield* presence(first);
+          expect(firstPresence).toBe("present");
 
           const v2 = yield* stack.deploy(named(second));
           expect(v2.name).toBe(second);
-          expect(yield* presence(second)).toBe("present");
+          const secondPresence = yield* presence(second);
+          expect(secondPresence).toBe("present");
           yield* expectGone(first);
 
           yield* stack.destroy();
@@ -215,7 +266,8 @@ describe(
           const name = explicitName("foreign", stack.stage);
 
           yield* stack.destroy();
-          expect(yield* presence(name)).toBe("gone");
+          const before = yield* presence(name);
+          expect(before).toBe("gone");
           yield* Effect.addFinalizer(() =>
             deleteTemplate({ name }).pipe(
               Effect.catchTag("ResourceNotFound", () => Effect.void),
@@ -239,7 +291,8 @@ describe(
           expect(untouched.revision).toBe(foreign.revision);
 
           yield* stack.destroy();
-          expect(yield* presence(name)).toBe("present");
+          const after = yield* presence(name);
+          expect(after).toBe("present");
         }),
       { timeout: 120_000 },
     );
@@ -260,6 +313,7 @@ describe(
             context,
             description: "cloud build",
             defaultPort: 8080,
+            entrypoint: ["sleep", "3600"],
           });
 
           yield* stack.destroy();
@@ -269,19 +323,29 @@ describe(
           expect(built.imageRef).toBeUndefined();
           expect(built.imageDigest).toMatch(/^sha256:/);
           expect(built.sourceHash).toBeDefined();
+          expect(built.entrypoint).toEqual(["sleep", "3600"]);
           const live = yield* getTemplate({ name: built.name });
           expect(live.revision).toBe(built.revision);
+          expect(live.revisions?.map((revision) => revision.revision)).toEqual([2, 1]);
           expect(live.description).toBe("cloud build");
           expect(live.default_port).toBe(8080);
+          expect(live.entrypoint).toEqual(["sleep", "3600"]);
 
-          expect(allNoop(yield* stack.plan(template))).toBe(true);
+          const unchangedPlan = yield* stack.plan(template);
+          expect(actionOf(unchangedPlan, "Built")).toBe("noop");
+          const redeployed = yield* stack.deploy(template);
+          expect(redeployed.revision).toBe(built.revision);
+          const afterRedeploy = yield* getTemplate({ name: built.name });
+          expect(afterRedeploy.revisions).toHaveLength(2);
 
           yield* fs.writeFileString(path.join(context, "hello.txt"), "hello again\n");
           const rebuilt = yield* stack.deploy(template);
           expect(rebuilt.name).toBe(built.name);
           expect(rebuilt.revision).toBe((built.revision ?? 0) + 1);
           expect(rebuilt.sourceHash).not.toBe(built.sourceHash);
-          expect((yield* getTemplate({ name: built.name })).revision).toBe(rebuilt.revision);
+          const afterRebuild = yield* getTemplate({ name: built.name });
+          expect(afterRebuild.revision).toBe(rebuilt.revision);
+          expect(afterRebuild.entrypoint).toEqual(["sleep", "3600"]);
 
           const broken = yield* fs.makeTempDirectoryScoped({ prefix: "agent37-template-broken-" });
           yield* fs.writeFileString(
@@ -296,12 +360,54 @@ describe(
           }
           expect(failure.code).toBe("build_failed");
           expect(failure.logs).toContain("alchemy-build-marker");
-          expect(yield* presence(failure.template)).toBe("gone");
+          const brokenPresence = yield* presence(failure.template);
+          expect(brokenPresence).toBe("gone");
 
           yield* stack.destroy();
           yield* expectGone(built.name);
         }),
-      { timeout: 900_000 },
+      { timeout: 240_000 },
+    );
+
+    test.provider.skipIf(!!process.env.FAST)(
+      "deletes an explicitly named template first when its source kind changes",
+      (stack) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const name = explicitName("kind", stack.stage);
+          const context = yield* fs.makeTempDirectoryScoped({ prefix: "agent37-template-kind-" });
+          yield* fs.writeFileString(
+            path.join(context, "Dockerfile"),
+            `FROM ${BUSYBOX_137}\nCMD ["sleep", "infinity"]\n`,
+          );
+
+          yield* stack.destroy();
+
+          const registered = yield* stack.deploy(
+            Agent37.Template("Kind", {
+              name,
+              image: BUSYBOX_137,
+              entrypoint: ["sleep", "infinity"],
+            }),
+          );
+          expect(registered.imageRef).toBe(BUSYBOX_137);
+
+          const switched = Agent37.Template("Kind", { name, context });
+          const switchPlan = yield* stack.plan(switched);
+          expect(actionOf(switchPlan, "Kind")).toBe("replace");
+          const built = yield* stack.deploy(switched);
+          expect(built.name).toBe(name);
+          expect(built.imageRef).toBeUndefined();
+          const live = yield* getTemplate({ name });
+          expect(live.image_ref).toBeUndefined();
+          expect(live.image_digest).toBe(built.imageDigest);
+          expect(live.revision).toBe(built.revision);
+
+          yield* stack.destroy();
+          yield* expectGone(name);
+        }),
+      { timeout: 180_000 },
     );
   },
 );
