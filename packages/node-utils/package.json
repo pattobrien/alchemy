@@ -67,9 +67,9 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "test": "bun test ./test"
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test"
   },
   "dependencies": {
     "chokidar": "catalog:",
