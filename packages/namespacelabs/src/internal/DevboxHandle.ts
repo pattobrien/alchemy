@@ -13,7 +13,7 @@ import {
   SandboxProcessNotFound,
   SandboxSpawnError,
 } from "alchemy/SandboxAgentClient";
-import { base64ToBytes, bytesToBase64 } from "alchemy/Util/base64";
+import { bytesToBase64 } from "alchemy/Util/base64";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -237,10 +237,9 @@ export const makeHandle = (
         Effect.flatMap(reconnect(devbox), attempt),
       ),
     );
-    const stderr = base64ToBytes(result.stderr);
-    const reply = replyOf(stderr, nonce);
-    if (reply === undefined) return yield* unreadable(stderr);
-    return { stdout: base64ToBytes(result.stdout), reply };
+    const reply = replyOf(result.stderr, nonce);
+    if (reply === undefined) return yield* unreadable(result.stderr);
+    return { stdout: result.stdout, reply };
   });
 
   const stream = (devbox: string, build: Build) =>
@@ -266,10 +265,10 @@ export const makeHandle = (
     const parts = yield* stream(devbox, build).pipe(Stream.runCollect);
     const nonce = parts[0]?.nonce ?? "";
     const stdout = concatBytes(
-      parts.flatMap(({ chunk }) => (chunk.stream === "STDERR" ? [] : [base64ToBytes(chunk.data)])),
+      parts.flatMap(({ chunk }) => (chunk.stream === "STDERR" ? [] : [chunk.data])),
     );
     const stderr = concatBytes(
-      parts.flatMap(({ chunk }) => (chunk.stream === "STDERR" ? [base64ToBytes(chunk.data)] : [])),
+      parts.flatMap(({ chunk }) => (chunk.stream === "STDERR" ? [chunk.data] : [])),
     );
     const reply = nonce === "" ? undefined : replyOf(stderr, nonce);
     if (reply === undefined) return yield* unreadable(stderr);
@@ -376,7 +375,7 @@ export const makeHandle = (
             Stream.filter(({ chunk }) => chunk.data.length > 0),
             Stream.map(({ chunk }) => ({
               fd: chunk.stream === "STDERR" ? ("stderr" as const) : ("stdout" as const),
-              data: base64ToBytes(chunk.data),
+              data: chunk.data,
             })),
             Stream.tap(({ fd, data }) => advance(fd, data)),
             Stream.onEnd(Ref.set(ended, true)),

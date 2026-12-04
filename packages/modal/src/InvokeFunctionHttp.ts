@@ -52,7 +52,7 @@ const encodeInput = Effect.fn(function* (
   const payload =
     bytes.length > MAX_INLINE_BYTES
       ? { argsBlobId: yield* uploadBlob(blobs, bytes) }
-      : { args: yield* Effect.sync(() => Buffer.from(bytes).toString("base64")) };
+      : { args: bytes };
   return {
     ...payload,
     dataFormat: "DATA_FORMAT_CBOR",
@@ -76,8 +76,8 @@ const decodeOutput = Effect.fn(function* (
   }
   const bytes = result.dataBlobId
     ? yield* downloadBlob(blobs, result.dataBlobId)
-    : result.data
-      ? yield* Effect.sync(() => new Uint8Array(Buffer.from(result.data!, "base64")))
+    : result.data && result.data.length > 0
+      ? result.data
       : undefined;
   if (bytes === undefined) return null;
   return yield* Effect.try({

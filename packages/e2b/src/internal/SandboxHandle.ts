@@ -42,12 +42,8 @@ import type {
 
 const encoder = new TextEncoder();
 
-const toBase64 = (data: string | Uint8Array) => {
-  const bytes = typeof data === "string" ? encoder.encode(data) : data;
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-};
+const toBytes = (data: string | Uint8Array) =>
+  typeof data === "string" ? encoder.encode(data) : data;
 
 const seconds = (duration: Duration.Input) =>
   Math.max(1, Math.round(Duration.toMillis(Duration.fromInputUnsafe(duration)) / 1000));
@@ -244,7 +240,7 @@ const makeOperations = (
         output: Stream.fromQueue(queue),
         write: (data) =>
           inSandbox(
-            process.sendProcessInput({ process: selector, input: { stdin: toBase64(data) } }),
+            process.sendProcessInput({ process: selector, input: { stdin: toBytes(data) } }),
           ).pipe(Effect.asVoid),
         closeStdin: () =>
           inSandbox(process.closeProcessStdin({ process: selector })).pipe(Effect.asVoid),
@@ -326,7 +322,7 @@ const makeOperations = (
             output: proc.output.pipe(Stream.map((chunk) => chunk.data)),
             write: (data: string | Uint8Array) =>
               inSandbox(
-                process.sendProcessInput({ process: selector, input: { pty: toBase64(data) } }),
+                process.sendProcessInput({ process: selector, input: { pty: toBytes(data) } }),
               ).pipe(Effect.asVoid),
             resize: (size: { readonly cols: number; readonly rows: number }) =>
               inSandbox(process.updateProcess({ process: selector, pty: { size } })).pipe(
