@@ -13,6 +13,7 @@ allowBuilds:
   cbor-extract: false
   esbuild: true
   inngest-cli: true
+  "rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871": true
   sharp: true
   vue-demi: false
   workerd: true
@@ -214,6 +215,7 @@ catalog:
   react-server-dom-webpack: "~19.3.1"
   remotion: "4.0.535"
   rolldown: "1.3.4"
+  rolldown-plugin-dts: "github:pattobrien/rolldown-plugin-dts#6383e00fa635852feed3a347087738298769a871"
   satteri: "^0.10.5"
   sharp: "^0.35.5"
   shiki: "^4.5.0"

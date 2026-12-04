@@ -65,6 +65,7 @@
     "@types/node": "catalog:",
     "alchemy": "workspace:*",
     "rolldown": "catalog:",
+    "rolldown-plugin-dts": "catalog:",
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
