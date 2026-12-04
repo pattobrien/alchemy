@@ -1,0 +1,102 @@
+---
+title: "Part 3: A Sandbox per Person"
+description: Give each person an Agent37 sandbox created from the Repo template, which keeps their changes, sleeps when idle, and is deleted when they're done.
+sidebar:
+  order: 3
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+## Find a person's sandbox by its metadata
+
+```diff lang="typescript"
+// src/Api.ts
+      return yield* sandbox.exec(command, { cwd: REPO, timeout: "1 minute" });
+    });
++
++    const owned = (user: string) =>
++      Effect.map(sandboxes.list(), (all) =>
++        all.filter((instance) => instance.metadata?.user === user),
++      );
+```
+
+`list` returns only the sandboxes this Worker created. Each carries the metadata it was created with.
+
+## Create it on their first request
+
+```diff lang="typescript"
+// src/Api.ts
+    const owned = (user: string) =>
+      Effect.map(sandboxes.list(), (all) =>
+        all.filter((instance) => instance.metadata?.user === user),
+      );
++
++    const userSandbox = Effect.fn("userSandbox")(function* (user: string) {
++      const [existing] = yield* owned(user);
++      if (existing !== undefined) return yield* sandboxes.connect(existing.id);
++      const sandbox = yield* sandboxes.create({
++        name: `user-${user}`,
++        metadata: { user },
++        auto_sleep: true,
++      });
++      yield* sandbox.exec(["cp", "-r", REPO, "repo"]);
++      return sandbox;
++    });
+```
+
+A person's first request creates their sandbox and copies the repository onto its disk, under `/home/node/repo`. With `auto_sleep`, the sandbox sleeps when it's idle and bills its disk alone. The next request wakes it with their files.
+
+## Their changes stay in their sandbox
+
+```diff lang="typescript"
+// src/Api.ts
+        if (request.method === "POST" && url.pathname === "/run") {
+          const result = yield* run(yield* request.text).pipe(Effect.scoped);
+          return yield* HttpServerResponse.json(result);
+        }
++
++        const file = /^\/users\/(?<owner>[a-z0-9-]+)\/files\/(?<path>.+)$/.exec(
++          url.pathname,
++        )?.groups;
++        if (file?.owner !== undefined && file.path !== undefined) {
++          const sandbox = yield* userSandbox(file.owner);
++          if (request.method === "PUT") {
++            yield* sandbox.files.write(`repo/${file.path}`, yield* request.text);
++          }
++          const content = yield* sandbox.files.readText(`repo/${file.path}`);
++          return yield* HttpServerResponse.json({ sandboxId: sandbox.sandboxId, content });
++        }
+```
+
+Each person edits their own copy of the repository. A sandbox for `/run` starts from `Repo` and doesn't see their edits.
+
+## Delete it when they're done
+
+Destroying the Stack doesn't delete these sandboxes, so the Worker deletes a person's sandbox on request:
+
+```diff lang="typescript"
+// src/Api.ts
+        if (request.method === "POST" && url.pathname === "/run") {
+          const result = yield* run(yield* request.text).pipe(Effect.scoped);
+          return yield* HttpServerResponse.json(result);
+        }
++
++        const user = /^\/users\/(?<user>[a-z0-9-]+)$/.exec(url.pathname)?.groups?.user;
++        if (request.method === "DELETE" && user !== undefined) {
++          yield* Effect.forEach(yield* owned(user), (instance) => sandboxes.delete(instance.id));
++          return HttpServerResponse.empty({ status: 204 });
++        }
+```
+
+## Try it
+
+<PackageManagers
+  script={`{run} alchemy deploy
+curl -X PUT "$URL/users/ana/files/notes.md" -d 'hello'
+curl "$URL/users/ana/files/notes.md"
+curl -X DELETE "$URL/users/ana"`}
+/>
+
+## Next
+
+[Part 4](/agent37/tutorial/part-4) tests the API against Agent37.

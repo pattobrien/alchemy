@@ -1,0 +1,69 @@
+---
+title: Agent37
+description: Run a harness's sandboxes on Agent37 with AIAgent37.Sandboxes, each created from a template, found by its key metadata and put to sleep with its disk kept.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+
+Run a harness's [sandboxes](/ai/sandboxes) on [Agent37](/agent37). Each sandbox is created from a template, and suspending one puts it to sleep with its disk.
+
+## Install
+
+<PackageManagers add="@alchemy.run/agent37" />
+
+`@alchemy.run/agent37` is an optional peer of `@alchemy.run/ai`. Add `Agent37.providers()` to your Stack and store your workspace key in your profile, as [Setup](/agent37/setup) shows.
+
+## Start sandboxes from agent37-base
+
+`AIAgent37.Sandboxes()` with no template creates each sandbox from `agent37-base`:
+
+```typescript title="src/Sandbox.ts"
+import * as AIAgent37 from "@alchemy.run/ai/Agent37";
+
+export const Sandbox = AIAgent37.Sandboxes();
+```
+
+## Start sandboxes from a template
+
+Pass a template the Stack declares, and the deploy builds it:
+
+```typescript title="src/Sandbox.ts"
+import * as AIAgent37 from "@alchemy.run/ai/Agent37";
+import * as Agent37 from "@alchemy.run/agent37";
+
+export const Sandbox = AIAgent37.Sandboxes(
+  Agent37.Template("Checkout", { context: "./sandbox" }),
+);
+```
+
+See [Templates](/agent37/templates).
+
+## Sleep when idle
+
+The second argument is how each sandbox is created: Agent37's own fields, except `name` and `metadata`. With `auto_sleep`, a sandbox sleeps after `idle_timeout_seconds` with nothing moving through its URLs:
+
+```diff lang="typescript" title="src/Sandbox.ts"
+import * as AIAgent37 from "@alchemy.run/ai/Agent37";
+
+-export const Sandbox = AIAgent37.Sandboxes();
++export const Sandbox = AIAgent37.Sandboxes(undefined, {
++  auto_sleep: true,
++  idle_timeout_seconds: 600,
++});
+```
+
+## Keys and suspending
+
+A sandbox carries its key in its metadata, as `ai-sandbox-key`, and as its name. `open` creates the key's sandbox, or wakes it. `suspend` puts it to sleep, which keeps its disk and bills the disk alone. `remove` deletes it with its disk.
+
+Agent37 has no idempotent create, so two `open`s of a new key may both create a sandbox. Each then keeps the oldest of the key's sandboxes and deletes its own, so both return the same one.
+
+Destroying the Stack doesn't delete these sandboxes. `remove` each key when its work is done.
+
+## The workspace key
+
+The host that provides the Layer gets your workspace key as a secret, since Agent37 has no narrower key. It can reach every sandbox in the workspace. See [Workspace & API key](/agent37/workspace-and-keys#every-host-gets-the-workspace-key).
+
+## The image
+
+The template's image needs the commands Pi installs its daemon with and OpenCode's coding tools run. See [What the image needs](/ai/sandboxes#what-the-image-needs).

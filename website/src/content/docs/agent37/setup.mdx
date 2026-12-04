@@ -1,0 +1,58 @@
+---
+title: Setup
+description: Install @alchemy.run/agent37, sign in to Agent37 with a workspace API key in a profile, and deploy from CI.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+
+You need:
+
+- [Node.js](https://nodejs.org) 24.11.1+ or [Bun](https://bun.sh)
+- An Agent37 workspace, from [agent37.com](https://www.agent37.com)
+
+## Add the provider
+
+Install `@alchemy.run/agent37`:
+
+<PackageManagers add="@alchemy.run/agent37" />
+
+Then add `Agent37.providers()` next to your cloud's providers:
+
+```typescript title="alchemy.run.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+
+export default Alchemy.Stack(
+  "MyApp",
+  {
+    providers: Layer.mergeAll(Cloudflare.providers(), Agent37.providers()),
+    state: Alchemy.localState(),
+  },
+  Effect.gen(function* () {
+    return {};
+  }),
+);
+```
+
+## Sign in
+
+Create a workspace API key in the Agent37 dashboard. It starts with `sk_live_`. Then store it in a profile:
+
+<PackageManagers run="alchemy profile edit --add Agent37" />
+
+Paste the key. Leave the Sandbox API endpoint empty to use `https://api.agent37.com`.
+
+An Agent37 key reaches everything in its workspace, and every host that uses a binding gets that key. Use a separate workspace for tests. See [Workspace & API key](/agent37/workspace-and-keys).
+
+## Deploy from CI
+
+Set `AGENT37_API_KEY`, and Alchemy uses it instead of your profile:
+
+<PackageManagers script={`AGENT37_API_KEY=sk_live_... {run} alchemy deploy`} />
+
+See [Workspace & API key](/agent37/workspace-and-keys#deploy-from-ci-with-a-key).
+
+Next, build the [tutorial](/agent37/tutorial/part-1).

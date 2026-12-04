@@ -1,0 +1,62 @@
+---
+title: Workspace & API key
+description: How an Agent37 workspace holds your templates and sandboxes, how your profile's key picks the workspace Alchemy deploys to, and why every host gets that key.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Everything you create on Agent37 belongs to a **workspace**: its templates, sandboxes and API keys, and the wallet that pays for them. The key in your profile decides which workspace Alchemy deploys to.
+
+## A key reaches its whole workspace
+
+Agent37 creates API keys only in its dashboard, and each one acts for the whole workspace. A key can't be narrowed to some sandboxes, some templates or some operations.
+
+<Tree
+  nodes={[
+    { id: "workspace", label: "acme", type: "workspace · one wallet", icon: "building" },
+    { id: "repo", label: "Repo", type: "template", parent: "workspace", icon: "package" },
+    { id: "box", label: "Box", type: "sandbox", parent: "workspace", icon: "box" },
+    { id: "sam", label: "user-sam", type: "sandbox", parent: "workspace", icon: "box" },
+  ]}
+  scopes={[{ on: "workspace", label: "API key sk_live_…" }]}
+  caption="A workspace API key reaches every template and sandbox in its workspace, and every port URL of every sandbox."
+/>
+
+## Sign in with a profile
+
+Alchemy deploys with the key in a [profile](/environments/profiles):
+
+<PackageManagers run="alchemy profile edit --add Agent37" />
+
+Paste a workspace API key, which starts with `sk_live_`. Alchemy deploys to that key's workspace.
+
+## Give production its own workspace
+
+A [stage](/environments/stages) decides what you deploy. The profile decides where. Give production its own workspace, and its own profile:
+
+<PackageManagers
+  script={`{run} alchemy profile create prod
+{run} alchemy profile edit --profile prod --add Agent37
+{run} alchemy deploy --stage prod --profile prod`}
+/>
+
+Templates get names generated from the stack, stage and id. Alchemy finds its sandboxes by their `alchemy::stack`, `alchemy::stage` and `alchemy::id` metadata. So stages in one workspace don't collide.
+
+## Every host gets the workspace key
+
+Agent37 has no narrower key, and signs no workload identity that a host could exchange for one. So a Worker, Function or any other host that uses an Agent37 binding gets the key you deploy with, as a secret named `AGENT37_API_KEY`.
+
+:::caution[A host can reach every sandbox]
+Code on a host that uses `ConnectSandbox` or `CreateSandbox` holds the workspace key. It can reach every sandbox in the workspace, not only the ones it binds. Put production in a workspace of its own.
+:::
+
+`CreateSandbox` lists, connects to and deletes only the sandboxes its host created, and fails with `Agent37.SandboxNotOwned` for any other. That filter keeps one host's sandboxes apart from another's. It is a convenience, not a boundary.
+
+## Deploy from CI with a key
+
+When `AGENT37_API_KEY` is set, Alchemy uses it instead of the profile:
+
+<PackageManagers script={`AGENT37_API_KEY=sk_live_... {run} alchemy deploy --stage prod`} />
+
+Set `AGENT37_API_BASE_URL` only to use another Sandbox API endpoint than `https://api.agent37.com`. See [CI](/environments/ci).

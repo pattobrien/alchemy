@@ -46,6 +46,10 @@ upstream has not merged yet.
 - The Vercel provider in `packages/vercel`: `Team`, `Project`, `ProjectDomain` and `DnsRecord`,
   with its `Vercel` auth provider. Its tests are in `packages/integration-tests/test/Vercel` and
   its docs pages in `website/src/content/docs/vercel`.
+- The Agent37 provider in `packages/agent37`: `Sandbox` and `Template`, with the `ConnectSandbox`
+  and `CreateSandbox` bindings, on the fork's `@distilled.cloud/agent37` SDK, with its `Agent37`
+  auth provider. `AI.Sandboxes` on Agent37 is in `packages/ai/src/Agent37`. Its tests are in
+  `packages/integration-tests/test/Agent37`.
 - `submodules/distilled` points at [pattobrien/distilled](https://github.com/pattobrien/distilled).
 - The release workflow `.github/workflows/release-fork.yml` and its scripts `fork-publish.ts`,
   `fork-next-version.ts` and `command.ts` in `scripts/release`.

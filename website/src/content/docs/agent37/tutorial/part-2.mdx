@@ -1,0 +1,98 @@
+---
+title: "Part 2: Create Sandboxes from It"
+description: A Cloudflare Worker that creates a fresh Agent37 sandbox from the Repo template for each request, and deletes it when the request ends.
+sidebar:
+  order: 2
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+## Bind CreateSandbox to the template
+
+```typescript title="src/Api.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Effect from "effect/Effect";
+import { Repo } from "./Images.ts";
+
+export default class Api extends Cloudflare.Worker<Api>()(
+  "Api",
+  { main: import.meta.url },
+  Effect.gen(function* () {
+    const sandboxes = yield* Agent37.CreateSandbox(Repo);
+    return {};
+  }).pipe(Effect.provide(Agent37.CreateSandboxHttp)),
+) {}
+```
+
+Every sandbox this client creates runs `Repo`. At deploy, the Worker gets your workspace key as a secret.
+
+## Run a command in a fresh sandbox
+
+```diff lang="typescript"
+// src/Api.ts
+-import { Repo } from "./Images.ts";
++import { REPO, Repo } from "./Images.ts";
+
+  Effect.gen(function* () {
+    const sandboxes = yield* Agent37.CreateSandbox(Repo);
++
++    const run = Effect.fn("run")(function* (command: string) {
++      const sandbox = yield* Effect.acquireRelease(sandboxes.create(), (sandbox) =>
++        Effect.ignore(sandbox.delete()),
++      );
++      return yield* sandbox.exec(command, { cwd: REPO, timeout: "1 minute" });
++    });
+```
+
+The repository is already there, because the sandbox runs the template's image. `acquireRelease` deletes the sandbox when the request's scope closes, whatever happens.
+
+## Serve it
+
+```diff lang="typescript"
+// src/Api.ts
++import { HttpServerRequest } from "effect/http/HttpServerRequest";
++import * as HttpServerResponse from "effect/http/HttpServerResponse";
+
+-    return {};
++    return {
++      fetch: Effect.gen(function* () {
++        const request = yield* HttpServerRequest;
++        const url = new URL(request.url, "http://api");
++
++        if (request.method === "POST" && url.pathname === "/run") {
++          const result = yield* run(yield* request.text).pipe(Effect.scoped);
++          return yield* HttpServerResponse.json(result);
++        }
++
++        if (url.pathname === "/") return HttpServerResponse.text("ok");
++        return HttpServerResponse.text("not found", { status: 404 });
++      }).pipe(Effect.orDie),
++    };
+```
+
+## Deploy it
+
+```diff lang="typescript"
+// alchemy.run.ts
++import Api from "./src/Api.ts";
+
+  Effect.gen(function* () {
+    const repo = yield* Repo;
+-    return { template: repo.name };
++    const api = yield* Api;
++    return { url: api.url.as<string>(), template: repo.name };
+  }),
+```
+
+<PackageManagers run="alchemy deploy" />
+
+`Repo` is unchanged, so this deploy only adds the Worker. Run a command in the repository:
+
+<PackageManagers script={`curl -X POST "$URL/run" -d 'pnpm --version'`} />
+
+The answer has `exitCode` 0 and pnpm's version in `stdout`, because the template installed pnpm.
+
+## Next
+
+[Part 3](/agent37/tutorial/part-3) gives each person a sandbox of their own.

@@ -1,0 +1,98 @@
+---
+title: What is Agent37?
+description: The concepts behind Agent37 — workspaces and API keys, templates, sandboxes and their disks, sleep and stop, port URLs, and programs — and how @alchemy.run/agent37 models each of them.
+---
+
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Agent37 runs sandboxes for agents and the programs they use. A **sandbox** is a persistent Linux computer that runs a **template**, the image it is built from. It has a disk mounted at one folder, and an HTTPS URL for every port. Everything belongs to a **workspace**: its templates, sandboxes and API keys, and the wallet that pays for them. Agent37's API calls a sandbox an *instance*; Alchemy calls it a sandbox, `Agent37.Sandbox`.
+
+Take one small app: a `Repo` template with a repository cloned into it, and a `Box` sandbox the Stack declares, which sleeps when idle. A Cloudflare Worker runs commands in `Box`, and creates a sandbox from `Repo` for each person who uses the app, like `user-sam`.
+
+<Tree
+  nodes={[
+    { id: "worker", label: "Api", type: "your Cloudflare Worker", icon: "square-function", specs: [["AGENT37_API_KEY", "secret"]] },
+    {
+      id: "workspace", label: "acme", type: "workspace", icon: "building", colGap: 4,
+      areas: ["box box", "sam repo"],
+      phoneAreas: ["box box", "sam repo"],
+    },
+    { id: "box", label: "Box", type: "sandbox · auto-sleep", parent: "workspace", icon: "box", specs: [["template", "agent37-base"]] },
+    { id: "sam", label: "user-sam", type: "sandbox", parent: "workspace", tone: "accent", icon: "box", specs: [["disk", "/home/node"]] },
+    { id: "repo", label: "Repo", type: "template", parent: "workspace", icon: "package" },
+  ]}
+  areas={["worker workspace"]}
+  phoneAreas={["worker", "workspace"]}
+  colGap={7}
+  links={[
+    { from: "worker", to: "box", label: "runs commands" },
+    { from: "worker", to: "sam", label: "creates" },
+    { from: "repo", to: "sam", label: "image" },
+  ]}
+  caption="Everything belongs to the workspace acme. The Api Worker holds the workspace key as a secret. It runs commands in Box, a sandbox the Stack declares, and creates a sandbox from the Repo template for each person using the app, like user-sam. Each sandbox has a disk of its own."
+/>
+
+## Workspaces: who owns and pays
+
+A **workspace** owns everything you create on Agent37: templates, sandboxes and API keys. Its wallet pays for them, and `vm` and `performance` sandboxes need a funded workspace.
+
+An **API key** acts for its whole workspace. Agent37 creates keys only in its dashboard, and a key can't be narrowed to some sandboxes. So every host that uses a sandbox binding holds the workspace key.
+
+See [Workspace & API key](/agent37/workspace-and-keys).
+
+## Templates: the image a sandbox runs
+
+A **template** is a `linux/amd64` image that sandboxes run. Agent37 ships **system templates**, named `agent37-…`: `agent37-base`, and agent templates such as `agent37-hermes` and `agent37-claude-code`. A **workspace template** is yours: a registry image Agent37 copies in, or a Dockerfile Agent37 builds on its own machines. Each new image or build publishes a new **revision** under the same name.
+
+```typescript
+const base = Agent37.Template.lookup({ name: "agent37-base" });
+```
+
+See [Templates](/agent37/templates).
+
+## Sandboxes: a computer with a disk
+
+A **sandbox** runs one template, as one of three types. `default` is a gVisor sandbox, `vm` is a virtual machine with its own kernel, and `performance` is a VM with dedicated cores. It runs in one region: `us`, `eu` or `ap-south`. Its disk is mounted at one folder, `/home/node` on system templates, and outlives restarts, sleeps, stops and template changes.
+
+```typescript
+export const Box = Agent37.Sandbox("Box", {
+  autoSleep: true,
+  idleTimeout: "15 minutes",
+});
+```
+
+With **auto-sleep**, a sandbox sleeps once nothing has moved through its URLs for its idle timeout. A sleeping sandbox bills its disk alone, and the next request or command wakes it. A **stopped** sandbox stays stopped until you resume it.
+
+See [Sandboxes](/agent37/sandboxes).
+
+## Ports: a URL for every port
+
+Every port of a sandbox has a URL, `https://{sandboxId}-{port}.agent37.app`, and `https://{sandboxId}.agent37.app` reaches the template's default port. A request needs the workspace key in the `X-Agent37-Key` header. A **public port** is a permanent URL that needs no key.
+
+See [Sandboxes](/agent37/sandboxes#reach-its-ports).
+
+## Programs: your server in a sandbox
+
+Give a sandbox a `main`, and it runs your program. Alchemy bundles it, Agent37 builds it into a template the sandbox owns, and the sandbox serves it on `port`. A code change builds a new revision and moves the same sandbox onto it.
+
+See [Programs](/agent37/programs).
+
+## Bindings: sandboxes from a Worker
+
+`ConnectSandbox` gives a Worker or Function a sandbox the Stack declares. `CreateSandbox` lets it create sandboxes from a template while it runs, and delete them. Both run commands, read and write files, and call ports.
+
+```typescript
+const box = yield* Agent37.ConnectSandbox(Box);
+```
+
+See [Sandboxes from a Worker](/agent37/bindings).
+
+## State: where Alchemy keeps its record
+
+Agent37 has no storage for Alchemy's own record of what each Stack created. Keep it on disk with `Alchemy.localState()`, or share it with your team and CI through `Cloudflare.state()` or `AWS.state()`.
+
+## How @alchemy.run/agent37 models these concepts
+
+Your profile holds the workspace key, and `Agent37.providers()` deploys into that workspace. Templates and sandboxes that live as long as the app are resources in the Stack: `Agent37.Template` and `Agent37.Sandbox`. A sandbox with `main` is also the host your program runs on. Sandboxes made per request or per person come from `CreateSandbox`, and destroying the Stack doesn't delete them. Alchemy writes `alchemy::stack`, `alchemy::stage` and `alchemy::id` into each sandbox's metadata to recognise the sandboxes it owns.
+
+Next, build one: the [tutorial](/agent37/tutorial/part-1) puts these ideas to work, one step at a time.

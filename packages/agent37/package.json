@@ -1,6 +1,7 @@
 {
   "name": "@alchemy.run/agent37",
   "version": "2.0.0-beta.88",
+  "description": "Agent37 sandboxes and templates for Alchemy.",
   "keywords": [
     "agent37",
     "alchemy",

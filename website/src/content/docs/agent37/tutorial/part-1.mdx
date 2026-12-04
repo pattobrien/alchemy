@@ -1,0 +1,75 @@
+---
+title: "Part 1: Build a Template"
+description: Declare an Agent37 template that clones a repository and installs tools, built in Agent37's cloud at deploy time, so every sandbox starts ready.
+sidebar:
+  order: 1
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+Build an API that gives agents sandboxes. The slow setup runs once, when you deploy: a template with a repository cloned and its tools installed. While the app runs, every sandbox starts from that template, already set up.
+
+The finished code is in [`examples/agent37-agent-sandbox`](https://github.com/alchemy-run/alchemy/tree/main/examples/agent37-agent-sandbox).
+
+## Prerequisites
+
+Finish [Agent37 setup](/agent37/setup) and [Cloudflare setup](/cloudflare/setup).
+
+## Declare the template
+
+An `Agent37.Template` with an inline Dockerfile:
+
+```typescript title="src/Images.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+import * as Dockerfile from "@alchemy.run/docker/Dockerfile";
+
+export const REPO = "/opt/repo";
+
+export const Repo = Agent37.Template("Repo", {
+  dockerfile: Dockerfile.inline`
+    FROM node:24-bookworm-slim
+    RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git \
+      && rm -rf /var/lib/apt/lists/*
+    RUN npm install -g pnpm
+    RUN git clone --depth 1 https://github.com/sindresorhus/is /opt/repo
+    USER node
+    WORKDIR /home/node
+    CMD ["sleep", "infinity"]
+  `,
+});
+```
+
+Agent37 builds the image on its own machines, so you need no Docker.
+
+## Add it to the Stack
+
+```typescript title="alchemy.run.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { Repo } from "./src/Images.ts";
+
+export default Alchemy.Stack(
+  "Agent37AgentSandboxExample",
+  {
+    providers: Layer.mergeAll(Cloudflare.providers(), Agent37.providers()),
+    state: Alchemy.localState(),
+  },
+  Effect.gen(function* () {
+    const repo = yield* Repo;
+    return { template: repo.name };
+  }),
+);
+```
+
+## Deploy
+
+<PackageManagers run="alchemy deploy" />
+
+The deploy takes as long as the build. `template` is the name Alchemy generated for it. A deploy that leaves the Dockerfile unchanged builds nothing.
+
+## Next
+
+[Part 2](/agent37/tutorial/part-2) creates sandboxes from it while the app runs.
