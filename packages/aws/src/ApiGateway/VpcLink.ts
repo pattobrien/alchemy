@@ -90,9 +90,7 @@ export interface VpcLinkLookup {
  * const existing = AWS.ApiGateway.VpcLink.lookup({ vpcLinkId: "..." });
  * ```
  */
-const VpcLinkResource = Resource<VpcLink>("AWS.ApiGateway.VpcLink");
-
-export { VpcLinkResource as VpcLink };
+export const VpcLink = Resource<VpcLink>("AWS.ApiGateway.VpcLink");
 
 const generatedName = (id: string, props: VpcLinkProps) =>
   props.name
@@ -117,7 +115,7 @@ const snapshotFromVpcLink = (
 
 export const VpcLinkProvider = () =>
   Provider.effect(
-    VpcLinkResource,
+    VpcLink,
     Effect.gen(function* () {
       return {
         stables: ["vpcLinkId"] as const,

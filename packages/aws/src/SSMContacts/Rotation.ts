@@ -118,9 +118,7 @@ export type RotationLookup =
  * const rotationArn = oncall.rotationArn;
  * ```
  */
-const RotationResource = Resource<Rotation>("AWS.SSMContacts.Rotation");
-
-export { RotationResource as Rotation };
+export const Rotation = Resource<Rotation>("AWS.SSMContacts.Rotation");
 
 const normalize = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(normalize);
@@ -139,7 +137,7 @@ const same = (l: unknown, r: unknown) =>
 
 export const RotationProvider = () =>
   Provider.effect(
-    RotationResource,
+    Rotation,
     Effect.gen(function* () {
       const createName = Effect.fn(function* (id: string, props: { name?: string }) {
         return props.name ?? (yield* createPhysicalName({ id, maxLength: 200 }));
@@ -184,7 +182,7 @@ export const RotationProvider = () =>
         startTime: rotation.StartTime.toISOString(),
       });
 
-      return RotationResource.Provider.of({
+      return Rotation.Provider.of({
         stables: ["rotationArn", "name"],
 
         list: () =>

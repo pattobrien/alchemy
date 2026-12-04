@@ -101,11 +101,9 @@ export interface SubscriberNotification extends Resource<
  * });
  * ```
  */
-const SubscriberNotificationResource = Resource<SubscriberNotification>(
+export const SubscriberNotification = Resource<SubscriberNotification>(
   "AWS.SecurityLake.SubscriberNotification",
 );
-
-export { SubscriberNotificationResource as SubscriberNotification };
 
 // Build the wire NotificationConfiguration from props. Redacted secrets are
 // passed through intact — distilled's SensitiveString accepts Redacted.
@@ -149,7 +147,7 @@ const getSubscriberEndpoint = (subscriberId: string) =>
 
 export const SubscriberNotificationProvider = () =>
   Provider.effect(
-    SubscriberNotificationResource,
+    SubscriberNotification,
     Effect.gen(function* () {
       return {
         read: Effect.fn(function* ({ olds, output }) {

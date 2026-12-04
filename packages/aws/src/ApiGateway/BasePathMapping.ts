@@ -53,13 +53,11 @@ export interface BasePathMapping extends Resource<
  * });
  * ```
  */
-const BasePathMappingResource = Resource<BasePathMapping>("AWS.ApiGateway.BasePathMapping");
-
-export { BasePathMappingResource as BasePathMapping };
+export const BasePathMapping = Resource<BasePathMapping>("AWS.ApiGateway.BasePathMapping");
 
 export const BasePathMappingProvider = () =>
   Provider.effect(
-    BasePathMappingResource,
+    BasePathMapping,
     Effect.gen(function* () {
       return {
         stables: ["domainName", "domainNameId", "basePath"] as const,
