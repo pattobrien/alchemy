@@ -66,3 +66,5 @@ export class GuestCommandFailed extends Data.TaggedError("Limrun.GuestCommandFai
   readonly exitCode: number;
   readonly stderr: string;
 }> {}
+
+export const evalProbeBroken: number = "x";
