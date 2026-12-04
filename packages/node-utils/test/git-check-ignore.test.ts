@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vite-plus/test";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { describe, expect, it } from "vite-plus/test";
 import { cases, IS_WINDOWS } from "./fixtures/cases.ts";
 
 const gitAvailable = spawnSync("git", ["--version"]).status === 0;
