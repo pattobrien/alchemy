@@ -9,11 +9,5 @@
     "moduleResolution": "Bundler",
     "target": "ESNext",
     "lib": ["ESNext", "DOM"]
-  },
-  "references": [
-    {
-      "path": "../../packages/alchemy/tsconfig.json"
-    },
-    { "path": "../../packages/alchemy-test/tsconfig.json" }
-  ]
+  }
 }
