@@ -12,7 +12,7 @@
     "ready": "vp run check && vp run -r test && vp run -r build",
     "test": "vp run -r test",
     "prepare": "vp config && effect-tsgo patch --oxlint --tsrs --no-typescript --skip-missing",
-    "release": "vp pm publish -r --no-git-checks --filter '{packages/*}' --access public"
+    "release": "vp pm publish -r --filter './packages/*' --access public --no-git-checks"
   },
   "devDependencies": {
     "@alchemy.run/lints": "workspace:*",
