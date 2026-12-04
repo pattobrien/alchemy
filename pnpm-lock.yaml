@@ -9292,6 +9292,9 @@ importers:
       '@alchemy.run/effect-cluster':
         specifier: workspace:*
         version: link:../effect-cluster
+      '@alchemy.run/limrun':
+        specifier: workspace:*
+        version: link:../limrun
       '@alchemy.run/modal':
         specifier: workspace:*
         version: link:../modal

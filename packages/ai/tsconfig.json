@@ -19,6 +19,7 @@
     { "path": "../daytona/tsconfig.json" },
     { "path": "../e2b/tsconfig.json" },
     { "path": "../effect-cluster/tsconfig.json" },
+    { "path": "../limrun/tsconfig.json" },
     { "path": "../modal/tsconfig.json" },
     { "path": "../namespacelabs/tsconfig.json" },
     { "path": "../rivet/tsconfig.json" }

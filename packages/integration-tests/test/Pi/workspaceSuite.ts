@@ -14,8 +14,8 @@ type Result = { readonly tool: string; readonly isError: boolean; readonly text:
 
 class NotPropagated extends Data.TaggedError("NotPropagated")<{ readonly status: number }> {}
 
-/** A directory that outlives a stopped sandbox on every platform. */
-const dir = "/var/tmp/pi-workspace";
+/** A directory that outlives a stopped sandbox on the platforms that keep a whole disk. */
+const DEFAULT_DIR = "/var/tmp/pi-workspace";
 
 /**
  * The same conversation on one sandbox platform: Pi's own tools and its
@@ -28,8 +28,16 @@ export const workspaceSuite = (options: {
   readonly providers: Layer.Layer<any, never, Alchemy.StackServices>;
   readonly api: Effect.Effect<{ readonly url: Alchemy.Output<string | undefined> }, any, any>;
   readonly state?: Layer.Layer<State, never, Alchemy.StackServices>;
+  /** Checks out of band that nothing of the removed sandbox is left, given its key. */
+  readonly removed?: (key: string) => Effect.Effect<void, any, any>;
+  /**
+   * The directory the conversation works in, for a platform that keeps only part of the disk.
+   * @default "/var/tmp/pi-workspace"
+   */
+  readonly dir?: string;
 }) => {
   const { platform, providers } = options;
+  const dir = options.dir ?? DEFAULT_DIR;
   const { test, beforeAll, afterAll, deploy, destroy } = Test.make({ providers });
 
   const Stack = Alchemy.Stack(
@@ -121,12 +129,16 @@ export const workspaceSuite = (options: {
         expect(succeeded(resumed, "bash")).toContain("needle-7391");
 
         // Removing twice is the same as once, and the next tool call gets an empty sandbox.
+        const { key } = yield* call(route("key"));
         yield* call(route("remove"), {});
         yield* call(route("remove"), {});
+        if (options.removed) yield* options.removed(key);
         const fresh = yield* prompt(`Use bash to run: ls ${dir}; echo listed`);
         expect(succeeded(fresh, "bash")).toContain("listed");
         expect(succeeded(fresh, "bash")).not.toContain("alpha.txt");
         // A failed assertion must not leave a sandbox running.
+        yield* call(route("remove"), {});
+        if (options.removed) yield* options.removed(key);
       }).pipe(Effect.ensuring(Effect.ignore(call(route("remove"), {}))));
     }),
     {

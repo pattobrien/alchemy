@@ -36,6 +36,7 @@
     "./Daytona": "./src/Daytona/index.ts",
     "./E2B": "./src/E2B/index.ts",
     "./EffectCluster": "./src/EffectCluster/index.ts",
+    "./Limrun": "./src/Limrun/index.ts",
     "./Modal": "./src/Modal/index.ts",
     "./NamespaceLabs": "./src/NamespaceLabs/index.ts",
     "./OpenAI": "./src/OpenAI/index.ts",
@@ -93,6 +94,12 @@
         "worker": "./src/EffectCluster/index.ts",
         "default": "./lib/EffectCluster/index.js"
       },
+      "./Limrun": {
+        "types": "./lib/Limrun/index.d.ts",
+        "bun": "./src/Limrun/index.ts",
+        "worker": "./src/Limrun/index.ts",
+        "default": "./lib/Limrun/index.js"
+      },
       "./Modal": {
         "types": "./lib/Modal/index.d.ts",
         "bun": "./src/Modal/index.ts",
@@ -143,6 +150,7 @@
     "@alchemy.run/daytona": "workspace:*",
     "@alchemy.run/e2b": "workspace:*",
     "@alchemy.run/effect-cluster": "workspace:*",
+    "@alchemy.run/limrun": "workspace:*",
     "@alchemy.run/modal": "workspace:*",
     "@alchemy.run/namespacelabs": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
@@ -160,6 +168,7 @@
     "@alchemy.run/daytona": "workspace:*",
     "@alchemy.run/e2b": "workspace:*",
     "@alchemy.run/effect-cluster": "workspace:*",
+    "@alchemy.run/limrun": "workspace:*",
     "@alchemy.run/modal": "workspace:*",
     "@alchemy.run/namespacelabs": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
@@ -185,6 +194,9 @@
       "optional": true
     },
     "@alchemy.run/effect-cluster": {
+      "optional": true
+    },
+    "@alchemy.run/limrun": {
       "optional": true
     },
     "@alchemy.run/modal": {
