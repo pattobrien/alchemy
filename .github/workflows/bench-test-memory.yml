@@ -1,0 +1,57 @@
+name: Bench test memory
+
+on:
+  push:
+    branches: [vp/bench-test-memory]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-test-memory
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: ${{ matrix.name }}
+    runs-on: nscloud-ubuntu-24.04-amd64-8x32
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Smoke
+            args: --smoke
+          - name: Bench
+            args: ""
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout distilled
+        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+
+      - name: Setup pnpm, Node.js, Bun and install dependencies
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          cache: true
+          install: true
+          require-lockfile: true
+
+      - name: Install GNU time
+        run: sudo apt-get install -y time
+
+      - name: Build test prerequisites
+        run: pnpm ensure:built
+
+      - name: Measure
+        run: node packages/alchemy-test/bench/run.ts ${{ matrix.args }}
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: bench-${{ matrix.name }}
+          path: .bench
+          include-hidden-files: true
+          retention-days: 7
