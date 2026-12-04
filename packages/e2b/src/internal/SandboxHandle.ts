@@ -164,7 +164,7 @@ const makeOperations = (
    * controls once envd reports its pid. Closing the scope detaches.
    */
   const attachTo = (
-    events: Stream.Stream<process.ProcessEvent, E2BError, RuntimeContext>,
+    events: Stream.Stream<process.ProcessStreamEvent, E2BError, RuntimeContext>,
     knownPid?: number,
   ): Effect.Effect<Process, E2BError, RuntimeContext | Scope.Scope> =>
     Effect.gen(function* () {
@@ -253,13 +253,13 @@ const makeOperations = (
     });
 
   const start = (command: Command, options?: StartOptions) =>
-    process
-      .startProcess({
+    process.startProcess
+      .stream({
         process: processConfig(command, options?.cwd, options?.env),
         ...(options?.tag ? { tag: options.tag } : {}),
         ...(options?.stdin ? { stdin: true } : {}),
       })
-      .pipe(streamInSandbox, (events) => attachTo(events));
+      .pipe(process.processEvents, streamInSandbox, (events) => attachTo(events));
 
   return {
     exec: (command, options) =>
@@ -296,15 +296,17 @@ const makeOperations = (
         inSandbox(process.listProcesses({})).pipe(Effect.map((res) => res.processes ?? [])),
       attach: (selector) =>
         attachTo(
-          streamInSandbox(process.connectProcess({ process: selector })),
+          process.connectProcess
+            .stream({ process: selector })
+            .pipe(process.processEvents, streamInSandbox),
           "pid" in selector ? selector.pid : undefined,
         ),
     },
     pty: {
       open: (options) =>
         Effect.gen(function* () {
-          const proc = yield* process
-            .startProcess({
+          const proc = yield* process.startProcess
+            .stream({
               process: {
                 cmd: "/bin/bash",
                 args: options.command ? ["-l", "-c", options.command] : ["-i", "-l"],
@@ -314,7 +316,7 @@ const makeOperations = (
               pty: { size: { cols: options.cols, rows: options.rows } },
               ...(options.tag ? { tag: options.tag } : {}),
             })
-            .pipe(streamInSandbox, (events) => attachTo(events));
+            .pipe(process.processEvents, streamInSandbox, (events) => attachTo(events));
           const selector: ProcessSelector = { pid: proc.pid };
           return {
             id: proc.id,
@@ -362,13 +364,13 @@ const makeOperations = (
           Effect.asVoid,
         ),
       watch: (path, options) =>
-        streamInSandbox(
-          filesystem.watchDir({
+        filesystem.watchDir
+          .stream({
             path,
             recursive: options?.recursive ?? false,
             includeEntry: options?.includeEntry ?? false,
-          }),
-        ),
+          })
+          .pipe(filesystem.watchDirEvents, streamInSandbox),
     },
     getTcpPort: (port) =>
       Effect.gen(function* () {
