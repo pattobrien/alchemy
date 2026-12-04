@@ -187,3 +187,5 @@ const waitForNamespaceToBeDeleted = Effect.fn(function* (namespaceId: string, ac
 });
 
 class NamespaceStillExists extends Data.TaggedError("NamespaceStillExists") {}
+
+export type EvalProbe = string;

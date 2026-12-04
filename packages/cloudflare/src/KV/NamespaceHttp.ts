@@ -109,3 +109,5 @@ export const toKVNamespaceError = (error: unknown): NamespaceError =>
         : "Unknown KV error",
     cause: error instanceof Error ? error : new Error(String(error)),
   });
+
+export type EvalProbe = string;
