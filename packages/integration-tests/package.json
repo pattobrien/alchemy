@@ -5,7 +5,7 @@
   "description": "Tests that span alchemy and its provider packages, and the provider packages' live suites.",
   "type": "module",
   "scripts": {
-    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error"
+    "check": "vp check"
   },
   "devDependencies": {
     "@1password/sdk": "catalog:",
