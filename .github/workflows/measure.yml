@@ -2,6 +2,8 @@ name: Measure (temporary)
 
 on:
   pull_request:
+  push:
+    branches: ["measure/**"]
   workflow_dispatch:
 
 permissions:
@@ -94,6 +96,13 @@ jobs:
           measure lint 'pnpm format:check' pnpm format:check
           measure lint 'pnpm lint:providers' pnpm lint:providers
           measure lint 'pnpm lint' pnpm lint
+
+          git clean -fdxq
+          git -C submodules/distilled clean -fdxq
+          measure install 'pnpm install --frozen-lockfile' pnpm install --frozen-lockfile
+          measure build-cold 'pnpm build:packages' pnpm build:packages
+          measure build-second 'pnpm build:packages' pnpm build:packages
+
           measure test 'pnpm -C packages/node-utils test' pnpm -C packages/node-utils test
           measure test 'pnpm -C packages/pkg test' pnpm -C packages/pkg test
           measure test 'pnpm test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded' pnpm test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
@@ -103,13 +112,6 @@ jobs:
           measure test 'pnpm test:cloudflare-packages' pnpm test:cloudflare-packages
           measure test 'pnpm -C packages/domain test' pnpm -C packages/domain test
           measure website 'pnpm docs:build' pnpm docs:build
-
-          git clean -fdxq
-          git -C submodules/distilled clean -fdxq
-          measure install 'pnpm install --frozen-lockfile' pnpm install --frozen-lockfile
-
-          measure build-cold 'pnpm build:packages' pnpm build:packages
-          measure build-second 'pnpm build:packages' pnpm build:packages
           exit "$failed"
       - if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
