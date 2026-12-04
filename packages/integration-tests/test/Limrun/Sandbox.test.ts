@@ -387,7 +387,7 @@ describe.sequential("Limrun.Sandbox", () => {
         yield* expectGone(first.sandboxId);
 
         const ended = yield* stack.plan(program(key));
-        expect(ended.resources.Resumable.action).toBe("replace");
+        expect(ended.resources.Resumable.action).toBe("update");
 
         const resumed = yield* stack.deploy(program(key));
         expect(resumed.sandboxId).not.toBe(first.sandboxId);
