@@ -7,7 +7,7 @@
  *
  * Not a worker itself: the `.worker.ts` suffix ensures this module is
  * type-checked against `@cloudflare/workers-types` (it is excluded from the
- * worker entry points in `tsdown.config.ts`, and bundled into the workers
+ * worker entry points in `vite.config.ts`, and bundled into the workers
  * that import it).
  */
 
