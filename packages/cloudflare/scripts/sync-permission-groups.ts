@@ -2,8 +2,8 @@
  * Regenerate `src/ApiToken/PermissionGroups.ts` from Cloudflare's live
  * permission-group catalog.
  *
- *   CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… pnpm -C packages/cloudflare sync:permission-groups
- *   pnpm -C packages/cloudflare sync:permission-groups --input groups.json   # from a saved listing
+ *   CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… vp run @alchemy.run/cloudflare#sync:permission-groups
+ *   vp run @alchemy.run/cloudflare#sync:permission-groups --input groups.json   # from a saved listing
  *
  * Run weekly by `.github/workflows/sync-cloudflare-permission-groups.yml`.
  *

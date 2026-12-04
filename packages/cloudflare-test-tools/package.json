@@ -12,11 +12,7 @@
     "./miniflare-module": "./src/miniflare/miniflare-module.ts"
   },
   "scripts": {
-    "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "e2e": "bun run src/e2e/Cli.ts",
-    "typecheck": "bun run build"
+    "check": "vp check"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",
