@@ -646,6 +646,9 @@ catalogs:
     remotion:
       specifier: 4.0.535
       version: 4.0.535
+    rolldown-plugin-dts:
+      specifier: github:pattobrien/rolldown-plugin-dts#6383e00fa635852feed3a347087738298769a871
+      version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871
     rwsdk:
       specifier: 1.7.4
       version: 1.7.4
@@ -849,6 +852,9 @@ importers:
       rolldown:
         specifier: 1.2.16
         version: 1.2.16
+      rolldown-plugin-dts:
+        specifier: 'catalog:'
+        version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))
       tsrs:
         specifier: 7.1.0-beta.tsrs8
         version: 7.1.0-beta.tsrs8
@@ -12946,6 +12952,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/adyen:
     dependencies:
@@ -12962,6 +12971,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/agent37:
     dependencies:
@@ -12978,6 +12990,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/anthropic:
     dependencies:
@@ -12994,6 +13009,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/apache-superset:
     dependencies:
@@ -13010,6 +13028,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/archil:
     dependencies:
@@ -13029,6 +13050,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/argocd:
     dependencies:
@@ -13045,6 +13069,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/auth0:
     dependencies:
@@ -13061,6 +13088,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/aws:
     dependencies:
@@ -13080,6 +13110,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/aws4signer:
     dependencies:
@@ -13112,6 +13145,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/azure:
     dependencies:
@@ -13128,6 +13164,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/bitbucket:
     dependencies:
@@ -13144,6 +13183,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/bluesky:
     dependencies:
@@ -13160,6 +13202,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/boat-dev:
     dependencies:
@@ -13176,6 +13221,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/boxd:
     dependencies:
@@ -13192,6 +13240,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/browserbase:
     dependencies:
@@ -13208,6 +13259,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -13227,6 +13281,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/chronosphere:
     dependencies:
@@ -13243,6 +13300,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/clerk:
     dependencies:
@@ -13259,6 +13319,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/clickhouse-cloud:
     dependencies:
@@ -13275,6 +13338,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/cloudflare:
     dependencies:
@@ -13297,6 +13363,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/coinbase:
     dependencies:
@@ -13313,6 +13382,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -13332,6 +13404,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/convex:
     dependencies:
@@ -13348,6 +13423,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/coolify:
     dependencies:
@@ -13364,6 +13442,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/core:
     devDependencies:
@@ -13373,6 +13454,9 @@ importers:
       effect:
         specifier: 4.2.0
         version: 4.2.0
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
         version: 5.0.4(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.0.4)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1))
@@ -13392,6 +13476,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/datadog:
     dependencies:
@@ -13408,6 +13495,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/daytona:
     dependencies:
@@ -13424,6 +13514,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/dev:
     dependencies:
@@ -13443,6 +13536,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
         version: 5.0.4(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.0.4)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1))
@@ -13465,6 +13561,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/discord:
     dependencies:
@@ -13481,6 +13580,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/docker:
     dependencies:
@@ -13497,6 +13599,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/dokploy:
     dependencies:
@@ -13513,6 +13618,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/doppler:
     dependencies:
@@ -13529,6 +13637,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/e2b:
     dependencies:
@@ -13545,6 +13656,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
         version: 5.0.4(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.0.4)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1))
@@ -13567,6 +13681,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/entire:
     dependencies:
@@ -13583,6 +13700,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/exa:
     dependencies:
@@ -13599,6 +13719,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -13618,6 +13741,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/expo-eas:
     dependencies:
@@ -13634,6 +13760,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/fly-io:
     dependencies:
@@ -13650,6 +13779,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/forgejo:
     dependencies:
@@ -13666,6 +13798,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/gcp:
     dependencies:
@@ -13682,6 +13817,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/github:
     dependencies:
@@ -13698,6 +13836,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/google-workspace:
     dependencies:
@@ -13714,6 +13855,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/grafana:
     dependencies:
@@ -13730,6 +13874,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/growthbook:
     dependencies:
@@ -13746,6 +13893,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/gusto:
     dependencies:
@@ -13762,6 +13912,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/hetzner:
     dependencies:
@@ -13778,6 +13931,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/hostinger:
     dependencies:
@@ -13794,6 +13950,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/huggingface:
     dependencies:
@@ -13810,6 +13969,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/hydradb:
     dependencies:
@@ -13826,6 +13988,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/iceberg:
     dependencies:
@@ -13842,6 +14007,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -13861,6 +14029,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/inngest:
     dependencies:
@@ -13877,6 +14048,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/intercom:
     dependencies:
@@ -13893,6 +14067,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/jira:
     dependencies:
@@ -13909,6 +14086,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/kubernetes:
     dependencies:
@@ -13925,6 +14105,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/launchdarkly:
     dependencies:
@@ -13941,6 +14124,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/limrun:
     dependencies:
@@ -13957,6 +14143,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -13976,6 +14165,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -13995,6 +14187,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/linkedin:
     dependencies:
@@ -14011,6 +14206,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/mailchimp:
     dependencies:
@@ -14027,6 +14225,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/meilisearch:
     dependencies:
@@ -14043,6 +14244,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/mercury:
     dependencies:
@@ -14059,6 +14263,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/meta-business:
     dependencies:
@@ -14075,6 +14282,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/meta-threads:
     dependencies:
@@ -14091,6 +14301,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/metabase:
     dependencies:
@@ -14107,6 +14320,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/microsoft-graph:
     dependencies:
@@ -14123,6 +14339,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14142,6 +14361,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/modrinth:
     dependencies:
@@ -14158,6 +14380,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/mollie:
     dependencies:
@@ -14174,6 +14399,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14193,6 +14421,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/mux:
     dependencies:
@@ -14209,6 +14440,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/n8n:
     dependencies:
@@ -14225,6 +14459,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14244,6 +14481,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/neon:
     dependencies:
@@ -14260,6 +14500,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/netbird:
     dependencies:
@@ -14276,6 +14519,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14295,6 +14541,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/npm:
     dependencies:
@@ -14311,6 +14560,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14330,6 +14582,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/onepassword:
     dependencies:
@@ -14346,6 +14601,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/opencode:
     dependencies:
@@ -14362,6 +14620,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/opensearch:
     dependencies:
@@ -14381,6 +14642,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14400,6 +14664,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/paypal:
     dependencies:
@@ -14416,6 +14683,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/pinterest:
     dependencies:
@@ -14432,6 +14702,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/plaid:
     dependencies:
@@ -14448,6 +14721,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14467,6 +14743,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/polar:
     dependencies:
@@ -14483,6 +14762,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/polymarket:
     dependencies:
@@ -14499,6 +14781,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14518,6 +14803,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/posthog:
     dependencies:
@@ -14534,6 +14822,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/prisma:
     dependencies:
@@ -14553,6 +14844,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/browser-preview@5.1.2)(@vitest/coverage-v8@5.0.4)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1))(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.50.0)(tsrs@7.1.0-beta.tsrs8)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/proxmox:
     dependencies:
@@ -14569,6 +14866,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/questrade:
     dependencies:
@@ -14585,6 +14885,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/railway:
     dependencies:
@@ -14601,6 +14904,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/redis-cloud:
     dependencies:
@@ -14617,6 +14923,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/remote:
     dependencies:
@@ -14633,6 +14942,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/render:
     dependencies:
@@ -14649,6 +14961,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/resend:
     dependencies:
@@ -14665,6 +14980,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/revenuecat:
     dependencies:
@@ -14681,6 +14999,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14700,6 +15021,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/s2:
     dependencies:
@@ -14716,6 +15040,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/s3:
     dependencies:
@@ -14732,6 +15059,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/scaleway:
     dependencies:
@@ -14748,6 +15078,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/sentry:
     dependencies:
@@ -14764,6 +15097,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/slack:
     dependencies:
@@ -14783,6 +15119,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/spacetimedb:
     dependencies:
@@ -14799,6 +15138,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/sproutboat:
     dependencies:
@@ -14815,6 +15157,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -14834,6 +15179,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/stackit:
     dependencies:
@@ -14850,6 +15198,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/starburst-galaxy:
     dependencies:
@@ -14866,6 +15217,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/steel:
     dependencies:
@@ -14882,6 +15236,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/stripe:
     dependencies:
@@ -14898,6 +15255,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/supabase:
     dependencies:
@@ -14914,6 +15274,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/surrealdb:
     dependencies:
@@ -14930,6 +15293,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/tailscale:
     dependencies:
@@ -14946,6 +15312,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/technitium:
     dependencies:
@@ -14962,6 +15331,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/telegram:
     dependencies:
@@ -14978,6 +15350,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/temporal:
     dependencies:
@@ -14994,6 +15369,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/tencentcloud:
     dependencies:
@@ -15010,6 +15388,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/tiktok-business:
     dependencies:
@@ -15026,6 +15407,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -15045,6 +15429,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/trigger-dev:
     dependencies:
@@ -15061,6 +15448,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/turbopuffer:
     dependencies:
@@ -15077,6 +15467,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/turso:
     dependencies:
@@ -15093,6 +15486,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/twitch:
     dependencies:
@@ -15109,6 +15505,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/typesense:
     dependencies:
@@ -15125,6 +15524,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -15144,6 +15546,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/unkey:
     dependencies:
@@ -15160,6 +15565,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/vanta:
     dependencies:
@@ -15176,6 +15584,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/vercel:
     dependencies:
@@ -15192,6 +15603,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/wechat:
     dependencies:
@@ -15208,6 +15622,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/whatsapp:
     dependencies:
@@ -15224,6 +15641,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -15246,6 +15666,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/workos:
     dependencies:
@@ -15262,6 +15685,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
       yaml:
         specifier: 'catalog:'
         version: 2.9.1
@@ -15281,6 +15707,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/xata:
     dependencies:
@@ -15297,6 +15726,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/yandex-cloud:
     dependencies:
@@ -15313,6 +15745,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/zendesk:
     dependencies:
@@ -15329,6 +15764,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   submodules/distilled/packages/zerossl:
     dependencies:
@@ -15345,6 +15783,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1)
 
   website:
     dependencies:
@@ -25695,6 +26136,11 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@yuku-toolchain/darwin-arm64@0.30.0':
+    resolution: {integrity: sha512-JTS4zLO21uiVRmGIsCyZsD/w63CvCtnVTCvgdThnN/ZZzO0JjLGbpUMkx7yyJY0W2tJi9n/wl0ZPkP26qcoyZg==}
+    cpu: [arm64]
+    os: [darwin]
+
   '@yuku-toolchain/darwin-x64@0.25.0':
     resolution: {integrity: sha512-bsR90bUlDZpBdFyK5C+XFZ/Yuq4aPtK8BI15GZsT+dfdWabl8OGpTiJXcriSBu+4vrljw3pYKmn7WizWgjZ0fQ==}
     cpu: [x64]
@@ -25702,6 +26148,11 @@ packages:
 
   '@yuku-toolchain/darwin-x64@0.29.0':
     resolution: {integrity: sha512-ef8gyT3QZdberECzKyzRTdo9oGQZvkBmRvGajvYW/NOoGWz4eSzQvrgtspwp81+6Kol1mpa9FK50Rv9Kthdwqw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@yuku-toolchain/darwin-x64@0.30.0':
+    resolution: {integrity: sha512-0Uz0y/5mylULTp7bGUv0nerFwjcZ1vMkysxe25+CfBIjURCdApZN7Df5lZRDCu1NDVGW41eroOWBvIp0uOapdw==}
     cpu: [x64]
     os: [darwin]
 
@@ -25715,6 +26166,11 @@ packages:
     cpu: [arm64]
     os: [linux]
 
+  '@yuku-toolchain/linux-arm64@0.30.0':
+    resolution: {integrity: sha512-pbkuJ4EJGvkJlN7hqNVgl1f8k339/9DaZ3yNHQYpikUmRIz3Op9dkvQr3vAW6o4KrZdVuIb7boKxkKNgPh8PIw==}
+    cpu: [arm64]
+    os: [linux]
+
   '@yuku-toolchain/linux-x64@0.25.0':
     resolution: {integrity: sha512-uwroa8GsFLJLarEphscB0UCqrx3jdDNqhwVZC2Tv2QDN4i4Eo87NmJaTFpOlNF4+CNVsiN+P0BnriySTidc3xQ==}
     cpu: [x64]
@@ -25722,6 +26178,11 @@ packages:
 
   '@yuku-toolchain/linux-x64@0.29.0':
     resolution: {integrity: sha512-GCXOrCtaFVirxrQUlQ0ztXIRBMpzgZv0alg74Enh7wqo7u7T2NONNTXdZeCuYgZMigqBbNtZM/uPPhB0khzaVA==}
+    cpu: [x64]
+    os: [linux]
+
+  '@yuku-toolchain/linux-x64@0.30.0':
+    resolution: {integrity: sha512-RqjURUyCVOBQpz1TGCrzc6jTQAkKW8ZvF9pMA1X6Nv2IzAw3ROvDjEg8q8UVNYYvmsXBRjYpE/i4PPAuPbytsQ==}
     cpu: [x64]
     os: [linux]
 
@@ -25735,6 +26196,11 @@ packages:
     cpu: [arm64]
     os: [win32]
 
+  '@yuku-toolchain/win32-arm64@0.30.0':
+    resolution: {integrity: sha512-VO3Cmfzisj0yoKohszmVTg5sDlD+1wDNfxk/wifWpsNAE38vbpW6hioF8bMBAEI/I3rha0gdO5cbgkm1yokElg==}
+    cpu: [arm64]
+    os: [win32]
+
   '@yuku-toolchain/win32-x64@0.25.0':
     resolution: {integrity: sha512-drLnLlLtqLni1UPZJ1pKl6PPsdGJoaFGaQsJa1khtjJT+OK5Z71rb+md9fO6KP9eJXjIOJKtW7OgnVlLf91WIw==}
     cpu: [x64]
@@ -25742,6 +26208,11 @@ packages:
 
   '@yuku-toolchain/win32-x64@0.29.0':
     resolution: {integrity: sha512-bayruvtdS6lNqXCpOTAUZbt8c7U3ZiJfKUvw6Yu5sMFNu5Frgz8QHoqESPfXlFfspJTKQUlZTj46u4ESegivmQ==}
+    cpu: [x64]
+    os: [win32]
+
+  '@yuku-toolchain/win32-x64@0.30.0':
+    resolution: {integrity: sha512-ANT/PI4HfRYk6P9fJRTkfdBJwuW4xi2QCuSN+gwGpKJQuVMdgGfgN7A1kpB8HbYDUlPhHBUojjTUep1Japu3KA==}
     cpu: [x64]
     os: [win32]
 
@@ -31567,6 +32038,29 @@ packages:
       vue-tsc:
         optional: true
 
+  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871:
+    resolution: {gitHosted: true, integrity: sha512-DuVptD+KfAtyk2OiZGvNdSdogVTolVcL1KGDIVTFGqKWtmij5J1JoPWRgwinThM4TaZwYsQp0bRgMOqkkqdxOw==, tarball: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871}
+    version: 0.30.4
+    engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
+    peerDependencies:
+      '@volar/typescript': ~2.4.0
+      '@vue/language-core': ~3.2.0 || ~3.3.0
+      rolldown: 1.2.16
+      tsrs: 7.1.0-beta.tsrs8
+      typescript: ^5.0.0 || ^6.0.0 || ~7.0.0 || ~7.1.0-0
+      vue-tsc: ~3.2.0 || ~3.3.0
+    peerDependenciesMeta:
+      '@volar/typescript':
+        optional: true
+      '@vue/language-core':
+        optional: true
+      tsrs:
+        optional: true
+      typescript:
+        optional: true
+      vue-tsc:
+        optional: true
+
   rolldown-string@0.3.1:
     resolution: {integrity: sha512-dv8GOXkYqUQdI0rsXB8hmzO95pKWSuX2eg5/JSJa9czfEVIFuKNR7ZJDfat8LlmD35RAhWY+evS7/wXXqFDfSg==}
     engines: {node: '>=20.19.0'}
@@ -34012,6 +34506,15 @@ packages:
     engines: {node: '>=16.4.0'}
     peerDependencies:
       '@yuku-toolchain/wasm': 0.29.0
+    peerDependenciesMeta:
+      '@yuku-toolchain/wasm':
+        optional: true
+
+  yuku@0.30.0:
+    resolution: {integrity: sha512-Ju0YO76JwjXPLh2/EQVjnavs3cAzJk2MkB71D+KPw51yRuqLJioczIAW9cnrjjq8Th7BEGgNeF4hATI5j0m4+w==}
+    engines: {node: '>=16.4.0'}
+    peerDependencies:
+      '@yuku-toolchain/wasm': 0.30.0
     peerDependenciesMeta:
       '@yuku-toolchain/wasm':
         optional: true
@@ -49771,10 +50274,16 @@ snapshots:
   '@yuku-toolchain/darwin-arm64@0.29.0':
     optional: true
 
+  '@yuku-toolchain/darwin-arm64@0.30.0':
+    optional: true
+
   '@yuku-toolchain/darwin-x64@0.25.0':
     optional: true
 
   '@yuku-toolchain/darwin-x64@0.29.0':
+    optional: true
+
+  '@yuku-toolchain/darwin-x64@0.30.0':
     optional: true
 
   '@yuku-toolchain/linux-arm64@0.25.0':
@@ -49783,10 +50292,16 @@ snapshots:
   '@yuku-toolchain/linux-arm64@0.29.0':
     optional: true
 
+  '@yuku-toolchain/linux-arm64@0.30.0':
+    optional: true
+
   '@yuku-toolchain/linux-x64@0.25.0':
     optional: true
 
   '@yuku-toolchain/linux-x64@0.29.0':
+    optional: true
+
+  '@yuku-toolchain/linux-x64@0.30.0':
     optional: true
 
   '@yuku-toolchain/win32-arm64@0.25.0':
@@ -49795,10 +50310,16 @@ snapshots:
   '@yuku-toolchain/win32-arm64@0.29.0':
     optional: true
 
+  '@yuku-toolchain/win32-arm64@0.30.0':
+    optional: true
+
   '@yuku-toolchain/win32-x64@0.25.0':
     optional: true
 
   '@yuku-toolchain/win32-x64@0.29.0':
+    optional: true
+
+  '@yuku-toolchain/win32-x64@0.30.0':
     optional: true
 
   '@yuuang/ffi-rs-android-arm64@1.3.7':
@@ -58480,6 +59001,23 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - oxc-resolver
 
+  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta)):
+    dependencies:
+      dts-resolver: 3.0.0
+      get-tsconfig: 5.0.0-beta.6
+      obug: 3.0.0
+      rolldown: 1.2.16
+      yuku: 0.30.0
+    optionalDependencies:
+      '@volar/typescript': 2.4.28(typescript@7.1.0-beta)
+      '@vue/language-core': 3.3.13
+      tsrs: 7.1.0-beta.tsrs8
+      typescript: 7.1.0-beta
+      vue-tsc: 3.3.13(typescript@7.1.0-beta)
+    transitivePeerDependencies:
+      - '@yuku-toolchain/wasm'
+      - oxc-resolver
+
   rolldown-string@0.3.1(rolldown@1.2.16):
     dependencies:
       magic-string: 1.4.3
@@ -62495,6 +63033,15 @@ snapshots:
       '@yuku-toolchain/linux-x64': 0.29.0
       '@yuku-toolchain/win32-arm64': 0.29.0
       '@yuku-toolchain/win32-x64': 0.29.0
+
+  yuku@0.30.0:
+    optionalDependencies:
+      '@yuku-toolchain/darwin-arm64': 0.30.0
+      '@yuku-toolchain/darwin-x64': 0.30.0
+      '@yuku-toolchain/linux-arm64': 0.30.0
+      '@yuku-toolchain/linux-x64': 0.30.0
+      '@yuku-toolchain/win32-arm64': 0.30.0
+      '@yuku-toolchain/win32-x64': 0.30.0
 
   z3-solver@5.3.3:
     dependencies:
