@@ -422,28 +422,43 @@ describe.sequential("Limrun.Sandbox", () => {
   );
 
   test.provider(
-    "a sandbox whose role has no asset permissions fails to restore its snapshot",
+    "a role that can't save the snapshot fails before any sandbox is created",
     (stack) =>
       Effect.gen(function* () {
         const key = snapshotKeyOf(stack.stage, "Unpermitted");
         yield* stack.destroy();
-        yield* deleteSnapshotAssets(key);
 
-        const refused = yield* stack
-          .deploy(
-            Effect.gen(function* () {
-              return yield* Limrun.Sandbox("Unpermitted", {
-                ...lifetime,
-                role: { permissions: [] },
-                snapshot: { key },
-              });
-            }),
-          )
-          .pipe(Effect.flip);
-        expect(refused).toBeInstanceOf(Limrun.SnapshotRestoreFailed);
+        const deployWith = (permissions: string[]) =>
+          stack
+            .deploy(
+              Effect.gen(function* () {
+                return yield* Limrun.Sandbox("Unpermitted", {
+                  ...lifetime,
+                  role: { permissions },
+                  snapshot: { key },
+                });
+              }),
+            )
+            .pipe(Effect.flip);
+
+        const readOnly = yield* deployWith([`asset:name/${key}*:read`]);
+        expect(readOnly).toBeInstanceOf(Limrun.SnapshotPermissionsMissing);
+        expect(readOnly).toMatchObject({
+          key,
+          missing: ["create", "upload", "update"].map((verb) => `asset:name/${key}:${verb}`),
+        });
+        expect(yield* liveInstancesOf("Unpermitted", stack.stage)).toEqual([]);
+
+        const none = yield* deployWith([]);
+        expect(none).toBeInstanceOf(Limrun.SnapshotPermissionsMissing);
+        expect(none).toMatchObject({
+          missing: ["read", "create", "upload", "update"].map(
+            (verb) => `asset:name/${key}:${verb}`,
+          ),
+        });
+        expect(yield* liveInstancesOf("Unpermitted", stack.stage)).toEqual([]);
 
         yield* stack.destroy();
-        expect(yield* liveInstancesOf("Unpermitted", stack.stage)).toEqual([]);
         yield* expectNoSnapshotAssets(key);
       }),
     { tags, timeout: 120_000 },

@@ -22,6 +22,15 @@ export class SnapshotRestoreFailed extends Data.TaggedError("Limrun.SnapshotRest
   readonly reason: string | undefined;
 }> {}
 
+/** The sandbox's `role` lacks asset permissions its `snapshot` needs to restore or save. */
+export class SnapshotPermissionsMissing extends Data.TaggedError(
+  "Limrun.SnapshotPermissionsMissing",
+)<{
+  readonly message: string;
+  readonly key: string;
+  readonly missing: ReadonlyArray<string>;
+}> {}
+
 /** Limrun answered with something Alchemy can't use (a missing ETag). */
 export class LimrunUnexpectedResponse extends Data.TaggedError("Limrun.UnexpectedResponse")<{
   readonly message: string;

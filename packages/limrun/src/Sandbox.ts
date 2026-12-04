@@ -37,7 +37,7 @@ import {
   type ProgramSource,
   type ProgramState,
 } from "./internal/Program.ts";
-import { restoreSnapshot, waitUntilSaved } from "./internal/Snapshot.ts";
+import { checkSnapshotPermissions, restoreSnapshot, waitUntilSaved } from "./internal/Snapshot.ts";
 import type { Providers } from "./Providers.ts";
 
 /** The kind of Limrun instance: `macos` is a full macOS virtual machine. */
@@ -148,6 +148,11 @@ export interface SandboxProps extends PlatformProps {
    * starts; a sandbox saves to `key` when it ends. Restoring a key that has
    * no snapshot yet starts from a clean disk. Changing it replaces the
    * sandbox, and a replacement waits for the old sandbox's save first.
+   *
+   * A `role` needs `asset:name/<key>:read` (and `read` on each of
+   * `restoreKeys`) plus `asset:name/<key>:create`, `:upload` and `:update`;
+   * Alchemy checks a `role` you set before creating the sandbox, and can't
+   * check the organization's default role used when `role` is omitted.
    */
   snapshot?: SandboxSnapshot;
   /**
@@ -639,6 +644,9 @@ export const SandboxProvider = () =>
         }),
         reconcile: Effect.fn(function* ({ id, instanceId, news, output, bindings, session }) {
           const kind = news.kind ?? "macos";
+          if (news.snapshot !== undefined && news.role !== undefined) {
+            yield* checkSnapshotPermissions(news.snapshot, news.role.permissions);
+          }
           const owner = yield* generationLabels(id, instanceId);
           const labels = { ...news.labels, ...owner };
 
