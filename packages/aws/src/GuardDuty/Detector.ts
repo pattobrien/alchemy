@@ -93,9 +93,7 @@ export interface DetectorLookup {
  * const existing = AWS.GuardDuty.Detector.lookup({ detectorId: "my-detector" });
  * ```
  */
-const DetectorResource = Resource<Detector>("AWS.GuardDuty.Detector");
-
-export { DetectorResource as Detector };
+export const Detector = Resource<Detector>("AWS.GuardDuty.Detector");
 
 export const detectorArn = (region: string, accountId: string, detectorId: string) =>
   `arn:${partitionOf(region)}:guardduty:${region}:${accountId}:detector/${detectorId}`;
@@ -112,7 +110,7 @@ const buildAttrs = Effect.fn(function* (detectorId: string, d: guardduty.GetDete
 
 export const DetectorProvider = () =>
   Provider.effect(
-    DetectorResource,
+    Detector,
     Effect.gen(function* () {
       // Resolve the first (only) detector in the current region, if any.
       const firstDetectorId = guardduty

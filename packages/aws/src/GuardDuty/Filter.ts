@@ -132,16 +132,14 @@ export interface FilterLookup {
  * const noisy = AWS.GuardDuty.Filter.lookup({ detectorId, name: "suppress-noisy" });
  * ```
  */
-const FilterResource = Resource<Filter>("AWS.GuardDuty.Filter");
-
-export { FilterResource as Filter };
+export const Filter = Resource<Filter>("AWS.GuardDuty.Filter");
 
 const filterArn = (region: string, accountId: string, detectorId: string, name: string) =>
   `arn:${partitionOf(region)}:guardduty:${region}:${accountId}:detector/${detectorId}/filter/${name}`;
 
 export const FilterProvider = () =>
   Provider.effect(
-    FilterResource,
+    Filter,
     Effect.gen(function* () {
       // Filter names: [a-zA-Z0-9.\-_]{3,64}. The engine name is compatible.
       const toName = (id: string, props: { name?: string }) =>
