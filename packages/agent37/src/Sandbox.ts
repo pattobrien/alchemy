@@ -1,0 +1,784 @@
+import * as Agent37 from "@distilled.cloud/agent37/sandbox";
+import { Unowned } from "alchemy/AdoptPolicy";
+import { deepEqual, isResolved } from "alchemy/Diff";
+import { createPhysicalName } from "alchemy/PhysicalName";
+import * as Provider from "alchemy/Provider";
+import { Resource, type ResourceBinding } from "alchemy/Resource";
+import { sha256Object } from "alchemy/Util/sha256";
+import * as ByteSize from "effect/ByteSize";
+import * as Data from "effect/Data";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
+import {
+  hasOwnershipMetadata,
+  isAlchemyOwned,
+  isGeneration,
+  ownershipMetadata,
+  reservedMetadataKeys,
+  stringMetadata,
+  userMetadata,
+} from "./internal/Ownership.ts";
+import { waitUntilSettled } from "./internal/Settle.ts";
+import type { Providers } from "./Providers.ts";
+
+/**
+ * `default` is a gVisor sandbox. `vm` is a whole virtual machine with its own
+ * kernel at 2.5x the default compute rate. `performance` is a VM with
+ * dedicated cores at 4x.
+ */
+export type SandboxType = "default" | "vm" | "performance";
+
+/** Where a sandbox runs. `eu` and `ap-south` run only `vm` and `performance` sandboxes. */
+export type SandboxRegion = "us" | "eu" | "ap-south";
+
+/** Where a sandbox is in its life. */
+export type SandboxState = Agent37.InstanceStatus;
+
+/**
+ * Where a sandbox can connect: the public internet, nothing (DNS included),
+ * or an allow list of domains (`github.com`, `*.github.com`) and IPv4
+ * addresses and ranges, up to 100 entries.
+ */
+export type SandboxNetwork = "allow-all" | "deny-all" | { allow: string[] };
+
+/** What bindings attach to a sandbox: environment variables. */
+export interface SandboxBinding {
+  env?: Record<string, any>;
+}
+
+export interface SandboxProps {
+  /**
+   * A label for the sandbox, up to 60 characters. Not unique. Renamed in
+   * place.
+   * @default a name generated from the stack, stage and logical ID
+   */
+  name?: string;
+  /**
+   * The template the sandbox runs: a system template (`agent37-base`,
+   * `agent37-hermes`, `agent37-claude-code`, ...), a workspace template, or
+   * another workspace's public template as `{workspaceId}/{name}`, with an
+   * optional `@<version>` pin. Changing it updates the sandbox in place: its
+   * id, URL and the data under `mountPath` stay, everything else is rebuilt
+   * from the new image.
+   * @default "agent37-base"
+   */
+  template?: string;
+  /**
+   * `default`, `vm` or `performance`. `vm` and `performance` need a funded
+   * workspace. Changing it replaces the sandbox.
+   * @default "default"
+   */
+  type?: SandboxType;
+  /**
+   * Where the sandbox runs. There is no fallback when the region is full.
+   * Changing it replaces the sandbox.
+   * @default "us"
+   */
+  region?: SandboxRegion;
+  /**
+   * The absolute folder the disk is mounted at, and the one folder a
+   * template change keeps. Any absolute path except `/`. Changing it
+   * replaces the sandbox.
+   * @default the image user's home folder (`/home/node` on system templates)
+   */
+  mountPath?: string;
+  /**
+   * The sandbox's shape. Valid shapes are 2 vCPU / 4 GB, 4 / 8, 4 / 16,
+   * 4 / 32, and on `vm` or `performance` also 8 / 64. `memory` and `disk`
+   * take a `ByteSize.Input` that is a whole number of GB (`"8 GB"`; a bare
+   * number is bytes). Only the dimensions you set are managed. A change
+   * resizes the sandbox in place, restarting its container; a smaller
+   * `disk` replaces it, since disks only grow.
+   * @default 2 vCPU, 4 GB memory, and a disk sized by the shape
+   */
+  resources?: {
+    cpu?: number;
+    memory?: ByteSize.Input;
+    disk?: ByteSize.Input;
+  };
+  /**
+   * Environment variables for the container, on top of the bindings'.
+   * Agent37 never returns them, so Alchemy records a hash of what it sent
+   * and compares against that. A change restarts a running sandbox so it
+   * takes effect; a stopped sandbox picks it up when it next starts.
+   */
+  env?: Record<string, string | Redacted.Redacted<string>>;
+  /**
+   * Your own key/value pairs, stored beside Alchemy's `alchemy::` ownership
+   * keys and never interpreted. Keys starting with `alchemy::` are
+   * rejected. Updated in place.
+   */
+  metadata?: Record<string, string>;
+  /**
+   * Sleep the sandbox once no bytes have moved through its URLs for
+   * `idleTimeout`. A sleeping sandbox bills its disk alone and wakes on the
+   * next request. Updated in place.
+   * @default false
+   */
+  autoSleep?: boolean;
+  /**
+   * How long the sandbox must be idle before it sleeps, between 5 minutes
+   * and 24 hours. Only meaningful with `autoSleep`. Updated in place.
+   * @default "15 minutes"
+   */
+  idleTimeout?: Duration.Input;
+  /**
+   * Delete the sandbox once it has stayed asleep or stopped this long,
+   * between 1 hour and 365 days. Updated in place.
+   * @default the sandbox is kept until it is deleted
+   */
+  autoDelete?: Duration.Input;
+  /**
+   * Where the sandbox can connect. Applies to the running sandbox within
+   * seconds. Updated in place.
+   * @default "allow-all"
+   */
+  network?: SandboxNetwork;
+  /**
+   * The monthly cap on the sandbox's managed usage (managed LLM, Brave
+   * search, Composio, Perflo), in micro-USD (USD x 1,000,000). Spend still
+   * draws the workspace wallet. Updated in place.
+   * @default 0
+   */
+  monthlyBudget?: number;
+}
+
+/** A public port: a permanent, unauthenticated URL for one port of the sandbox. */
+export interface SandboxPublicPort {
+  /** The container port the URL routes to. */
+  port: number;
+  /** The public URL. Without a `prefix` its random hostname is the only credential. */
+  url: Redacted.Redacted<string>;
+  /** The prefix chosen at creation, or `undefined` for a random hostname. */
+  prefix: string | undefined;
+  /** The port's display name. */
+  label: string | undefined;
+}
+
+/** Why the sandbox's most recent lifecycle operation failed. */
+export interface SandboxStatusReason {
+  /** The failure code, for example `provisioning_failed`. */
+  code: string;
+  /** The classified failure reason. */
+  message: string;
+  /** Raw failure output, such as the tail of the container's console log. */
+  detail: string | undefined;
+  /** The lifecycle operation that failed, for example `restart`. */
+  operation: string;
+}
+
+export interface SandboxAttributes {
+  /** The sandbox's id: 10 lowercase letters and digits, also its URL's DNS label. */
+  sandboxId: string;
+  /** The sandbox's label, or `undefined` when it has none. */
+  name: string | undefined;
+  /** `running`, `sleeping`, `stopped`, `failed`, or a transitional state. */
+  state: SandboxState;
+  /**
+   * The sandbox's URL, `https://{sandboxId}.agent37.app`, routed to the
+   * template's default port. Requests need the workspace key as
+   * `X-Agent37-Key`.
+   */
+  url: string;
+  /** The URL mirrored under each of the workspace's active custom domains. */
+  domainUrls: string[];
+  /** Why the most recent lifecycle operation failed, or `undefined`. */
+  statusReason: SandboxStatusReason | undefined;
+  /** The template the sandbox runs, with its version pin when it has one. */
+  template: string;
+  /** The workspace template revision installed; `undefined` for system templates. */
+  templateRevision: number | undefined;
+  /** The image's public source reference, `undefined` for a cloud-built image. */
+  imageRef: string | undefined;
+  /** The `sha256:...` digest of the image the sandbox runs. */
+  imageDigest: string | undefined;
+  /** `default`, `vm` or `performance`. */
+  type: SandboxType;
+  /** `us`, `eu` or `ap-south`. */
+  region: SandboxRegion;
+  /** The folder the disk is mounted at. */
+  mountPath: string;
+  /** vCPUs, and memory and disk in GB. */
+  resources: { cpu: number; memoryGB: number; diskGB: number };
+  /** The sandbox's public ports, including ones the template creates. */
+  publicPorts: SandboxPublicPort[];
+  /** Your metadata, without Alchemy's ownership keys. */
+  metadata: Record<string, string>;
+  /** Whether the sandbox sleeps when idle. */
+  autoSleep: boolean;
+  /** How long the sandbox must be idle before it sleeps, in seconds. */
+  idleTimeoutSeconds: number;
+  /** How long the sandbox may stay asleep or stopped before it is deleted, in seconds. */
+  autoDeleteSeconds: number | undefined;
+  /** Where the sandbox can connect. */
+  network: Agent37.InstanceNetwork;
+  /** The monthly cap on managed usage, in micro-USD. */
+  monthlyBudget: number;
+  /** Whether the workspace balance went negative and the sandbox was suspended. */
+  pastDue: boolean;
+  /** Creation time, in epoch seconds. */
+  created: number;
+  /**
+   * A hash of the environment Alchemy last sent, since Agent37 never
+   * returns it. `undefined` for a sandbox Alchemy did not configure.
+   */
+  envHash: string | undefined;
+  /** The names of the environment variables Alchemy last sent. */
+  envKeys: string[] | undefined;
+}
+
+export interface Sandbox extends Resource<
+  "Agent37.Sandbox",
+  SandboxProps,
+  SandboxAttributes,
+  SandboxBinding,
+  Providers,
+  { sandboxId: string }
+> {}
+
+/**
+ * An Agent37 sandbox: a persistent, isolated computer built from a template,
+ * with an authenticated HTTPS URL for every port. It keeps its disk across
+ * restarts, sleeps, stops and template changes.
+ *
+ * Name, metadata, environment, auto-sleep, auto-delete, network, template,
+ * shape and budget update in place, keeping the sandbox's id and URL. A new
+ * `type`, `region` or `mountPath`, or a smaller disk, replaces the sandbox,
+ * which deletes the old one with its disk.
+ *
+ * Alchemy writes `alchemy::stack`, `alchemy::stage` and `alchemy::id` into
+ * the sandbox's `metadata` to recognise the sandboxes it owns, and finds an
+ * owned sandbox by them before it creates one. A sandbox the platform put
+ * to sleep, or that you stopped, stays that way across deploys.
+ *
+ * ### Creating a Sandbox
+ * **Example:** A plain Linux sandbox
+ * ```typescript
+ * import * as Agent37 from "@alchemy.run/agent37";
+ *
+ * const box = yield* Agent37.Sandbox("Box", {});
+ * ```
+ *
+ * **Example:** An agent that sleeps when idle and has a spending cap
+ * ```typescript
+ * const agent = yield* Agent37.Sandbox("Agent", {
+ *   template: "agent37-hermes",
+ *   resources: { cpu: 4, memory: "8 GB", disk: "20 GB" },
+ *   autoSleep: true,
+ *   idleTimeout: "30 minutes",
+ *   monthlyBudget: 5_000_000,
+ * });
+ * ```
+ *
+ * ### Configuring the Container
+ * **Example:** Environment variables and a restricted network
+ * ```typescript
+ * const worker = yield* Agent37.Sandbox("Worker", {
+ *   env: {
+ *     LOG_LEVEL: "info",
+ *     GITHUB_TOKEN: Redacted.make(token),
+ *   },
+ *   network: { allow: ["github.com", "*.githubusercontent.com"] },
+ *   metadata: { team: "platform" },
+ * });
+ * ```
+ *
+ * ### Moving to Another Template
+ * **Example:** Pin a template version, keeping the sandbox and its data
+ * ```typescript
+ * const box = yield* Agent37.Sandbox("Box", {
+ *   template: "agent37-base@2026.10.24a",
+ *   mountPath: "/home/node/work",
+ * });
+ * ```
+ *
+ * ### Referencing a Sandbox the Stack Doesn't Manage
+ * **Example:** Look one up by id
+ * ```typescript
+ * const shared = Agent37.Sandbox.lookup({ sandboxId: "k3m9x2p7qa" });
+ * ```
+ *
+ * @resource
+ * @product Sandbox
+ */
+export const Sandbox = Resource<Sandbox>("Agent37.Sandbox");
+
+export class SandboxFailed extends Data.TaggedError("Agent37.SandboxFailed")<{
+  readonly sandboxId: string;
+  readonly code: string;
+  readonly reason: string;
+  readonly detail: string | undefined;
+}> {
+  override get message() {
+    return `The sandbox ${this.sandboxId} failed (${this.code}): ${this.reason}${this.detail === undefined ? "" : `\n${this.detail}`}`;
+  }
+}
+
+export class SandboxInvalidProp extends Data.TaggedError("Agent37.SandboxInvalidProp")<{
+  readonly prop: string;
+  readonly reason: string;
+}> {
+  override get message() {
+    return `Agent37.Sandbox \`${this.prop}\` ${this.reason}`;
+  }
+}
+
+export class SandboxDiskShrink extends Data.TaggedError("Agent37.SandboxDiskShrink")<{
+  readonly sandboxId: string;
+  readonly diskGB: number;
+  readonly desiredGB: number;
+}> {
+  override get message() {
+    return `The sandbox ${this.sandboxId} has a ${this.diskGB} GB disk, which cannot shrink to ${this.desiredGB} GB.`;
+  }
+}
+
+const DEFAULT_TEMPLATE = "agent37-base";
+const DEFAULT_IDLE_TIMEOUT_SECONDS = 900;
+
+const SETTLED: ReadonlySet<SandboxState> = new Set(["running", "sleeping", "stopped", "failed"]);
+const GONE: ReadonlySet<SandboxState> = new Set(["deleting", "deleted"]);
+
+const wholeGigabytes = (input: ByteSize.Input) =>
+  Option.getOrUndefined(
+    ByteSize.fromInput(input).pipe(
+      Option.map((size) => ByteSize.toUnit(size, "GB")),
+      Option.filter((gigabytes) => Number.isInteger(gigabytes) && gigabytes > 0),
+    ),
+  );
+
+const wholeSeconds = (input: Duration.Input) =>
+  Option.getOrUndefined(
+    Duration.fromInput(input).pipe(
+      Option.map(Duration.toSeconds),
+      Option.filter((seconds) => Number.isInteger(seconds) && seconds > 0),
+    ),
+  );
+
+const gigabytesOf = (prop: string, input: ByteSize.Input | undefined) => {
+  if (input === undefined) return Effect.succeed(undefined);
+  const gigabytes = wholeGigabytes(input);
+  return gigabytes === undefined
+    ? Effect.fail(new SandboxInvalidProp({ prop, reason: "must be a whole number of GB" }))
+    : Effect.succeed(gigabytes);
+};
+
+const secondsOf = (prop: string, input: Duration.Input | undefined) => {
+  if (input === undefined) return Effect.succeed(undefined);
+  const seconds = wholeSeconds(input);
+  return seconds === undefined
+    ? Effect.fail(new SandboxInvalidProp({ prop, reason: "must be a whole number of seconds" }))
+    : Effect.succeed(seconds);
+};
+
+const envValue = (value: unknown): string | Redacted.Redacted<string> =>
+  typeof value === "string"
+    ? value
+    : Redacted.isRedacted(value)
+      ? Redacted.make(String(Redacted.value(value)))
+      : JSON.stringify(value);
+
+const plainValue = (value: string | Redacted.Redacted<string>) =>
+  Redacted.isRedacted(value) ? Redacted.value(value) : value;
+
+const bindingEnv = (bindings: ReadonlyArray<ResourceBinding<SandboxBinding>>) =>
+  bindings
+    .filter(
+      (binding: ResourceBinding<SandboxBinding> & { action?: string }) =>
+        binding.action !== "delete",
+    )
+    .reduce<Record<string, unknown>>((env, binding) => ({ ...env, ...binding.data?.env }), {});
+
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+
+const normalizedNetwork = (network: Agent37.InstanceNetwork) =>
+  typeof network === "string"
+    ? network
+    : {
+        allow: network.allow.map((entry) => {
+          const lower = entry.toLowerCase();
+          return IPV4.test(lower) ? `${lower}/32` : lower;
+        }),
+      };
+
+const sandboxName = (id: string, name: string | undefined) =>
+  name !== undefined ? Effect.succeed(name) : createPhysicalName({ id, maxLength: 60 });
+
+const desiredState = Effect.fn(function* (
+  id: string,
+  instanceId: string,
+  news: SandboxProps,
+  bindings: ReadonlyArray<ResourceBinding<SandboxBinding>>,
+) {
+  const reserved = reservedMetadataKeys(news.metadata);
+  if (reserved.length > 0) {
+    return yield* new SandboxInvalidProp({
+      prop: "metadata",
+      reason: `keys ${reserved.join(", ")} use Alchemy's alchemy:: prefix; rename them`,
+    });
+  }
+  const env = Object.fromEntries(
+    Object.entries({ ...bindingEnv(bindings), ...news.env }).map(([key, value]) => [
+      key,
+      envValue(value),
+    ]),
+  );
+  const plainEnv = Object.fromEntries(
+    Object.entries(env).map(([key, value]) => [key, plainValue(value)]),
+  );
+  return {
+    name: yield* sandboxName(id, news.name),
+    template: news.template ?? DEFAULT_TEMPLATE,
+    metadata: { ...news.metadata, ...(yield* ownershipMetadata(id, instanceId)) },
+    env,
+    envHash: yield* sha256Object(plainEnv),
+    envKeys: Object.keys(env).sort(),
+    autoSleep: news.autoSleep ?? false,
+    idleTimeoutSeconds:
+      (yield* secondsOf("idleTimeout", news.idleTimeout)) ?? DEFAULT_IDLE_TIMEOUT_SECONDS,
+    autoDeleteSeconds: (yield* secondsOf("autoDelete", news.autoDelete)) ?? null,
+    network: news.network ?? "allow-all",
+    monthlyBudget: news.monthlyBudget ?? 0,
+    resources: {
+      cpu: news.resources?.cpu,
+      memory: yield* gigabytesOf("resources.memory", news.resources?.memory),
+      disk: yield* gigabytesOf("resources.disk", news.resources?.disk),
+    },
+  };
+});
+
+type Desired = Effect.Success<ReturnType<typeof desiredState>>;
+
+const observeById = (sandboxId: string) =>
+  Agent37.getInstance({ id: sandboxId }).pipe(
+    Effect.map((instance) => (GONE.has(instance.status) ? undefined : instance)),
+    Effect.catchTag("ResourceNotFound", () => Effect.undefined),
+  );
+
+const observeOwned = Effect.fn(function* (id: string, instanceId: string) {
+  const { data } = yield* Agent37.listInstances({});
+  for (const instance of data) {
+    if (
+      !GONE.has(instance.status) &&
+      isGeneration(instance.metadata, instanceId) &&
+      (yield* hasOwnershipMetadata(id, instance.metadata))
+    ) {
+      return instance;
+    }
+  }
+  return undefined;
+});
+
+const settle = (sandboxId: string) =>
+  waitUntilSettled({
+    resource: `The sandbox ${sandboxId}`,
+    observe: Agent37.getInstance({ id: sandboxId }),
+    settled: (instance) => SETTLED.has(instance.status),
+    state: (instance) => instance.status,
+  }).pipe(
+    Effect.flatMap((instance) =>
+      instance.status === "failed"
+        ? Effect.fail(
+            new SandboxFailed({
+              sandboxId,
+              code: instance.status_reason?.code ?? "failed",
+              reason: instance.status_reason?.message ?? "the sandbox failed",
+              detail: instance.status_reason?.detail,
+            }),
+          )
+        : Effect.succeed(instance),
+    ),
+  );
+
+const awake = (sandboxId: string, state: SandboxState) =>
+  state === "running"
+    ? Effect.void
+    : Agent37.startInstance({ id: sandboxId }).pipe(
+        Effect.andThen(settle(sandboxId)),
+        Effect.asVoid,
+      );
+
+const restoreState = (sandboxId: string, prior: SandboxState) =>
+  Effect.gen(function* () {
+    const current = yield* settle(sandboxId);
+    if (current.status === prior) return;
+    if (prior === "sleeping") yield* Agent37.sleepInstance({ id: sandboxId });
+    if (prior === "stopped") yield* Agent37.stopInstance({ id: sandboxId });
+    yield* settle(sandboxId);
+  });
+
+const editFields = (
+  desired: Desired,
+  instance: Agent37.Instance,
+  env: Agent37.EditInstanceRequestEnvMap | undefined,
+): Omit<Agent37.EditInstanceRequest, "id"> => ({
+  ...(instance.name === desired.name ? {} : { name: desired.name }),
+  ...(deepEqual(stringMetadata(instance.metadata), desired.metadata)
+    ? {}
+    : { metadata: desired.metadata }),
+  ...(env === undefined ? {} : { env }),
+  ...(instance.auto_sleep === desired.autoSleep ? {} : { auto_sleep: desired.autoSleep }),
+  ...(instance.idle_timeout_seconds === desired.idleTimeoutSeconds
+    ? {}
+    : { idle_timeout_seconds: desired.idleTimeoutSeconds }),
+  ...(instance.auto_delete_seconds === desired.autoDeleteSeconds
+    ? {}
+    : { auto_delete_seconds: desired.autoDeleteSeconds }),
+  ...(deepEqual(normalizedNetwork(instance.network), normalizedNetwork(desired.network))
+    ? {}
+    : { network: desired.network }),
+});
+
+const metadataKeysToRemove = (instance: Agent37.Instance, desired: Desired) =>
+  Object.keys(instance.metadata ?? {}).filter(
+    (key) => desired.metadata[key] === undefined || instance.metadata?.[key] === null,
+  );
+
+const resizeFields = (desired: Desired, instance: Agent37.Instance) => ({
+  ...(desired.resources.cpu === undefined || desired.resources.cpu === instance.resources.cpu
+    ? {}
+    : { cpu: desired.resources.cpu }),
+  ...(desired.resources.memory === undefined ||
+  desired.resources.memory === instance.resources.memory
+    ? {}
+    : { memory: desired.resources.memory }),
+  ...(desired.resources.disk === undefined || desired.resources.disk === instance.resources.disk
+    ? {}
+    : { disk: desired.resources.disk }),
+});
+
+const toAttributes = (
+  instance: Agent37.Instance,
+  budget: Agent37.InstanceBudget,
+  env: { envHash: string; envKeys: string[] } | undefined,
+): SandboxAttributes => ({
+  sandboxId: instance.id,
+  name: instance.name ?? undefined,
+  state: instance.status,
+  url: instance.url,
+  domainUrls: instance.domain_urls,
+  statusReason:
+    instance.status_reason === null
+      ? undefined
+      : {
+          code: instance.status_reason.code,
+          message: instance.status_reason.message,
+          detail: instance.status_reason.detail,
+          operation: instance.status_reason.operation,
+        },
+  template: instance.template,
+  templateRevision: instance.template_revision ?? undefined,
+  imageRef: instance.image_ref ?? undefined,
+  imageDigest: instance.image_digest ?? undefined,
+  type: instance.type,
+  region: instance.region,
+  mountPath: instance.mount_path,
+  resources: {
+    cpu: instance.resources.cpu,
+    memoryGB: instance.resources.memory,
+    diskGB: instance.resources.disk,
+  },
+  publicPorts: instance.public_ports.map((publicPort) => ({
+    port: publicPort.port,
+    url: Redacted.isRedacted(publicPort.url) ? publicPort.url : Redacted.make(publicPort.url),
+    prefix: publicPort.prefix ?? undefined,
+    label: publicPort.label ?? undefined,
+  })),
+  metadata: userMetadata(instance.metadata),
+  autoSleep: instance.auto_sleep,
+  idleTimeoutSeconds: instance.idle_timeout_seconds,
+  autoDeleteSeconds: instance.auto_delete_seconds ?? undefined,
+  network: instance.network,
+  monthlyBudget: budget.monthly_cap_micros,
+  pastDue: instance.past_due,
+  created: instance.created,
+  envHash: env?.envHash,
+  envKeys: env?.envKeys,
+});
+
+const attributesOf = Effect.fn(function* (
+  instance: Agent37.Instance,
+  env: { envHash: string; envKeys: string[] } | undefined,
+) {
+  const budget = yield* Agent37.getInstanceBudget({ id: instance.id });
+  return toAttributes(instance, budget, env);
+});
+
+const storedEnv = (output: SandboxAttributes | undefined, sandboxId: string) =>
+  output?.sandboxId === sandboxId && output.envHash !== undefined && output.envKeys !== undefined
+    ? { envHash: output.envHash, envKeys: output.envKeys }
+    : undefined;
+
+const replaces = (news: SandboxProps, olds: SandboxProps, output: SandboxAttributes | undefined) =>
+  (news.type ?? "default") !== (output?.type ?? olds.type ?? "default") ||
+  (news.region ?? "us") !== (output?.region ?? olds.region ?? "us") ||
+  news.mountPath !== olds.mountPath ||
+  (output !== undefined && news.mountPath !== undefined && news.mountPath !== output.mountPath);
+
+const shrinksDisk = (
+  news: SandboxProps,
+  olds: SandboxProps,
+  output: SandboxAttributes | undefined,
+) => {
+  const desired =
+    news.resources?.disk === undefined ? undefined : wholeGigabytes(news.resources.disk);
+  const current =
+    output?.resources.diskGB ??
+    (olds.resources?.disk === undefined ? undefined : wholeGigabytes(olds.resources.disk));
+  return desired !== undefined && current !== undefined && desired < current;
+};
+
+export const SandboxProvider = () =>
+  Provider.succeed(Sandbox, {
+    stables: ["sandboxId", "url", "type", "region", "mountPath", "created"],
+
+    diff: Effect.fn(function* ({ news, olds, output }) {
+      if (!isResolved(news)) return undefined;
+      if (replaces(news, olds, output) || shrinksDisk(news, olds, output)) {
+        return { action: "replace" } as const;
+      }
+      return undefined;
+    }),
+
+    read: Effect.fn(function* ({ id, instanceId, output }) {
+      if (output === undefined) {
+        const owned = yield* observeOwned(id, instanceId);
+        return owned === undefined ? undefined : yield* attributesOf(owned, undefined);
+      }
+      const instance = yield* observeById(output.sandboxId);
+      if (instance === undefined) return undefined;
+      const attributes = yield* attributesOf(instance, storedEnv(output, instance.id));
+      return (yield* hasOwnershipMetadata(id, instance.metadata))
+        ? attributes
+        : Unowned(attributes);
+    }),
+
+    lookup: Effect.fn(function* ({ sandboxId }) {
+      const instance = yield* observeById(sandboxId);
+      return instance === undefined ? undefined : yield* attributesOf(instance, undefined);
+    }),
+
+    list: Effect.fn(function* () {
+      const { data } = yield* Agent37.listInstances({});
+      const owned = data.filter(
+        (instance) => !GONE.has(instance.status) && isAlchemyOwned(instance.metadata),
+      );
+      return yield* Effect.forEach(owned, (instance) => attributesOf(instance, undefined));
+    }),
+
+    reconcile: Effect.fn(function* ({ id, instanceId, news, output, bindings, session }) {
+      const desired = yield* desiredState(id, instanceId, news, bindings);
+
+      const observed =
+        (output === undefined ? undefined : yield* observeById(output.sandboxId)) ??
+        (yield* observeOwned(id, instanceId));
+
+      if (observed === undefined) {
+        yield* session.note(`Creating sandbox ${desired.name}...`);
+      }
+      const ensured =
+        observed ??
+        (yield* Agent37.createInstance({
+          name: desired.name,
+          template: desired.template,
+          ...(news.type === undefined ? {} : { type: news.type }),
+          ...(news.region === undefined ? {} : { region: news.region }),
+          ...(news.mountPath === undefined ? {} : { mount_path: news.mountPath }),
+          resources: desired.resources,
+          metadata: desired.metadata,
+          env: desired.env,
+          auto_sleep: desired.autoSleep,
+          idle_timeout_seconds: desired.idleTimeoutSeconds,
+          auto_delete_seconds: desired.autoDeleteSeconds,
+          network: desired.network,
+          budget: { monthly_cap_micros: desired.monthlyBudget },
+        }));
+      const sandboxId = ensured.id;
+      let instance = yield* settle(sandboxId);
+      const prior = instance.status;
+
+      if (
+        desired.resources.disk !== undefined &&
+        desired.resources.disk < instance.resources.disk
+      ) {
+        return yield* new SandboxDiskShrink({
+          sandboxId,
+          diskGB: instance.resources.disk,
+          desiredGB: desired.resources.disk,
+        });
+      }
+
+      const stored = observed === undefined ? desired : storedEnv(output, sandboxId);
+      const envPatch = {
+        ...Object.fromEntries(
+          (stored?.envKeys ?? []).filter((key) => !(key in desired.env)).map((key) => [key, null]),
+        ),
+        ...desired.env,
+      };
+      const envChanged = stored?.envHash !== desired.envHash && Object.keys(envPatch).length > 0;
+      const env = envChanged ? envPatch : undefined;
+
+      if (metadataKeysToRemove(instance, desired).length > 0) {
+        instance = yield* Agent37.editInstance({ id: sandboxId, metadata: {} });
+      }
+      const edit = editFields(desired, instance, env);
+      if (Object.keys(edit).length > 0) {
+        yield* session.note(`Updating sandbox ${desired.name}...`);
+        yield* Agent37.editInstance({ id: sandboxId, ...edit });
+      }
+
+      let envApplied = !envChanged;
+
+      if (instance.template !== desired.template) {
+        yield* session.note(`Moving sandbox ${desired.name} to ${desired.template}...`);
+        yield* Agent37.updateInstance({ id: sandboxId, template: desired.template });
+        yield* restoreState(sandboxId, prior);
+        envApplied = true;
+      }
+
+      const resize = resizeFields(desired, instance);
+      if (Object.keys(resize).length > 0) {
+        yield* session.note(`Resizing sandbox ${desired.name}...`);
+        yield* awake(sandboxId, prior);
+        yield* Agent37.resizeInstance({ id: sandboxId, ...resize });
+        yield* restoreState(sandboxId, prior);
+        envApplied = true;
+      }
+
+      if (!envApplied && prior !== "stopped") {
+        yield* session.note(`Restarting sandbox ${desired.name} to apply its environment...`);
+        yield* awake(sandboxId, prior);
+        yield* Agent37.restartInstance({ id: sandboxId });
+        yield* restoreState(sandboxId, prior);
+      }
+
+      const budget = yield* Agent37.getInstanceBudget({ id: sandboxId });
+      const finalBudget =
+        budget.monthly_cap_micros === desired.monthlyBudget
+          ? budget
+          : yield* Agent37.setInstanceBudget({
+              id: sandboxId,
+              monthly_cap_micros: desired.monthlyBudget,
+            });
+
+      instance = yield* settle(sandboxId);
+      return toAttributes(instance, finalBudget, {
+        envHash: desired.envHash,
+        envKeys: desired.envKeys,
+      });
+    }),
+
+    delete: Effect.fn(function* ({ output }) {
+      yield* Agent37.deleteInstance({ id: output.sandboxId }).pipe(
+        Effect.catchTag("ResourceNotFound", () => Effect.void),
+      );
+      yield* waitUntilSettled({
+        resource: `The sandbox ${output.sandboxId}`,
+        observe: observeById(output.sandboxId),
+        settled: (instance) => instance === undefined,
+        state: (instance) => instance?.status ?? "deleted",
+      });
+    }),
+  });

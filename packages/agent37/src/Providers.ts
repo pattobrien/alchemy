@@ -7,6 +7,8 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { Agent37Auth } from "./AuthProvider.ts";
 import { fromAuthProvider } from "./Credentials.ts";
+import { Sandbox, SandboxProvider } from "./Sandbox.ts";
+import { Template, TemplateProvider } from "./Template.ts";
 
 export class Providers extends Provider.ProviderCollection<Providers>()("Agent37") {}
 
@@ -18,7 +20,8 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
  * `AGENT37_API_KEY` (and `AGENT37_API_BASE_URL`) or from the selected profile.
  */
 export const providers = () =>
-  Layer.effect(Providers, Provider.collection([])).pipe(
+  Layer.effect(Providers, Provider.collection([Sandbox, Template])).pipe(
+    Layer.provide([SandboxProvider(), TemplateProvider()]),
     Layer.provideMerge(Layer.succeed(Agent37Retry, DeployRetry.policy)),
     Layer.provideMerge(fromAuthProvider()),
     Layer.provideMerge(FetchHttpClient.layer),

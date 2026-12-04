@@ -9267,6 +9267,9 @@ importers:
 
   packages/agent37:
     dependencies:
+      '@alchemy.run/docker':
+        specifier: workspace:*
+        version: link:../docker
       '@distilled.cloud/agent37':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/agent37
