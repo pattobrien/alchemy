@@ -1,10 +1,13 @@
 import * as Limrun from "@alchemy.run/limrun";
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import * as LimrunSdk from "@distilled.cloud/limrun";
 import * as limrun from "@distilled.cloud/limrun/limrun";
+import * as macos from "@distilled.cloud/limrun/macos";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
+import * as Stream from "effect/Stream";
 import { INSTANCES } from "./fixtures/limit.ts";
 
 const { test } = Test.make({ providers: Limrun.providers(), limit: INSTANCES });
@@ -29,6 +32,26 @@ const expectGone = (sandboxId: string) =>
     Effect.repeat({ schedule: Schedule.spaced("1 second"), until: isGone, times: 15 }),
     Effect.map((instance) => expect(isGone(instance)).toBe(true)),
   );
+
+const guestHardware = (sandboxId: string) =>
+  Effect.gen(function* () {
+    const instance = yield* limrun.getMacosInstance({ id: sandboxId });
+    const connection = LimrunSdk.instanceConnectionFor(instance);
+    const { execId } = yield* macos
+      .createExec({
+        command: "run",
+        commandLine: "sysctl -n hw.ncpu hw.memsize",
+        timeoutSeconds: 20,
+      })
+      .pipe(Effect.provide(connection));
+    const events = yield* Stream.runCollect(macos.streamExecEvents({ execId })).pipe(
+      Effect.provide(connection),
+    );
+    const [cpus, memory] = Array.from(events).flatMap((event) =>
+      event._tag === "Stdout" ? [Number(event.line.trim())] : [],
+    );
+    return { cpus, memoryGiB: Math.round((memory ?? 0) / 2 ** 30) };
+  });
 
 describe.sequential("Limrun.Sandbox", () => {
   test.provider(
@@ -62,6 +85,49 @@ describe.sequential("Limrun.Sandbox", () => {
         yield* stack.destroy();
         yield* expectGone(box.sandboxId);
         expect((yield* observe(box.sandboxId))?.status.terminationReason).toBe("UserRequested");
+      }),
+    { tags, timeout: 120_000 },
+  );
+
+  test.provider(
+    "lookup references a sandbox the stack doesn't manage, and destroy leaves it running",
+    (stack) =>
+      Effect.gen(function* () {
+        yield* stack.destroy();
+
+        const target = yield* limrun.createMacosInstance({
+          wait: true,
+          metadata: { labels: { purpose: "lookup-target" } },
+          spec: { inactivityTimeout: "3m", hardTimeout: "15m" },
+        });
+        const sandboxId = target.metadata.id;
+
+        yield* Effect.gen(function* () {
+          const found = yield* stack.deploy(
+            Effect.gen(function* () {
+              const box = Limrun.Sandbox.lookup({ sandboxId });
+              return {
+                sandboxId: box.sandboxId,
+                labels: box.labels,
+                organizationId: box.organizationId,
+                apiUrl: box.apiUrl,
+              };
+            }),
+          );
+          const observed = yield* observe(sandboxId);
+          expect(found).toEqual({
+            sandboxId,
+            labels: { purpose: "lookup-target" },
+            organizationId: observed?.metadata.organizationId,
+            apiUrl: observed?.status.apiUrl,
+          });
+
+          yield* stack.destroy();
+          const after = yield* observe(sandboxId);
+          expect(after?.metadata.id).toBe(sandboxId);
+          expect(isGone(after)).toBe(false);
+        }).pipe(Effect.ensuring(Effect.ignore(limrun.deleteMacosInstance({ id: sandboxId }))));
+        yield* expectGone(sandboxId);
       }),
     { tags, timeout: 120_000 },
   );
@@ -107,14 +173,21 @@ describe.sequential("Limrun.Sandbox", () => {
   );
 
   test.provider(
-    "a new inactivity timeout replaces the sandbox",
+    "a new inactivity timeout, display name or size replaces the sandbox",
     (stack) =>
       Effect.gen(function* () {
         yield* stack.destroy();
 
-        const program = (inactivityTimeout: Duration.Input) =>
+        const program = (
+          inactivityTimeout: Duration.Input,
+          renamed?: { displayName: string; size: Limrun.SandboxSize },
+        ) =>
           Effect.gen(function* () {
-            return yield* Limrun.Sandbox("Replaced", { ...lifetime, inactivityTimeout });
+            return yield* Limrun.Sandbox("Replaced", {
+              ...lifetime,
+              inactivityTimeout,
+              ...renamed,
+            });
           });
 
         const box = yield* stack.deploy(program("3 minutes"));
@@ -131,8 +204,20 @@ describe.sequential("Limrun.Sandbox", () => {
         yield* expectGone(box.sandboxId);
         expect((yield* observe(replaced.sandboxId))?.status.state).toBe("ready");
 
-        yield* stack.destroy();
+        const resized = yield* stack.deploy(
+          program("4 minutes", { displayName: "alchemy-resized", size: "4c15g" }),
+        );
+        expect(resized.sandboxId).not.toBe(replaced.sandboxId);
+        expect(resized.displayName).toBe("alchemy-resized");
+        expect(resized.size).toBe("4c15g");
         yield* expectGone(replaced.sandboxId);
+        const observedResized = yield* observe(resized.sandboxId);
+        expect(observedResized?.status.state).toBe("ready");
+        expect(observedResized?.metadata.displayName).toBe("alchemy-resized");
+        expect(yield* guestHardware(resized.sandboxId)).toEqual({ cpus: 4, memoryGiB: 15 });
+
+        yield* stack.destroy();
+        yield* expectGone(resized.sandboxId);
       }),
     { tags, timeout: 120_000 },
   );

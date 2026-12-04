@@ -18,7 +18,6 @@ import LimrunWorker from "./fixtures/worker.ts";
 const providers = Layer.mergeAll(Limrun.providers(), Cloudflare.providers());
 const { test, beforeAll, afterAll, deploy, destroy } = Test.make({
   providers,
-  dev: true,
   limit: INSTANCES,
 });
 
@@ -35,7 +34,13 @@ const Stack = Alchemy.Stack(
 const stack = beforeAll(deploy(Stack));
 afterAll.skipIf(!!process.env.NO_DESTROY)(destroy(Stack));
 
-const tags = ["provider:limrun", "provider:limrun:bindings", "provider:cloudflare", "live"];
+const tags = [
+  "provider:limrun",
+  "provider:limrun:bindings",
+  "provider:cloudflare",
+  "provider:cloudflare:worker",
+  "live",
+];
 
 const get = <A>(path: string, decode: (body: unknown) => Effect.Effect<A, Schema.SchemaError>) =>
   Effect.gen(function* () {
@@ -43,7 +48,7 @@ const get = <A>(path: string, decode: (body: unknown) => Effect.Effect<A, Schema
     const client = yield* HttpClient.HttpClient;
     yield* HttpClient.filterStatusOk(client)
       .get(`${url}/health`)
-      .pipe(Effect.retry({ schedule: Schedule.exponential("500 millis"), times: 8 }));
+      .pipe(Effect.retry({ schedule: Schedule.exponential("500 millis"), times: 10 }));
     const res = yield* client.get(`${url}${path}`);
     const body = yield* res.json;
     expect(body).not.toHaveProperty("error");
