@@ -8,7 +8,7 @@
     "dev": "bun run build:client && alchemy dev",
     "deploy": "bun run build:client && alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test"
   },
   "dependencies": {
     "@alchemy.run/better-auth": "workspace:*",
