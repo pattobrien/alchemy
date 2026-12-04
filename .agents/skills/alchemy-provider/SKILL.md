@@ -75,7 +75,7 @@ When the provider already exists (a PR in progress, or a package on
 1. Merge `origin/main` into the branch and type-check the package (see
    **Branch, checkpoints, and PRs**).
 2. Run every check in [review.md](review.md) against the code as it is,
-   and port `scripts/audit-service.ts` (step 2) to get per-service
+   and port `packages/aws/scripts/audit-service.ts` (step 2) to get per-service
    operation coverage.
 3. Rebuild `INDEX.md` from the results: one row per missing resource,
    binding, runtime form, event source, workflow engine, website
@@ -255,7 +255,7 @@ lifecycle-to-operation mapping, bindings, testability, and priority.
 committed record of scope is the overview page below.
 
 Each catalog file also lists **every operation** in the service module,
-classified the way `scripts/audit-service.ts` classifies AWS:
+classified the way `packages/aws/scripts/audit-service.ts` classifies AWS:
 
 | Category | Meaning | Becomes |
 | --- | --- | --- |
@@ -266,7 +266,7 @@ classified the way `scripts/audit-service.ts` classifies AWS:
 
 Read operations a user calls at runtime (get an item, list objects,
 describe a queue's depth) are bindings even when a lifecycle uses them
-too. Port `scripts/audit-service.ts` to the provider before the first
+too. Port `packages/aws/scripts/audit-service.ts` to the provider before the first
 wave (it reads the distilled module and the package and prints the gaps),
 and run it per service at every wave boundary.
 
@@ -353,7 +353,7 @@ writing it is:
 - `.github/workflows/pkg.yml` — the `@alchemy.run[Collapsed]` group;
 - `.gitignore` — `!packages/<provider>/src/globals.d.ts`;
 - `stacks/nuke.ts` — `<Provider>.providers()`;
-- `scripts/with-fake-profiles.sh` — fake CI credentials;
+- `packages/integration-tests/scripts/with-fake-profiles.ts` — fake CI credentials;
 - `scripts/generate-api-reference.ts` and `scripts/fix-api-jsdocs.ts` —
   the package's `src` root and provider prefix;
 - `packages/integration-tests/test/Bundle/ProviderBootstraps.test.ts` —
@@ -455,7 +455,7 @@ Read/Write/ReadWrite services from `AGENTS.md` on top of the per-operation ones.
 Least privilege depends on the cloud's permission model:
 
 - **Per-action permissions** (AWS IAM): grant the operation's actions on
-  the resource ARN, as `scripts/audit-service.ts` checks.
+  the resource ARN, as `packages/aws/scripts/audit-service.ts` checks.
 - **Role-based** (GCP IAM, Azure RBAC): grant the smallest predefined
   role that covers the operation, on the resource, never the project or
   subscription. If the smallest predefined role covers much more than the
@@ -870,7 +870,7 @@ that asserts the response comes through the CDN (a cache header, or the
 CDN hostname) and that a server-rendered route hits the function; a
 `<Framework>.local.test.ts` for `alchemy dev`; and a shared
 `PropSurface.test.ts`. It also gets an `examples/<provider>-website-<framework>`
-example listed in `scripts/test-examples.ts`, and a page under
+example listed in `packages/integration-tests/scripts/test-examples.ts`, and a page under
 `website/src/content/docs/<provider>/frontend/`.
 
 ## Step 8 — close the loop
@@ -992,7 +992,7 @@ workspace project with the layout of `examples/gcp-pubsub-worker`:
   `test/dev.test.ts`.
 
 Register every example in the root `tsconfig.json` references and in
-`scripts/test-examples.ts`, and run its test against the testing profile
+`packages/integration-tests/scripts/test-examples.ts`, and run its test against the testing profile
 before you call it done. Track examples as rows in `INDEX.md` like any
 other deliverable.
 
