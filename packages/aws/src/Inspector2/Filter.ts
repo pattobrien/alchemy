@@ -103,13 +103,11 @@ export interface Filter extends Resource<
  * });
  * ```
  */
-const FilterResource = Resource<Filter>("AWS.Inspector2.Filter");
-
-export { FilterResource as Filter };
+export const Filter = Resource<Filter>("AWS.Inspector2.Filter");
 
 export const FilterProvider = () =>
   Provider.effect(
-    FilterResource,
+    Filter,
     Effect.gen(function* () {
       const toName = (id: string, props: { name?: string }) =>
         props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 128 });

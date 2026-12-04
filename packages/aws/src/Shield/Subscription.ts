@@ -72,9 +72,7 @@ export interface Subscription extends Resource<
  * });
  * ```
  */
-const SubscriptionResource = Resource<Subscription>("AWS.Shield.Subscription");
-
-export { SubscriptionResource as Subscription };
+export const Subscription = Resource<Subscription>("AWS.Shield.Subscription");
 
 // `describeSubscription` fails with the (patched) typed `SubscriptionNotFound`
 // when the account is not subscribed — collapse it to `undefined`.
@@ -94,7 +92,7 @@ const buildAttrs = (subscription: shield.Subscription) => ({
 
 export const SubscriptionProvider = () =>
   Provider.effect(
-    SubscriptionResource,
+    Subscription,
     Effect.gen(function* () {
       return {
         stables: ["subscriptionArn"],

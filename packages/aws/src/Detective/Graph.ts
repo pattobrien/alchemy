@@ -67,9 +67,7 @@ export interface GraphLookup {
  * const existing = AWS.Detective.Graph.lookup({ graphArn: "..." });
  * ```
  */
-const GraphResource = Resource<Graph>("AWS.Detective.Graph");
-
-export { GraphResource as Graph };
+export const Graph = Resource<Graph>("AWS.Detective.Graph");
 
 const buildAttrs = (g: detective.Graph) => ({
   graphArn: g.Arn!,
@@ -78,7 +76,7 @@ const buildAttrs = (g: detective.Graph) => ({
 
 export const GraphProvider = () =>
   Provider.effect(
-    GraphResource,
+    Graph,
     Effect.gen(function* () {
       // Detective allows at most one behavior graph per account/region. Return
       // the first (only) graph, if any.

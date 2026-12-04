@@ -110,9 +110,7 @@ export interface UsagePlanLookup {
  * });
  * ```
  */
-const UsagePlanResource = Resource<UsagePlan>("AWS.ApiGateway.UsagePlan");
-
-export { UsagePlanResource as UsagePlan };
+export const UsagePlan = Resource<UsagePlan>("AWS.ApiGateway.UsagePlan");
 
 const generatedName = (id: string, props: UsagePlanProps) =>
   props.name
@@ -268,7 +266,7 @@ const buildQuotaPatches = (
 
 export const UsagePlanProvider = () =>
   Provider.effect(
-    UsagePlanResource,
+    UsagePlan,
     Effect.gen(function* () {
       return {
         stables: ["id"] as const,
