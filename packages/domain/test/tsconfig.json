@@ -11,6 +11,5 @@
     "moduleResolution": "Bundler",
     "target": "ESNext",
     "lib": ["DOM", "DOM.Iterable", "ES2023"]
-  },
-  "references": [{ "path": "../../alchemy/tsconfig.json" }, { "path": "../tsconfig.json" }]
+  }
 }
