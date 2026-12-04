@@ -22,4 +22,12 @@ export default defineConfig({
       thresholds: process.env.PROVER_PART ? undefined : { functions: 100, branches: 100 },
     },
   },
+  run: {
+    tasks: {
+      test: {
+        command: "vp test",
+        cache: { env: ["MISUSE", "MISUSE_MODULES", "MISUSE_PATHS", "PROVER_PART"] },
+      },
+    },
+  },
 });
