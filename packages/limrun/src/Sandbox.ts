@@ -37,6 +37,7 @@ import {
   type ProgramSource,
   type ProgramState,
 } from "./internal/Program.ts";
+import { restoreSnapshot, waitUntilSaved } from "./internal/Snapshot.ts";
 import type { Providers } from "./Providers.ts";
 
 /** The kind of Limrun instance: `macos` is a full macOS virtual machine. */
@@ -55,6 +56,36 @@ export type SandboxState = limrun.MacOSInstanceState;
 export interface SandboxRole {
   /** Asset permissions, e.g. `asset:*:read`. An empty list grants nothing. */
   permissions: string[];
+}
+
+/** The disk snapshot a sandbox restores from when it starts and saves to when it ends. */
+export interface SandboxSnapshot {
+  /**
+   * The asset name the sandbox saves its disk changes under when it ends,
+   * and restores from when it starts. The sandbox's `role` needs `read`,
+   * `create`, `upload` and `update` on it, e.g. `asset:name/<key>:read`.
+   */
+  key: string;
+  /**
+   * Asset names, or name prefixes, to restore from, tried in order: an exact
+   * name first, then the newest asset whose name starts with it. The role
+   * needs `read` on each.
+   * @default [key]
+   */
+  restoreKeys?: string[];
+  /**
+   * A base64 AES-256 key, 32 random bytes, that encrypts the save and
+   * decrypts the restore. Limrun stores no copy, so a lost key makes the
+   * snapshot unreadable. Generate one with `openssl rand -base64 32`.
+   */
+  encryptionKey?: string | Redacted.Redacted<string>;
+  /**
+   * Guest paths the save leaves out, absolute or relative to the guest
+   * user's home, with `*`, `?`, `[...]` and `**` globs, such as
+   * `~/Library/Caches`. Up to 99: Alchemy always leaves out its own
+   * `~/.alchemy` folder, which holds the program and its environment.
+   */
+  excludePaths?: string[];
 }
 
 /** What bindings attach to a sandbox that runs a program: its process's environment. */
@@ -111,6 +142,14 @@ export interface SandboxProps extends PlatformProps {
    * @default the organization's default
    */
   hardTimeout?: Duration.Input;
+  /**
+   * A disk snapshot that carries the sandbox's disk from one sandbox to the
+   * next. A new sandbox restores it once it is ready, before its program
+   * starts; a sandbox saves to `key` when it ends. Restoring a key that has
+   * no snapshot yet starts from a clean disk. Changing it replaces the
+   * sandbox, and a replacement waits for the old sandbox's save first.
+   */
+  snapshot?: SandboxSnapshot;
   /**
    * Environment variables of the program started from `main`. Changing them
    * restarts the program.
@@ -210,8 +249,8 @@ export type SandboxRuntimeContext = HostRuntimeContext;
  *
  * :::caution
  * Changing `kind`, `size`, `displayName`, `name`, `jurisdiction`,
- * `inactivityTimeout` or `hardTimeout`, or adding or removing `main`,
- * creates a fresh sandbox and ends the old one.
+ * `inactivityTimeout`, `hardTimeout` or `snapshot`, or adding or removing
+ * `main`, creates a fresh sandbox and ends the old one.
  * :::
  *
  * ### Creating a Sandbox
@@ -237,6 +276,28 @@ export type SandboxRuntimeContext = HostRuntimeContext;
  *   jurisdiction: "eu",
  *   inactivityTimeout: "1 hour",
  *   hardTimeout: "8 hours",
+ * });
+ * ```
+ *
+ * ### Snapshots
+ * With `snapshot`, an ended sandbox comes back with its disk: Limrun saves
+ * the disk to an asset under `key` when the sandbox ends, and the sandbox
+ * the next deploy creates restores it before its program starts. The
+ * sandbox's `role` must grant the asset permissions; without `read`, a
+ * snapshot that exists restores nothing. Destroying the stack keeps the
+ * asset.
+ *
+ * **Example:** Resume a sandbox's disk after Limrun ends it
+ * ```typescript
+ * const key = "dev-box/main";
+ *
+ * export const DevBox = Limrun.Sandbox("DevBox", {
+ *   role: {
+ *     permissions: ["read", "create", "upload", "update"].map(
+ *       (verb) => `asset:name/${key}:${verb}`,
+ *     ),
+ *   },
+ *   snapshot: { key, excludePaths: ["~/Library/Caches"] },
  * });
  * ```
  *
@@ -451,6 +512,18 @@ const DEFAULT_SIZE: SandboxSize = "4c15g";
 
 const resolvedOr = <T>(planned: Input<T>, old: T): T => (isResolved<T>(planned) ? planned : old);
 
+const snapshotIdentity = (snapshot: SandboxSnapshot | undefined) =>
+  snapshot === undefined
+    ? undefined
+    : {
+        key: snapshot.key,
+        restoreKeys: snapshot.restoreKeys,
+        encryptionKey: Redacted.isRedacted(snapshot.encryptionKey)
+          ? Redacted.value(snapshot.encryptionKey)
+          : snapshot.encryptionKey,
+        excludePaths: snapshot.excludePaths,
+      };
+
 const replacingProps = (props: SandboxProps) =>
   JSON.stringify({
     kind: props.kind ?? "macos",
@@ -461,6 +534,7 @@ const replacingProps = (props: SandboxProps) =>
     jurisdiction: props.jurisdiction,
     inactivityTimeout: durationMillis(props.inactivityTimeout),
     hardTimeout: durationMillis(props.hardTimeout),
+    snapshot: snapshotIdentity(props.snapshot),
   });
 
 const activeBindings = (bindings: ReadonlyArray<ResourceBinding<SandboxBinding>>) =>
@@ -499,6 +573,7 @@ export const SandboxProvider = () =>
         ],
         diff: Effect.fn(function* ({ news, olds, output }) {
           if (olds === undefined) return undefined;
+          const replace = { action: "replace", deleteFirst: olds.snapshot !== undefined } as const;
           const observed =
             output === undefined ? undefined : yield* observeSandbox(output.kind, output.sandboxId);
           if (output !== undefined && observed === undefined) {
@@ -514,12 +589,13 @@ export const SandboxProvider = () =>
             jurisdiction: resolvedOr(news.jurisdiction, olds.jurisdiction),
             inactivityTimeout: resolvedOr(news.inactivityTimeout, olds.inactivityTimeout),
             hardTimeout: resolvedOr(news.hardTimeout, olds.hardTimeout),
+            snapshot: resolvedOr(news.snapshot, olds.snapshot),
           };
           if (
             (news.main === undefined) !== (olds.main === undefined) ||
             replacingProps(olds) !== replacingProps(replacing)
           ) {
-            return { action: "replace" } as const;
+            return replace;
           }
           const main = news.main;
           if (output === undefined || typeof main !== "string") return undefined;
@@ -611,6 +687,11 @@ export const SandboxProvider = () =>
               times: 2,
             }),
           );
+          if (news.snapshot !== undefined) {
+            yield* restoreSnapshot(final.metadata.id, news.snapshot, session.note).pipe(
+              Effect.provide(Limrun.instanceConnectionFor(final)),
+            );
+          }
           const attrs = toAttributes(kind, final, news.size);
           if (news.main === undefined) return attrs;
 
@@ -625,9 +706,10 @@ export const SandboxProvider = () =>
           }).pipe(Effect.provide(Limrun.instanceConnectionFor(final)));
           return { ...attrs, program };
         }),
-        delete: Effect.fn(function* ({ output }) {
+        delete: Effect.fn(function* ({ output, session }) {
           yield* instanceApi(output.kind).delete({ id: output.sandboxId });
           yield* waitUntilGone(output.kind, output.sandboxId);
+          yield* waitUntilSaved(output.sandboxId, session.note);
         }),
         list: Effect.fn(function* () {
           const found = yield* Effect.forEach(SANDBOX_KINDS, (kind) =>

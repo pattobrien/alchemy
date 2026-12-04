@@ -76,6 +76,73 @@ const guestHardware = (sandboxId: string) =>
     return { cpus, memoryGiB: Math.round((memory ?? 0) / 2 ** 30) };
   });
 
+const snapshotKeyOf = (stage: string, logicalId: string) =>
+  `alchemy-test/${stage.toLowerCase().replaceAll(/[^a-z0-9-]/g, "-")}/${logicalId.toLowerCase()}`;
+
+const snapshotRole = (key: string) => ({
+  permissions: ["read", "create", "upload", "update"].map((verb) => `asset:name/${key}:${verb}`),
+});
+
+const onGuest = <A, E, R>(sandboxId: string, call: Effect.Effect<A, E, R>) =>
+  limrun
+    .getMacosInstance({ id: sandboxId })
+    .pipe(
+      Effect.flatMap((instance) =>
+        call.pipe(Effect.provide(LimrunSdk.instanceConnectionFor(instance))),
+      ),
+    );
+
+const readGuestText = (sandboxId: string, path: string) =>
+  onGuest(
+    sandboxId,
+    macos.getFile({ path }).pipe(
+      Effect.flatMap((file) => Stream.runCollect(file.body)),
+      Effect.map((chunks) =>
+        Array.from(chunks)
+          .map((chunk) => new TextDecoder().decode(chunk))
+          .join(""),
+      ),
+    ),
+  );
+
+const snapshotAssets = (key: string) =>
+  limrun
+    .listAssets({ nameFilter: key, kindFilter: "MacOSSnapshot" })
+    .pipe(Effect.map((assets) => assets.filter((asset) => asset.name === key)));
+
+const deleteSnapshotAssets = (key: string) =>
+  snapshotAssets(key).pipe(
+    Effect.flatMap((assets) =>
+      Effect.forEach(assets, (asset) => limrun.deleteAsset({ assetId: asset.id })),
+    ),
+  );
+
+const expectSavedFrom = (key: string, sandboxId: string) =>
+  snapshotAssets(key).pipe(
+    Effect.map((assets) => assets.find((asset) => asset.metadata?.sourceInstanceId === sandboxId)),
+    Effect.repeat({
+      schedule: Schedule.spaced("2 seconds"),
+      until: (asset) => asset !== undefined,
+      times: 30,
+    }),
+    Effect.map((asset) => expect(asset?.publishedAt).toBeDefined()),
+  );
+
+const expectNoSnapshotAssets = (key: string) =>
+  snapshotAssets(key).pipe(
+    Effect.repeat({
+      schedule: Schedule.spaced("1 second"),
+      until: (assets) => assets.length === 0,
+      times: 10,
+    }),
+    Effect.map((assets) => expect(assets).toEqual([])),
+  );
+
+const liveInstancesOf = (logicalId: string, stage: string) =>
+  limrun
+    .listMacosInstances({ labelSelector: `alchemy.id=${logicalId},alchemy.stage=${stage}` })
+    .pipe(Effect.map((instances) => instances.filter((instance) => !isGone(instance))));
+
 describe.sequential("Limrun.Sandbox", () => {
   test.provider(
     "create a ready sandbox, plan no change on an unchanged redeploy, and destroy it",
@@ -279,6 +346,105 @@ describe.sequential("Limrun.Sandbox", () => {
         yield* stack.destroy();
         yield* expectGone(second.box.sandboxId);
         yield* expectGone(second.dependent.sandboxId);
+      }),
+    { tags, timeout: 120_000 },
+  );
+
+  test.provider(
+    "a sandbox with a snapshot comes back with its disk after Limrun ends it",
+    (stack) =>
+      Effect.gen(function* () {
+        const key = snapshotKeyOf(stack.stage, "Resumable");
+        yield* stack.destroy();
+        yield* deleteSnapshotAssets(key);
+
+        const program = (snapshotKey: string, labels: Record<string, string> = {}) =>
+          Effect.gen(function* () {
+            return yield* Limrun.Sandbox("Resumable", {
+              ...lifetime,
+              labels,
+              role: snapshotRole(key),
+              snapshot: { key: snapshotKey },
+            });
+          });
+
+        const first = yield* stack.deploy(program(key));
+        const fresh = yield* onGuest(first.sandboxId, macos.getSnapshotStatus({}));
+        expect(fresh.restore.phase).toBe("skipped");
+        expect(fresh.restore.reason).toBe("no_match");
+        yield* onGuest(
+          first.sandboxId,
+          macos.putFile({
+            path: "~/alchemy-marker.txt",
+            body: new TextEncoder().encode("resumed"),
+          }),
+        );
+
+        const rekeyed = yield* stack.plan(program(`${key}-next`));
+        expect(rekeyed.resources.Resumable.action).toBe("replace");
+
+        yield* limrun.deleteMacosInstance({ id: first.sandboxId });
+        yield* expectGone(first.sandboxId);
+        yield* expectSavedFrom(key, first.sandboxId);
+
+        const ended = yield* stack.plan(program(key));
+        expect(ended.resources.Resumable.action).toBe("replace");
+
+        const resumed = yield* stack.deploy(program(key));
+        expect(resumed.sandboxId).not.toBe(first.sandboxId);
+        expect(yield* readGuestText(resumed.sandboxId, "~/alchemy-marker.txt")).toBe("resumed");
+        const restored = yield* onGuest(resumed.sandboxId, macos.getSnapshotStatus({}));
+        expect(restored.restore.phase).toBe("restored");
+        expect(restored.restore.matchKind).toBe("exact_hit");
+
+        const relabelled = yield* stack.deploy(program(key, { purpose: "resume" }));
+        expect(relabelled.sandboxId).toBe(resumed.sandboxId);
+        expect(relabelled.labels).toEqual({ purpose: "resume" });
+        const unchanged = yield* onGuest(resumed.sandboxId, macos.getSnapshotStatus({}));
+        expect(unchanged.restore).toEqual(restored.restore);
+
+        yield* stack.destroy();
+        yield* expectGone(resumed.sandboxId);
+        yield* expectSavedFrom(key, resumed.sandboxId);
+        yield* deleteSnapshotAssets(key);
+        yield* expectNoSnapshotAssets(key);
+      }).pipe(
+        Effect.ensuring(
+          stack
+            .destroy()
+            .pipe(
+              Effect.andThen(deleteSnapshotAssets(snapshotKeyOf(stack.stage, "Resumable"))),
+              Effect.ignore,
+            ),
+        ),
+      ),
+    { tags, timeout: 120_000 },
+  );
+
+  test.provider(
+    "a sandbox whose role has no asset permissions fails to restore its snapshot",
+    (stack) =>
+      Effect.gen(function* () {
+        const key = snapshotKeyOf(stack.stage, "Unpermitted");
+        yield* stack.destroy();
+        yield* deleteSnapshotAssets(key);
+
+        const refused = yield* stack
+          .deploy(
+            Effect.gen(function* () {
+              return yield* Limrun.Sandbox("Unpermitted", {
+                ...lifetime,
+                role: { permissions: [] },
+                snapshot: { key },
+              });
+            }),
+          )
+          .pipe(Effect.flip);
+        expect(refused).toBeInstanceOf(Limrun.SnapshotRestoreFailed);
+
+        yield* stack.destroy();
+        expect(yield* liveInstancesOf("Unpermitted", stack.stage)).toEqual([]);
+        yield* expectNoSnapshotAssets(key);
       }),
     { tags, timeout: 120_000 },
   );

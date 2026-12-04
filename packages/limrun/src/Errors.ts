@@ -14,6 +14,14 @@ export class SandboxWaitTimedOut extends Data.TaggedError("Limrun.SandboxWaitTim
   readonly state: string;
 }> {}
 
+/** Limrun could not restore the sandbox's disk snapshot. */
+export class SnapshotRestoreFailed extends Data.TaggedError("Limrun.SnapshotRestoreFailed")<{
+  readonly message: string;
+  readonly sandboxId: string;
+  readonly key: string;
+  readonly reason: string | undefined;
+}> {}
+
 /** Limrun answered with something Alchemy can't use (a missing ETag). */
 export class LimrunUnexpectedResponse extends Data.TaggedError("Limrun.UnexpectedResponse")<{
   readonly message: string;
