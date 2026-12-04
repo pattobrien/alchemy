@@ -223,7 +223,7 @@ describe.sequential("Limrun.Sandbox", () => {
   );
 
   test.provider(
-    "a sandbox Limrun ended is replaced on an unchanged redeploy, and dependents see the new id",
+    "an unchanged redeploy recreates a sandbox Limrun ended, and dependents see the new id",
     (stack) =>
       Effect.gen(function* () {
         yield* stack.destroy();
@@ -243,7 +243,7 @@ describe.sequential("Limrun.Sandbox", () => {
         yield* expectGone(first.box.sandboxId);
 
         const plan = yield* stack.plan(program);
-        expect(plan.resources.Recreated.action).toBe("replace");
+        expect(plan.resources.Recreated.action).toBe("update");
 
         const second = yield* stack.deploy(program);
         expect(second.box.sandboxId).not.toBe(first.box.sandboxId);

@@ -502,7 +502,7 @@ export const SandboxProvider = () =>
           const observed =
             output === undefined ? undefined : yield* observeSandbox(output.kind, output.sandboxId);
           if (output !== undefined && observed === undefined) {
-            return { action: "replace" } as const;
+            return { action: "update", stables: [] };
           }
           if (isOutput(news) || Effect.isEffect(news) || Config.isConfig(news)) return undefined;
           const replacing: SandboxProps = {
