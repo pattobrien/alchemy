@@ -56,10 +56,10 @@ export class ExecNoProcessId extends Data.TaggedError("Agent37.ExecNoProcessId")
 
 /** An environment variable name a shell cannot set: it must match `[A-Za-z_][A-Za-z0-9_]*`. */
 export class InvalidEnvName extends Data.TaggedError("Agent37.InvalidEnvName")<{
-  readonly name: string;
+  readonly envName: string;
 }> {
   override get message() {
-    return `Not a valid environment variable name: ${JSON.stringify(this.name)}`;
+    return `Not a valid environment variable name: ${JSON.stringify(this.envName)}`;
   }
 }
 

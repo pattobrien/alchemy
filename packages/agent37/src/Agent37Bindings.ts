@@ -72,7 +72,9 @@ type ResolveCredentials = Effect.Effect<Checked<Config>>;
 const deployerCredentials = (ambient: Option.Option<ResolveCredentials>): ResolveCredentials =>
   Option.isSome(ambient)
     ? ambient.value
-    : Effect.flatten(Effect.service(Credentials).pipe(Effect.provide(CredentialsFromEnv))).pipe(
+    : Effect.service(Credentials).pipe(
+        Effect.provide(CredentialsFromEnv),
+        Effect.flatten,
         orDieCredentialsUnavailable("Agent37"),
       );
 

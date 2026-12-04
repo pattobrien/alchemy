@@ -361,7 +361,7 @@ done`,
   ): Effect.Effect<string, InvalidEnvName> => {
     const env = Object.entries(options?.env ?? {});
     const invalid = env.find(([name]) => !ENV_NAME.test(name));
-    if (invalid !== undefined) return Effect.fail(new InvalidEnvName({ name: invalid[0] }));
+    if (invalid !== undefined) return Effect.fail(new InvalidEnvName({ envName: invalid[0] }));
     return Effect.succeed(
       [
         ...(timeoutSeconds === undefined

@@ -856,7 +856,7 @@ const settle = (
 const recoverFailed = Effect.fn(function* (instance: Agent37.Instance) {
   if (instance.status !== "failed") return instance;
   yield* Agent37.startInstance({ id: instance.id }).pipe(
-    Effect.catch(() => Effect.fail(failureOf(instance))),
+    Effect.mapError(() => failureOf(instance)),
   );
   return yield* settle(instance.id, LIFECYCLE_BUDGET);
 });
