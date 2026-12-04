@@ -21,7 +21,7 @@ From the repository root, install dependencies with `pnpm install`, then:
 ```sh
 cd examples/cloudflare-neon-prisma
 pnpm deploy
-pnpm test
+pnpm test:live
 pnpm destroy
 ```
 

@@ -13,7 +13,7 @@
     "build": "vite build",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test test/integ.test.ts"
+    "test:live": "bun test test/integ.test.ts"
   },
   "dependencies": {
     "@foldkit/ui": "catalog:",

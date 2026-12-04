@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test"
   },
   "dependencies": {
     "vue": "catalog:",

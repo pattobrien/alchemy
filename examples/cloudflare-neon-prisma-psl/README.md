@@ -29,7 +29,7 @@ cd examples/cloudflare-neon-prisma-psl
 pnpm generate
 pnpm exec tsc --noEmit
 pnpm deploy
-pnpm test
+pnpm test:live
 pnpm destroy
 ```
 

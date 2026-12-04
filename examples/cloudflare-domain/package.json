@@ -14,7 +14,7 @@
     "dev": "alchemy dev",
     "destroy": "alchemy destroy",
     "test": "pnpm -r --filter './packages/*' test",
-    "test:integ": "bun test test/integ.test.ts"
+    "test:live": "bun test test/integ.test.ts"
   },
   "dependencies": {
     "@alchemy.run/axiom": "workspace:*",
