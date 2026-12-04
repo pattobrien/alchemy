@@ -16,7 +16,7 @@
  * Standing prerequisites of gated suites (see floci-fixtures.ts) are
  * provisioned in Floci before the run and removed after it.
  *
- * Usage: node scripts/test-aws-floci.ts [--list] [--dry-run] [--external] [--reset-shared] [alchemy-test args...]
+ * Usage: vp run test:aws:floci [--list] [--dry-run] [--external] [--reset-shared] [alchemy-test args...]
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -363,7 +363,7 @@ const command = Command.make(
     const path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner;
 
-    const repoRoot = path.resolve(import.meta.dirname, "..");
+    const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
     const testPackageRoot = path.join(repoRoot, "packages/integration-tests");
     const awsTestRoot = path.join(testPackageRoot, "test/AWS");
     const providersFile = path.join(repoRoot, "packages/aws/src/Providers.ts");
