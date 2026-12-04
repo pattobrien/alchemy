@@ -78,9 +78,7 @@ export interface Index extends Resource<
  * Search always goes through a view — see `AWS.ResourceExplorer.View` and
  * the `AWS.ResourceExplorer.Search` binding.
  */
-const IndexResource = Resource<Index>("AWS.ResourceExplorer.Index");
-
-export { IndexResource as Index };
+export const Index = Resource<Index>("AWS.ResourceExplorer.Index");
 
 /**
  * `GetIndex` keeps returning the most recent index long after it is
@@ -144,9 +142,9 @@ const toAttrs = (live: re2.GetIndexOutput): Index["Attributes"] => ({
 
 export const IndexProvider = () =>
   Provider.effect(
-    IndexResource,
+    Index,
     Effect.gen(function* () {
-      return IndexResource.Provider.of({
+      return Index.Provider.of({
         stables: ["indexArn"],
 
         read: Effect.fn(function* ({ id }) {
