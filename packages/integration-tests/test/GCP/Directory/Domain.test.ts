@@ -53,9 +53,6 @@ test.provider.skipIf(!runLifecycle || secondaryDomain === undefined)(
       yield* stack.destroy();
 
       const domainName = secondaryDomain ?? "";
-      yield* directory
-        .deleteDomains({ customer, domainName })
-        .pipe(Effect.catchTag("NotFound", () => Effect.void));
 
       const added = yield* stack.deploy(
         Effect.gen(function* () {
