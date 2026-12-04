@@ -46,7 +46,21 @@ export default defineConfig({
     cache: { scripts: false, tasks: true },
     tasks: {
       check: {
-        command: "vp check --continue-on-error",
+        command: [
+          "vp fmt --check",
+          "vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
+        ],
+        cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
+      },
+      lint: {
+        command: [
+          "vp fmt --check",
+          "vp lint --type-aware --report-unused-disable-directives-severity=error",
+        ],
+        cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
+      },
+      typecheck: {
+        command: "vp lint --type-check-only",
         cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
       },
     },
