@@ -741,7 +741,7 @@
   },
   "scripts": {
     "dev": "vp pack --watch",
-    "check": "vp check"
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
@@ -780,6 +780,7 @@
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:cloudflare-test-compat",
     "ws": "catalog:"
   },
