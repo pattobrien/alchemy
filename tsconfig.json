@@ -45,6 +45,9 @@
       "path": "./submodules/distilled/packages/limrun/tsconfig.json"
     },
     {
+      "path": "./submodules/distilled/packages/agent37/tsconfig.json"
+    },
+    {
       "path": "./submodules/distilled/packages/rivet/tsconfig.json"
     },
     {
@@ -179,6 +182,9 @@
     },
     {
       "path": "./packages/limrun/tsconfig.json"
+    },
+    {
+      "path": "./packages/agent37/tsconfig.json"
     },
     {
       "path": "./packages/ai/tsconfig.json"
