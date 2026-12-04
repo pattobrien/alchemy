@@ -8,9 +8,7 @@ upstream has not merged yet.
 
 - The Inngest provider in `packages/inngest`: `BranchEnvironment`, `App`, `DevServer`,
   `EventKey`, `SigningKey`, and `Webhook`. The Inngest tests are in `packages/integration-tests/test/Inngest`.
-- The Linear provider in `packages/alchemy/src/Linear`, with its `alchemy provider linear` commands.
-- Linear registers with the CLI through the `alchemy.contributes` field of
-  `packages/alchemy/package.json`.
+- The Linear provider in `packages/linear`, with its `alchemy provider linear` commands.
 - The `GitHub.App`, `GitHub.AppInstallation`, and `GitHub.DependabotSecret` resources in
   `packages/github`, with the `alchemy provider github` browser commands.
 - The `Browser` service in `packages/alchemy/src/Browser.ts`, a Playwright session that

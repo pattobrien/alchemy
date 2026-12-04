@@ -9306,9 +9306,6 @@ importers:
       '@distilled.cloud/core':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/core
-      '@distilled.cloud/linear':
-        specifier: workspace:*
-        version: link:../../submodules/distilled/packages/linear
       capnweb:
         specifier: 'catalog:'
         version: 0.12.0
@@ -11405,6 +11402,9 @@ importers:
       '@alchemy.run/kubernetes':
         specifier: workspace:*
         version: link:../kubernetes
+      '@alchemy.run/linear':
+        specifier: workspace:*
+        version: link:../linear
       '@alchemy.run/modal':
         specifier: workspace:*
         version: link:../modal
@@ -11525,6 +11525,9 @@ importers:
       '@distilled.cloud/inngest':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/inngest
+      '@distilled.cloud/linear':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/linear
       '@distilled.cloud/modal':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/modal
@@ -11889,6 +11892,31 @@ importers:
       effect:
         specifier: 4.2.0
         version: 4.2.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
+
+  packages/linear:
+    dependencies:
+      '@distilled.cloud/core':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/core
+      '@distilled.cloud/linear':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/linear
+    devDependencies:
+      '@types/bun':
+        specifier: 'catalog:'
+        version: 1.4.3
+      alchemy:
+        specifier: workspace:*
+        version: link:../alchemy
+      effect:
+        specifier: 4.2.0
+        version: 4.2.0
+      playwright-core:
+        specifier: 'catalog:'
+        version: 1.64.0
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
