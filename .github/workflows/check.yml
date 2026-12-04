@@ -19,19 +19,52 @@ concurrency:
 jobs:
   check:
     name: Check
-    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    runs-on: blacksmith-8vcpu-ubuntu-2404
+    timeout-minutes: 15
+    env:
+      RAYON_NUM_THREADS: 2
+      TURBO_RUN_SUMMARY: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Resolve distilled revision
+        id: distilled
+        run: echo "sha=$(git rev-parse HEAD:submodules/distilled)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore distilled git directory
+        id: distilled-git
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/modules/distilled
+          key: distilled-git-${{ steps.distilled.outputs.sha }}
+          restore-keys: |
+            distilled-git-
+
       - name: Checkout distilled
         run: git submodule update --init --depth=1 --checkout -- submodules/distilled
 
+      - name: Save distilled git directory
+        if: ${{ steps.distilled-git.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/modules/distilled
+          key: distilled-git-${{ steps.distilled.outputs.sha }}
+
+      - name: Restore turbo cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            turbo-check-${{ runner.os }}-${{ github.sha }}-
+            turbo-check-${{ runner.os }}-
+
       - name: Restore Astro build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: website/node_modules/.astro
-          key: website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-${{ github.workflow }}-${{ github.run_attempt }}
+          key: website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-${{ github.workflow }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-
             website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-
@@ -44,54 +77,31 @@ jobs:
           install: true
           require-lockfile: true
 
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Check package versions
-        run: pnpm validate:publish-packages
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      # Must run after the type check: it reads distilled's emitted `lib/*.d.ts`,
-      # and stale/missing declarations resolve to `any`.
-      - name: Lint providers
-        run: pnpm lint:providers
-
-      # Type-aware, so it also needs the build above.
-      - name: Run Lint
-        run: pnpm lint
-
-      - name: Run Node Utils tests
-        run: pnpm -C packages/node-utils test
-
-      - name: Run pkg tests
-        run: pnpm -C packages/pkg test
-
-      - name: Run core engine tests
-        run: timeout 300 pnpm test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
-
-      # In memory: no cloud credentials.
-      - name: Run Domain tests
-        run: timeout 240 pnpm test:integration test/Domain --retry 0
-
-      - name: Test CLI launcher
-        run: |
-          timeout 240 pnpm test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
-          timeout 120 pnpm test:integration test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
-
-      - name: Check API JSDocs
-        run: pnpm docs:check-jsdoc
-
-      - name: Check package exports
-        run: pnpm exports:check
+      - name: Generate docs sources
+        run: pnpm check:generate
 
       # An internal PR carrying `deploy-website` gets a full Astro build in
       # website.yml via StaticSite. That build runs the same output validators,
       # so avoid building the site a second time here. Forks still run this
       # check because they cannot access the preview deployment secrets.
-      - name: Check website docs
-        if: >-
-          github.event.pull_request.head.repo.full_name != github.repository ||
-          !contains(github.event.pull_request.labels.*.name, 'deploy-website')
-        run: pnpm docs:check
+      - name: Run checks
+        run: pnpm ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'deploy-website') && 'check:code' || 'check' }}
+
+      - name: Prune turbo cache
+        id: turbo
+        if: ${{ !cancelled() && hashFiles('.turbo/runs/*.json') != '' }}
+        run: node scripts/prune-turbo-cache.ts
+
+      - name: Save turbo cache
+        if: ${{ !cancelled() && steps.turbo.outputs.changed == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Save Astro build cache
+        if: ${{ !cancelled() && hashFiles('website/node_modules/.astro/**') != '' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/node_modules/.astro
+          key: website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-${{ github.workflow }}-${{ github.run_id }}-${{ github.run_attempt }}

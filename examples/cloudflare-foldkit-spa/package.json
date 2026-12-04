@@ -14,7 +14,8 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test": "bun test test/integ.test.ts",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@foldkit/ui": "catalog:",

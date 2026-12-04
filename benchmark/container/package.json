@@ -14,7 +14,9 @@
     "destroy": "alchemy destroy",
     "logs": "alchemy logs",
     "tail": "alchemy logs --tail",
-    "bench": "bun test test/bench.test.ts"
+    "bench": "bun test test/bench.test.ts",
+    "check:types": "tsrs -b",
+    "check:lint": "oxlint -c ../../oxlint.config.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "workspace:*",

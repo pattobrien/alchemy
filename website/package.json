@@ -14,7 +14,8 @@
     "build:llms": "bun scripts/generate-llms-txt.ts",
     "docs:generate": "bun run build:reference && bun run build:llms",
     "docs:build": "bun run build",
-    "docs:check": "bun run docs:generate && DOCS_FAST=1 astro build",
+    "docs:check": "bun run docs:generate && bun run docs:check:site",
+    "docs:check:site": "DOCS_FAST=1 astro build",
     "generate:readme-hero": "bun scripts/generate-readme-hero.ts",
     "generate:patterns": "bun scripts/generate-yantra-patterns.ts",
     "generate:backfill-charts": "bun scripts/generate-backfill-charts.ts",
@@ -23,7 +24,8 @@
     "deploy": "alchemy deploy",
     "dev": "alchemy dev",
     "destroy": "alchemy destroy",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:lint": "oxlint -c ../oxlint.config.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "workspace:*",

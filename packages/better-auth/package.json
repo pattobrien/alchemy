@@ -51,7 +51,9 @@
   "scripts": {
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
-    "test": "alchemy-test"
+    "test": "alchemy-test",
+    "check:types": "tsrs -b",
+    "check:lint": "oxlint -c ../../oxlint.config.ts"
   },
   "dependencies": {
     "@alchemy.run/sql": "workspace:*"

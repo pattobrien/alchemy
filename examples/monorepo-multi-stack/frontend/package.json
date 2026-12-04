@@ -14,7 +14,8 @@
     "destroy": "alchemy destroy",
     "logs": "alchemy logs",
     "tail": "alchemy logs --tail",
-    "test": "bun test"
+    "test": "bun test",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

@@ -13,7 +13,8 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/axiom": "workspace:*",

@@ -11,10 +11,6 @@
 // 2. Copies the repository's LICENSE, NOTICE and, where needed,
 //    THIRD_PARTY_LICENSES.md and README.md into the package.
 // 3. Runs the compile steps in order.
-// 4. For packages consumed from their build output, writes
-//    `<outDir>/.build-stamp`, which `ensure-built.ts` compares against the
-//    sources to decide whether a rebuild is needed.
-//
 // Every phase is timed. Each timing is printed as it finishes, prefixed with
 // the package name, and the build's timings are appended to the package's
 // `.cache/build-timings.jsonl`.
@@ -57,16 +53,8 @@ export interface BuildOptions {
   readonly thirdPartyLicenses?: boolean;
   /** Copy README.md into the package. */
   readonly readme?: boolean;
-  /**
-   * Output directory consumed from its build output in the workspace. A
-   * successful build writes its `.build-stamp` (see ensure-built.ts).
-   */
-  readonly stamp?: string;
   readonly steps: ReadonlyArray<Step>;
 }
-
-/** File recording a successful build inside a stamped output directory. */
-export const stampFile = ".build-stamp";
 
 const workspaceRoot = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -219,7 +207,8 @@ const syncPublishExports = Effect.fn(function* (
   const path = yield* Path.Path;
 
   const packageJsonPath = path.join(packageDirectory, "package.json");
-  const packageJson = JSON.parse(yield* fs.readFileString(packageJsonPath)) as {
+  const current = yield* fs.readFileString(packageJsonPath);
+  const packageJson = JSON.parse(current) as {
     exports: Record<string, string | null>;
     publishConfig?: Record<string, unknown>;
   };
@@ -262,14 +251,13 @@ const syncPublishExports = Effect.fn(function* (
     ),
   );
 
-  yield* fs.writeFileString(
-    packageJsonPath,
+  const next =
     JSON.stringify(
       { ...packageJson, publishConfig: { ...packageJson.publishConfig, exports: published } },
       null,
       2,
-    ) + "\n",
-  );
+    ) + "\n";
+  if (next !== current) yield* fs.writeFileString(packageJsonPath, next);
 });
 
 const copyRepositoryFiles = Effect.fn(function* (packageDirectory: string, options: BuildOptions) {
@@ -286,15 +274,6 @@ const copyRepositoryFiles = Effect.fn(function* (packageDirectory: string, optio
   yield* Effect.forEach(files, (file) =>
     fs.copyFile(path.join(root, file), path.join(packageDirectory, file)),
   );
-});
-
-const writeStamp = Effect.fn(function* (packageDirectory: string, outDir: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const directory = path.join(packageDirectory, outDir);
-  yield* fs.makeDirectory(directory, { recursive: true });
-  const at = DateTime.formatIso(yield* DateTime.now);
-  yield* fs.writeFileString(path.join(directory, stampFile), `${at}\n`);
 });
 
 const now = Clock.currentTimeMillis;
@@ -328,14 +307,6 @@ export const build = (scriptsDirectory: string, options: BuildOptions) =>
         }),
       },
       ...options.steps,
-      ...(options.stamp
-        ? [
-            {
-              name: "write build stamp",
-              run: (directory: string) => writeStamp(directory, options.stamp!),
-            },
-          ]
-        : []),
     ];
 
     // Each line names its package: several packages build in parallel and

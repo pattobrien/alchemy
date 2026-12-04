@@ -13,7 +13,8 @@
     "build": "tsc -b",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "tail": "alchemy logs --tail"
+    "tail": "alchemy logs --tail",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

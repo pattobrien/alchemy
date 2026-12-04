@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check:types": "tsrs -b",
+    "check:lint": "oxlint -c ../oxlint.config.ts"
+  },
   "devDependencies": {
     "@alchemy.run/aws": "workspace:*",
     "@distilled.cloud/aws": "workspace:*",

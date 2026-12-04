@@ -1,12 +1,12 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Command } from "effect/cli";
+import { Argument, Command } from "effect/cli";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as ts from "tsrs/ast";
-import { API, TypeFlags, type Type, type Project } from "tsrs/async";
+import { API, formatDiagnostics, TypeFlags, type Type, type Project } from "tsrs/async";
+import { hasProviders, providerPackages } from "./provider-packages.ts";
 
 /**
  * Lints every `Providers.ts` under a workspace package's `src` (alchemy's
@@ -20,22 +20,6 @@ import { API, TypeFlags, type Type, type Project } from "tsrs/async";
  * For each offending file it reports the specific leaf provider-layer factory
  * call(s) whose requirements include `unknown`.
  */
-
-/** Workspace packages with a `Providers.ts` anywhere under `src`. */
-const providerPackages = Effect.fn(function* (packagesRoot: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const found: Array<string> = [];
-  for (const name of yield* fs.readDirectory(packagesRoot)) {
-    const src = path.join(packagesRoot, name, "src");
-    if (!(yield* fs.exists(src))) continue;
-    const files = yield* fs.readDirectory(src, { recursive: true });
-    if (files.some((file) => path.basename(file) === "Providers.ts")) {
-      found.push(path.join(packagesRoot, name));
-    }
-  }
-  return found.sort((a, b) => a.localeCompare(b));
-});
 
 /**
  * Lints one project's `Providers.ts` files, calling `log` per line of output.
@@ -77,6 +61,11 @@ async function lintProviders(
     const sourceFile = await program.getSourceFile(file);
     if (!sourceFile) throw new Error(`Missing source file ${file}`);
     const rel = relative(sourceFile.fileName);
+    if ((await program.getSemanticDiagnostics(file)).length > 0) {
+      hadError = true;
+      log(`✗ ${rel}  ->  has type errors`);
+      continue;
+    }
     const providersVar = sourceFile.statements
       .filter(ts.isVariableStatement)
       .flatMap((statement) => statement.declarationList.declarations)
@@ -90,6 +79,12 @@ async function lintProviders(
     const signature = (await factoryType.getCallSignatures())[0];
     const returnType = signature ? await checker.getReturnTypeOfSignature(signature) : undefined;
     const overallReq = returnType ? await layerRequirements(returnType) : undefined;
+
+    if ((factoryType.flags | (returnType?.flags ?? 0)) & TypeFlags.Any) {
+      hadError = true;
+      log(`✗ ${rel}  ->  providers() is \`any\``);
+      continue;
+    }
 
     if (!overallReq || !(await containsUnknown(overallReq))) {
       log(`✓ ${rel}`);
@@ -154,11 +149,28 @@ async function lintProviders(
 
 const command = Command.make(
   "lint-providers",
-  {},
-  Effect.fn(function* () {
+  {
+    packages: Argument.Directory("package", { mustExist: true }).pipe(
+      Argument.withDescription("Package directories to lint (defaults to every provider package)"),
+      Argument.atLeast(0),
+    ),
+  },
+  Effect.fn(function* ({ packages: selected }) {
     const path = yield* Path.Path;
     const cwd = yield* Effect.sync(() => process.cwd());
-    const packages = yield* providerPackages(path.resolve(import.meta.dirname, "../packages"));
+    const packages =
+      selected.length > 0
+        ? yield* Effect.forEach(
+            selected,
+            Effect.fnUntraced(function* (selection) {
+              const dir = path.resolve(cwd, selection);
+              if (!(yield* hasProviders(dir))) {
+                return yield* Effect.fail(new Error(`${selection} has no Providers.ts under src.`));
+              }
+              return dir;
+            }),
+          )
+        : yield* providerPackages(path.resolve(import.meta.dirname, "../packages"));
     const api = yield* Effect.acquireRelease(
       Effect.sync(() => new API()),
       (api) => Effect.promise(() => api.close()),
@@ -180,6 +192,15 @@ const command = Command.make(
         ),
       );
       for (const line of lines) yield* Console.log(line);
+      if (!passed) {
+        const diagnostics = yield* Effect.promise(() => project.program.getSemanticDiagnostics());
+        if (diagnostics.length > 0) {
+          yield* Console.error(formatDiagnostics(diagnostics.slice(0, 20), project.program));
+          yield* Console.error(
+            `${path.relative(cwd, tsConfig)} has ${diagnostics.length} type errors.`,
+          );
+        }
+      }
       ok = passed && ok;
     }
     if (!ok) {

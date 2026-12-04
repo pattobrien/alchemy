@@ -86,7 +86,10 @@
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
     "test": "vitest run",
-    "test:coverage": "MISUSE=1 vitest run --coverage"
+    "test:coverage": "MISUSE=1 vitest run --coverage",
+    "check:types": "tsrs -b tsconfig.json test/types/tsconfig.json test/tsconfig.json",
+    "check:lint": "oxlint -c ../../oxlint.config.ts",
+    "lint:providers": "node ../../scripts/lint-providers.ts ."
   },
   "dependencies": {
     "oxc-parser": "catalog:",

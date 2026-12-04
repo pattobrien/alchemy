@@ -68,7 +68,8 @@
   "scripts": {
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
-    "test:vitest": "vitest run --config vitest/vitest.config.ts"
+    "test:vitest": "vitest run --config vitest/vitest.config.ts",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:"

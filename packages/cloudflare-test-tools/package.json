@@ -15,7 +15,9 @@
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
     "e2e": "bun run src/e2e/Cli.ts",
-    "typecheck": "bun run build"
+    "typecheck": "bun run build",
+    "check:types": "tsrs -b",
+    "check:lint": "oxlint -c ../../oxlint.config.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",
