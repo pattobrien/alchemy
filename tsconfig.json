@@ -45,6 +45,9 @@
       "path": "./submodules/distilled/packages/limrun/tsconfig.json"
     },
     {
+      "path": "./submodules/distilled/packages/agent37/tsconfig.json"
+    },
+    {
       "path": "./submodules/distilled/packages/rivet/tsconfig.json"
     },
     {
@@ -179,6 +182,9 @@
     },
     {
       "path": "./packages/limrun/tsconfig.json"
+    },
+    {
+      "path": "./packages/agent37/tsconfig.json"
     },
     {
       "path": "./packages/ai/tsconfig.json"
@@ -501,6 +507,18 @@
     },
     {
       "path": "./examples/modal-functions/tsconfig.json"
+    },
+    {
+      "path": "./examples/agent37-program/tsconfig.json"
+    },
+    {
+      "path": "./examples/agent37-program-async/tsconfig.json"
+    },
+    {
+      "path": "./examples/agent37-worker-sandbox/tsconfig.json"
+    },
+    {
+      "path": "./examples/agent37-agent-sandbox/tsconfig.json"
     },
     {
       "path": "./examples/cloudflare-secrets-store/tsconfig.json"

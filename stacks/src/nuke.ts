@@ -1,3 +1,4 @@
+import * as Agent37 from "@alchemy.run/agent37";
 import * as Archil from "@alchemy.run/archil";
 import * as AWS from "@alchemy.run/aws";
 import * as Boat from "@alchemy.run/boat";
@@ -42,6 +43,7 @@ export default Alchemy.Stack(
       Modal.providers(),
       Boat.providers(),
       Limrun.providers(),
+      Agent37.providers(),
     ),
     state: Cloudflare.state(),
   },

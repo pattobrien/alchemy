@@ -51,6 +51,7 @@ function providersSidebarEntry() {
       { label: "Archil", link: "/archil" },
       { label: "Boat", link: "/boat" },
       { label: "Limrun", link: "/limrun" },
+      { label: "Agent37", link: "/agent37" },
       { label: "AI", link: "/ai" },
       { label: "Prisma", link: "/prisma" },
       { label: "Better Auth", link: "/better-auth" },
@@ -1771,6 +1772,32 @@ export default defineConfig({
           ],
         },
         {
+          label: "Agent37",
+          items: [
+            { label: "Overview", link: "/agent37" },
+            { label: "What is Agent37?", link: "/agent37/what-is-agent37" },
+            { label: "Setup", link: "/agent37/setup" },
+            {
+              label: "Tutorial",
+              items: [{ autogenerate: { directory: "agent37/tutorial" } }],
+            },
+            {
+              label: "Accounts & access",
+              items: [{ label: "Workspace & API key", link: "/agent37/workspace-and-keys" }],
+            },
+            {
+              label: "Sandboxes",
+              items: [
+                { label: "Sandboxes", link: "/agent37/sandboxes" },
+                { label: "Templates", link: "/agent37/templates" },
+                { label: "From a Worker", link: "/agent37/bindings" },
+                { label: "Programs", link: "/agent37/programs" },
+              ],
+            },
+            providerResourcesEntry("Agent37"),
+          ],
+        },
+        {
           label: "Convex",
           items: [
             { label: "Overview", link: "/convex" },
@@ -2614,6 +2641,7 @@ export default defineConfig({
                 { label: "Modal", link: "/ai/modal" },
                 { label: "Archil", link: "/ai/archil" },
                 { label: "Limrun", link: "/ai/limrun" },
+                { label: "Agent37", link: "/ai/agent37" },
                 { label: "Sandbox gateway", link: "/ai/sandbox-gateway" },
                 { label: "Build your own sandbox", link: "/ai/custom-sandboxes" },
               ],

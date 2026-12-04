@@ -28,6 +28,7 @@
     { "path": "../packages/archil/tsconfig.json" },
     { "path": "../packages/boat/tsconfig.json" },
     { "path": "../packages/limrun/tsconfig.json" },
+    { "path": "../packages/agent37/tsconfig.json" },
     { "path": "../packages/modal/tsconfig.json" }
   ]
 }

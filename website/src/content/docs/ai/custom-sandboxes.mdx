@@ -3,7 +3,7 @@ title: Build your own
 description: Write an AI.Sandboxes Layer for a sandbox platform of your own, or one that finds, creates and suspends sandboxes differently from the Layers @alchemy.run/ai ships.
 ---
 
-An [`AI.Sandboxes`](/ai/sandboxes) Layer is three functions over a `key`. `@alchemy.run/ai` ships one for five platforms: [Boat](/ai/boat), [E2B](/ai/e2b), [Daytona](/ai/daytona), [Modal](/ai/modal) and [Archil](/ai/archil). Write your own for a platform it doesn't cover, or when a sandbox should be created, found or stopped another way: a bigger machine, a volume attached, a pool of warm sandboxes.
+An [`AI.Sandboxes`](/ai/sandboxes) Layer is three functions over a `key`. `@alchemy.run/ai` ships one for six platforms: [Boat](/ai/boat), [E2B](/ai/e2b), [Daytona](/ai/daytona), [Modal](/ai/modal), [Archil](/ai/archil) and [Agent37](/ai/agent37). Write your own for a platform it doesn't cover, or when a sandbox should be created, found or stopped another way: a bigger machine, a volume attached, a pool of warm sandboxes.
 
 ## The three operations
 
@@ -66,7 +66,7 @@ The outer Effect runs where the harness is yielded, so the snapshot and the bind
 
 ## Find a sandbox by its key
 
-The key has to be stored on the platform, not in the Durable Object, so an object that was evicted finds its sandbox again. Use whatever the platform can look up: a label on Boat, metadata on E2B, the sandbox's name on Daytona, Modal and Archil. A key is lowercase letters, digits and `-`, at most 48 characters, so it fits all of them.
+The key has to be stored on the platform, not in the Durable Object, so an object that was evicted finds its sandbox again. Use whatever the platform can look up: a label on Boat, metadata on E2B and Agent37, the sandbox's name on Daytona, Modal and Archil. A key is lowercase letters, digits and `-`, at most 48 characters, so it fits all of them.
 
 ## What open returns
 

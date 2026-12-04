@@ -1,0 +1,127 @@
+---
+title: Sandboxes
+description: Declare an Agent37 sandbox in the Stack, and set its template, sleep, type, region, disk, environment, network and ports.
+---
+
+import StateMachine from "../../../components/diagrams/StateMachine.astro";
+
+A **sandbox** is a Linux computer that runs one template. Its disk is mounted at one folder and outlives restarts, sleeps, stops and template changes. Only deleting the sandbox deletes its disk.
+
+## A sandbox runs, sleeps or stops
+
+<StateMachine
+  states={[
+    { id: "running", label: "running", col: 0, row: 0, start: true, tone: "accent" },
+    { id: "sleeping", label: "sleeping", type: "disk billed alone", col: 1, row: 0 },
+    { id: "stopped", label: "stopped", type: "commands fail", col: 0, row: 1 },
+    { id: "deleted", label: "deleted", col: 1, row: 1, end: true },
+  ]}
+  transitions={[
+    { from: "running", to: "sleeping", label: "idle · sleep()", bend: 0.35 },
+    { from: "sleeping", to: "running", label: "request · exec", bend: 0.35 },
+    { from: "running", to: "stopped", label: "stop()", bend: 0.35 },
+    { from: "stopped", to: "running", label: "resume()", bend: 0.35 },
+    { from: "sleeping", to: "deleted", label: "autoDelete" },
+    { from: "stopped", to: "deleted", label: "autoDelete" },
+  ]}
+  caption="With autoSleep, a sandbox sleeps after its idle timeout, and sleep() puts it to sleep at once. Any request to its URLs, or a command, wakes it. A stopped sandbox stays stopped until resume(). With autoDelete, a sandbox that stays asleep or stopped that long is deleted with its disk."
+/>
+
+A sleeping or stopped sandbox stays that way across deploys.
+
+## Declare a sandbox
+
+```typescript title="src/Box.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+
+export const Box = Agent37.Sandbox("Box", {
+  autoSleep: true,
+  idleTimeout: "15 minutes",
+});
+```
+
+Without a `template`, the sandbox runs `agent37-base`, as the `node` user with its disk at `/home/node`. The deploy returns its `sandboxId` and `url`.
+
+## Sleep when idle
+
+`autoSleep` puts the sandbox to sleep once no bytes have moved through its URLs for `idleTimeout`, between 5 minutes and 24 hours. `autoDelete` deletes it once it has stayed asleep or stopped that long, between 1 hour and 365 days:
+
+```typescript
+Agent37.Sandbox("Box", {
+  autoSleep: true,
+  idleTimeout: "10 minutes",
+  autoDelete: "2 hours",
+});
+```
+
+## Move it to another template
+
+`template` names a system template, a workspace template, or another workspace's public template as `{workspaceId}/{name}`. Add `@<version>` to pin a version:
+
+```typescript
+Agent37.Sandbox("Box", { template: "agent37-base@2026.10.24a" });
+```
+
+Changing `template` updates the sandbox in place. Its id, its URL and the files under its disk's folder stay. Everything else is rebuilt from the new image. See [Templates](/agent37/templates).
+
+## Choose its folder, type, region and size
+
+`mountPath` is the folder the disk is mounted at, and the one folder a template change keeps. `type` is `default`, `vm` or `performance`, and `region` is `us`, `eu` or `ap-south`. `eu` and `ap-south` run only `vm` and `performance` sandboxes, which need a funded workspace.
+
+```typescript
+Agent37.Sandbox("Box", { mountPath: "/home/node/work" });
+```
+
+:::caution[Some changes replace the sandbox]
+A new `type`, `region` or `mountPath` replaces the sandbox, which deletes the old one with its disk.
+:::
+
+`resources` sets the shape: 2 vCPU with 4 GB, then 4 vCPU with 8, 16 or 32 GB, and on `vm` or `performance` also 8 vCPU with 64 GB. Memory and disk are whole GB:
+
+```typescript
+Agent37.Sandbox("Box", { resources: { disk: "6 GB" } });
+```
+
+Only the dimensions you set are managed. A change resizes the sandbox in place and restarts its container. A smaller `disk` replaces the sandbox, since disks only grow.
+
+## Set its environment
+
+```typescript
+Agent37.Sandbox("Box", { env: { GREETING: "hello" } });
+```
+
+Values can be `Redacted`. Agent37 never returns a sandbox's environment, so Alchemy keeps a hash of what it sent and compares against that. A change restarts a running sandbox. A stopped sandbox picks it up when it next starts.
+
+## Limit its network
+
+`network` is `"allow-all"` (the default), `"deny-all"`, which blocks DNS too, or an allow list of up to 100 domains and IPv4 addresses or ranges:
+
+```typescript
+Agent37.Sandbox("Box", { network: { allow: ["github.com"] } });
+```
+
+A change reaches the running sandbox within seconds.
+
+## Tag it and cap its spend
+
+`metadata` holds your own key/value pairs. Keys starting with `alchemy::` are rejected: Alchemy writes `alchemy::stack`, `alchemy::stage` and `alchemy::id` there to recognise the sandboxes it owns. `monthlyBudget` caps the sandbox's managed usage each month (managed LLM, Brave search, Composio, Perflo), in micro-USD. Both update in place.
+
+## Reach its ports
+
+`url` is `https://{sandboxId}.agent37.app`, which reaches the template's default port. Every other port has its own URL, `https://{sandboxId}-{port}.agent37.app`. A request needs the workspace key in the `X-Agent37-Key` header.
+
+From a Worker, `getTcpPort` calls a port with the key; see [Sandboxes from a Worker](/agent37/bindings#call-a-port). A program can open its port to anyone; see [Programs](/agent37/programs#its-url-needs-the-workspace-key-unless-its-public).
+
+## Reference a sandbox another stack manages
+
+```typescript
+const box = Agent37.Sandbox.lookup({ sandboxId });
+```
+
+`lookup` reads the sandbox by its id. The Stack can bind it, but never changes or deletes it.
+
+## What a deploy changes
+
+`name`, `metadata`, `env`, `autoSleep`, `idleTimeout`, `autoDelete`, `network`, `template`, `resources` and `monthlyBudget` update in place, keeping the sandbox's id and URL. A new `type`, `region` or `mountPath`, or a smaller disk, replaces it. Destroying the Stack deletes the sandbox with its disk.
+
+Alchemy finds its sandbox by its `alchemy::` metadata. With an explicit `name`, a single sandbox of that name that Alchemy doesn't own is taken over only with `--adopt`.

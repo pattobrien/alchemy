@@ -124,6 +124,9 @@ export const DOCS_TABS: DocsTab[] = [
   hub("Archil", "archil", "Sandboxes", "sandboxes · disks · branches", ["/providers/archil"]),
   hub("Boat", "boat", "Sandboxes", "sandboxes · snapshots · environments", ["/providers/boat"]),
   hub("Limrun", "limrun", "Sandboxes", "macOS sandboxes · programs", ["/providers/limrun"]),
+  hub("Agent37", "agent37", "Sandboxes", "sandboxes · templates · programs", [
+    "/providers/agent37",
+  ]),
   // A page of the AWS hub, listed with the sandbox providers. It owns no
   // prefix, so the page keeps the AWS tab and its sidebar.
   {

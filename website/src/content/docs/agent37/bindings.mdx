@@ -1,0 +1,209 @@
+---
+title: Sandboxes from a Worker
+description: Use Agent37 sandboxes from a Cloudflare Worker or any other host with ConnectSandbox and CreateSandbox — run commands, start background processes, read and write files, call ports, and sleep, stop and resume.
+---
+
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Two bindings give a Worker, a Function or any other host its sandboxes. `ConnectSandbox` works in one sandbox the Stack declares. `CreateSandbox` creates sandboxes from a template while the host runs, and deletes them. Both return a handle with the same commands, files, ports and lifecycle calls.
+
+## The host holds the workspace key
+
+<Tree
+  nodes={[
+    { id: "worker", label: "Api", type: "your Cloudflare Worker", icon: "square-function", specs: [["AGENT37_API_KEY", "secret"]] },
+    {
+      id: "workspace", label: "acme", type: "workspace", icon: "building",
+      areas: ["box", "sam", "other"],
+    },
+    { id: "box", label: "Box", type: "sandbox · in the Stack", parent: "workspace", icon: "box" },
+    { id: "sam", label: "user-sam", type: "sandbox · Api's", parent: "workspace", tone: "accent", icon: "box", specs: [["alchemy::id", "Api"]] },
+    { id: "other", label: "job-7", type: "another app's sandbox", parent: "workspace", tone: "muted", icon: "box" },
+  ]}
+  areas={["worker workspace"]}
+  phoneAreas={["worker", "workspace"]}
+  colGap={7}
+  scopes={[{ on: "workspace", label: "AGENT37_API_KEY" }]}
+  links={[
+    { from: "worker", to: "box", label: "ConnectSandbox" },
+    { from: "worker", to: "sam", label: "CreateSandbox" },
+  ]}
+  caption="The Api Worker connects to Box and creates user-sam. Both bindings give it the workspace key, which reaches every sandbox in acme, another app's job-7 included. CreateSandbox lists and connects only to sandboxes whose metadata names its host, but that is a convenience, not a boundary."
+/>
+
+Agent37 has no narrower key, so each host gets the key you deploy with, as a secret named `AGENT37_API_KEY`. See [Workspace & API key](/agent37/workspace-and-keys#every-host-gets-the-workspace-key).
+
+## Connect to a sandbox the Stack declares
+
+```typescript title="src/Box.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+
+export const Box = Agent37.Sandbox("Box", {
+  autoSleep: true,
+  idleTimeout: "15 minutes",
+});
+```
+
+```typescript title="src/Api.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Effect from "effect/Effect";
+import { HttpServerRequest } from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import { Box } from "./Box.ts";
+
+export default class Api extends Cloudflare.Worker<Api>()(
+  "Api",
+  { main: import.meta.url },
+  Effect.gen(function* () {
+    const box = yield* Agent37.ConnectSandbox(Box);
+
+    return {
+      fetch: Effect.gen(function* () {
+        const request = yield* HttpServerRequest;
+        const url = new URL(request.url, "http://api");
+
+        if (request.method === "POST" && url.pathname === "/exec") {
+          return yield* HttpServerResponse.json(yield* box.exec(yield* request.text));
+        }
+
+        const file = /^\/files\/(?<name>[a-z0-9.-]+)$/.exec(url.pathname)?.groups?.name;
+        if (file !== undefined) {
+          if (request.method === "PUT") {
+            yield* box.files.write(`notes/${file}`, yield* request.text);
+          }
+          const content = yield* box.files.readText(`notes/${file}`);
+          return yield* HttpServerResponse.json({ path: `notes/${file}`, content });
+        }
+
+        if (url.pathname === "/") return HttpServerResponse.text("ok");
+        return HttpServerResponse.text("not found", { status: 404 });
+      }).pipe(Effect.orDie),
+    };
+  }).pipe(Effect.provide(Agent37.ConnectSandboxHttp)),
+) {}
+```
+
+Provide `Agent37.ConnectSandboxHttp` on the Worker. The handle reads the sandbox's id while the Worker runs, from `box.sandboxId`. A sleeping `Box` wakes for the command.
+
+## Create sandboxes from a template
+
+```typescript
+// in the Worker's construction
+const sandboxes = yield* Agent37.CreateSandbox(Repo);
+
+const run = Effect.fn("run")(function* (command: string) {
+  const sandbox = yield* Effect.acquireRelease(sandboxes.create(), (sandbox) =>
+    Effect.ignore(sandbox.delete()),
+  );
+  return yield* sandbox.exec(command, { cwd: REPO, timeout: "1 minute" });
+});
+```
+
+Provide `Agent37.CreateSandboxHttp` on the Worker. `create` waits until the sandbox runs. `acquireRelease` deletes it when the request's scope closes: `run(command).pipe(Effect.scoped)`. Pass a template the Stack declares, or `Agent37.Template.lookup({ name })`. `Agent37.CreateSandbox()` with no template creates from `agent37-base`.
+
+## Keep a sandbox per person
+
+```typescript
+const owned = (user: string) =>
+  Effect.map(sandboxes.list(), (all) =>
+    all.filter((instance) => instance.metadata?.user === user),
+  );
+
+const userSandbox = Effect.fn("userSandbox")(function* (user: string) {
+  const [existing] = yield* owned(user);
+  if (existing !== undefined) return yield* sandboxes.connect(existing.id);
+  const sandbox = yield* sandboxes.create({
+    name: `user-${user}`,
+    metadata: { user },
+    auto_sleep: true,
+  });
+  yield* sandbox.exec(["cp", "-r", REPO, "repo"]);
+  return sandbox;
+});
+```
+
+`create` takes Agent37's own fields: `name`, `metadata`, `auto_sleep`, `resources` and the rest. Each sandbox also carries its host's `alchemy::stack`, `alchemy::stage` and `alchemy::id`, and the binding as `alchemy::binding`. `list`, `get`, `connect` and `delete` see only those sandboxes, and fail with `Agent37.SandboxNotOwned` for any other id.
+
+:::caution[The Stack doesn't delete them]
+Destroying the Stack doesn't delete the sandboxes a host created. Delete each one when its work is done:
+
+```typescript
+yield* Effect.forEach(yield* owned(user), (instance) => sandboxes.delete(instance.id));
+```
+:::
+
+## Run commands
+
+```typescript
+const out = yield* box.exec("echo out; echo err >&2");
+const argv = yield* box.exec(["printf", "%s|%s", "it's", "two words"]);
+const cwd = yield* box.exec("pwd", { cwd: "/tmp" });
+const stdin = yield* box.exec("cat", { stdin: "fed via stdin" });
+```
+
+A string runs with `sh -c`; an array runs without a shell. `exec` returns `exitCode`, `stdout`, `stderr`, and `truncated` when either stream passed Agent37's 512 KB cap. A non-zero exit code is returned, not failed. `cwd` defaults to the image user's home folder, and `env` adds variables. `timeout` kills the command and fails with `Agent37.ExecTimedOut`:
+
+```typescript
+yield* box.exec("sleep 5", { timeout: "1 second" });
+```
+
+## Run a command in the background
+
+```typescript
+const process = yield* box.start(
+  "for i in 1 2 3 4 5; do echo line-$i; echo err-$i >&2; sleep 0.6; done; exit 7",
+  { cwd: "/tmp" },
+);
+const chunks = yield* Stream.runCollect(process.output);
+const { exitCode } = yield* process.wait;
+```
+
+`start` returns a `Process`. Its `output` streams stdout and stderr chunks until the command exits, and `wait` returns its exit code. The command keeps running after the request ends. A later request picks it up by its `processId`:
+
+```typescript
+const attached = yield* box.processes.attach(process.processId);
+yield* attached.kill();
+```
+
+`kill` sends `SIGTERM` to the command's process group, then `SIGKILL` after 5 seconds. A killed command exits with 128 plus the signal. A background command has no stdin.
+
+## Read and write files
+
+```typescript
+yield* box.files.write("/tmp/bindings/text.txt", "hello\nworld");
+const text = yield* box.files.readText("/tmp/bindings/text.txt");
+const bytes = yield* box.files.read("/tmp/bindings/large.bin");
+const entries = yield* box.files.list("/tmp/bindings");
+const stat = yield* box.files.stat("/tmp/bindings/text.txt");
+yield* box.files.makeDir("/tmp/bindings/sub/deeper");
+yield* box.files.remove("/tmp/bindings/gone.txt");
+```
+
+Files are read and written as the image's default user, and a relative path resolves in that user's home folder. Files of any size work. A missing path fails with `Agent37.SandboxFileNotFound`.
+
+## Call a port
+
+```typescript
+const port = yield* box.getTcpPort(8080);
+const response = yield* port.fetch(HttpClientRequest.post("/echo/client?a=1&b=two"));
+```
+
+`port.url` is `https://{sandboxId}-8080.agent37.app`. `fetch` sends the workspace key, and Agent37's edge strips it before the request reaches the sandbox. `getTcpPort()` with no port calls the template's default port.
+
+## Sleep, stop and resume
+
+```typescript
+yield* box.stop();
+yield* box.resume();
+yield* box.sleep();
+const woke = yield* box.exec("cat survivor.txt");
+```
+
+Each call waits until the sandbox reaches its new state. A stopped sandbox fails commands with `InvalidRequest` until `resume()`. A sleeping one wakes for the next command or request. `restart()` restarts its container. `describe()` returns its live state, shape and template.
+
+## Fork, snapshot and more
+
+A sandbox from `CreateSandbox` has two calls a declared one doesn't. `fork()` copies its disk into a new sandbox owned by the same host. `delete()` deletes it with its disk.
+
+Every handle can `snapshot(name)`, which saves the sandbox's disk as the next revision of the workspace template `name`. It also reads the sandbox's `logs()`, `metrics()` and `events()`, creates a `signedUrl(port)` a browser can open for a while with no key, and takes and restores backups with `backup()`, `backups()` and `restore(backupId)`.

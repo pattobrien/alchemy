@@ -36,6 +36,7 @@ const packages = [
   "archil",
   "boat",
   "limrun",
+  "agent37",
   "modal",
   "planetscale",
   "neon",

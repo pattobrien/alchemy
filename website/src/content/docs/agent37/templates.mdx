@@ -1,0 +1,110 @@
+---
+title: Templates
+description: Register a registry image or build a Dockerfile in Agent37's cloud as a template, publish revisions, and start sandboxes from it or from a system template.
+---
+
+import Tree from "../../../components/diagrams/Tree.astro";
+
+A **template** is the image a sandbox runs: a `linux/amd64` image, with the command it runs and the port its URL reaches. Agent37 ships **system templates** named `agent37-…`. Your workspace's templates come from a registry image or from a Dockerfile Agent37 builds on its own machines, so a deploy needs no Docker.
+
+## System templates and your own
+
+<Tree
+  nodes={[
+    {
+      id: "agent37", label: "Agent37", type: "system templates", dashed: true, icon: "layers",
+      areas: ["base hermes"],
+      phoneAreas: ["hermes", "base"],
+    },
+    { id: "base", label: "agent37-base", type: "system template", parent: "agent37", icon: "package" },
+    { id: "hermes", label: "agent37-hermes", type: "system template", parent: "agent37", icon: "package" },
+    {
+      id: "workspace", label: "acme", type: "workspace", icon: "building", colGap: 3,
+      areas: ["box repo", "sam repo"],
+      phoneAreas: ["box", "repo", "sam"],
+    },
+    { id: "repo", label: "Repo", type: "template", parent: "workspace", icon: "package", specs: [["revision", "2"]] },
+    { id: "box", label: "Box", type: "sandbox", parent: "workspace", icon: "box" },
+    { id: "sam", label: "user-sam", type: "sandbox", parent: "workspace", icon: "box" },
+  ]}
+  links={[
+    { from: "base", to: "box", label: "runs" },
+    { from: "repo", to: "sam", label: "runs" },
+  ]}
+  caption="Every workspace can run Agent37's system templates, like agent37-base. Repo is the workspace's own template, now at its second revision. Each sandbox runs one template: Box runs agent37-base, and user-sam runs Repo."
+/>
+
+## Register a registry image
+
+```typescript title="src/Images.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+
+export const MyTemplate = Agent37.Template("MyTemplate", {
+  image: "docker.io/library/busybox:1.37",
+  entrypoint: ["sleep", "infinity"],
+});
+```
+
+`image` is a fully qualified `linux/amd64` registry image of at most 15 GB. Agent37 copies it into private storage once, so pin a tag or digest: pushing the same tag again changes nothing. `registryAuth` logs in to pull a private image, and Agent37 never stores the login.
+
+## Build from a Dockerfile
+
+```typescript title="src/Images.ts"
+import * as Agent37 from "@alchemy.run/agent37";
+import * as Dockerfile from "@alchemy.run/docker/Dockerfile";
+
+export const Repo = Agent37.Template("Repo", {
+  dockerfile: Dockerfile.inline`
+    FROM node:24-bookworm-slim
+    RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git \
+      && rm -rf /var/lib/apt/lists/*
+    RUN npm install -g pnpm
+    RUN git clone --depth 1 https://github.com/sindresorhus/is /opt/repo
+    USER node
+    WORKDIR /home/node
+    CMD ["sleep", "infinity"]
+  `,
+});
+```
+
+An inline Dockerfile builds in an empty context. Set `context` to a directory instead to build the `Dockerfile` there, with its files; `.dockerignore` is honoured. A deploy builds again only when the context's content hash changes. `build.secrets` passes values a `RUN --mount=type=secret` step reads, which never enter the image.
+
+## Set the command and the default port
+
+`entrypoint` replaces the image's `ENTRYPOINT` and `CMD`. `defaultPort` is the port the bare sandbox URL, `https://{sandboxId}.agent37.app`, reaches, 3737 unless you set it. `22022` is reserved for SSH.
+
+```typescript
+Agent37.Template("MyTemplate", {
+  image: "docker.io/library/busybox:1.36",
+  entrypoint: ["sleep", "infinity"],
+  defaultPort: 8080,
+});
+```
+
+## Each change publishes a revision
+
+A new image, a new build and a new `entrypoint` publish a new **revision** under the same name. `description`, `defaultPort` and `public` update in place. A cloud build can't set the command, so the first build of a template with an `entrypoint` publishes two revisions: the build, then the command.
+
+Changing `name` replaces the template. So does switching between `image` and a Dockerfile.
+
+## Use a system template
+
+```typescript
+const base = Agent37.Template.lookup({ name: "agent37-base" });
+```
+
+`lookup` reads a template the Stack doesn't manage: a system template, a workspace template, or `{workspaceId}/{name}`. The Stack never changes or deletes it.
+
+## Start sandboxes from a template
+
+A Worker creates sandboxes from a template with `CreateSandbox`:
+
+```typescript
+const sandboxes = yield* Agent37.CreateSandbox(Repo);
+```
+
+See [Sandboxes from a Worker](/agent37/bindings#create-sandboxes-from-a-template).
+
+## Who owns a template
+
+Agent37 templates carry no labels, so Alchemy recognises its own by name. A generated name is always Alchemy's. An explicit `name` that already exists in the workspace fails the deploy with `OwnedBySomeoneElse`, unless you adopt it. Destroying the Stack deletes its templates.
