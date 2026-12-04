@@ -35,19 +35,14 @@ import type {
   Port,
   Process,
   ProcessOutput,
-  ProcessSelector,
   SandboxOperations,
   StartOptions,
 } from "../SandboxClient.ts";
 
 const encoder = new TextEncoder();
 
-const toBase64 = (data: string | Uint8Array) => {
-  const bytes = typeof data === "string" ? encoder.encode(data) : data;
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-};
+const toBytes = (data: string | Uint8Array) =>
+  typeof data === "string" ? encoder.encode(data) : data;
 
 const seconds = (duration: Duration.Input) =>
   Math.max(1, Math.round(Duration.toMillis(Duration.fromInputUnsafe(duration)) / 1000));
@@ -237,14 +232,19 @@ const makeOperations = (
         Effect.forkScoped,
       );
       const processPid = yield* Deferred.await(started);
-      const selector: ProcessSelector = { pid: processPid };
+      const selector: process.ProcessSelector = {
+        selector: { _tag: "pid", value: processPid },
+      };
       return {
         id: String(processPid),
         pid: processPid,
         output: Stream.fromQueue(queue),
         write: (data) =>
           inSandbox(
-            process.sendProcessInput({ process: selector, input: { stdin: toBase64(data) } }),
+            process.sendProcessInput({
+              process: selector,
+              input: { input: { _tag: "stdin", value: toBytes(data) } },
+            }),
           ).pipe(Effect.asVoid),
         closeStdin: () =>
           inSandbox(process.closeProcessStdin({ process: selector })).pipe(Effect.asVoid),
@@ -319,14 +319,19 @@ const makeOperations = (
               ...(options.tag ? { tag: options.tag } : {}),
             })
             .pipe(streamInSandbox, (events) => attachTo(events));
-          const selector: ProcessSelector = { pid: proc.pid };
+          const selector: process.ProcessSelector = {
+            selector: { _tag: "pid", value: proc.pid },
+          };
           return {
             id: proc.id,
             pid: proc.pid,
             output: proc.output.pipe(Stream.map((chunk) => chunk.data)),
             write: (data: string | Uint8Array) =>
               inSandbox(
-                process.sendProcessInput({ process: selector, input: { pty: toBase64(data) } }),
+                process.sendProcessInput({
+                  process: selector,
+                  input: { input: { _tag: "pty", value: toBytes(data) } },
+                }),
               ).pipe(Effect.asVoid),
             resize: (size: { readonly cols: number; readonly rows: number }) =>
               inSandbox(process.updateProcess({ process: selector, pty: { size } })).pipe(

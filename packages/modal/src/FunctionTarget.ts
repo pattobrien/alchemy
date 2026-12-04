@@ -41,6 +41,21 @@ const PARAM_TYPE = {
   bytes: "PARAM_TYPE_BYTES",
 } as const;
 
+const defaultOf = (value: functions.ClassParameterSpecDefaultOneof | undefined) => {
+  switch (value?._tag) {
+    case "stringDefault":
+      return { stringValue: value.value };
+    case "intDefault":
+      return { intValue: value.value };
+    case "bytesDefault":
+      return { bytesValue: value.value };
+    case "boolDefault":
+      return { boolValue: value.value };
+    default:
+      return {};
+  }
+};
+
 /**
  * Serialize class parameters as Modal's `ClassParameterSet`, in the class's
  * schema order with its defaults applied, as Modal's clients do: the bytes
@@ -61,10 +76,7 @@ const serializeParameters = Effect.fn(function* (
       parameters.push({
         name,
         type: spec.type ?? "PARAM_TYPE_UNSPECIFIED",
-        stringValue: spec.stringDefault,
-        intValue: spec.intDefault,
-        bytesValue: spec.bytesDefault,
-        boolValue: spec.boolDefault,
+        ...defaultOf(spec.defaultOneof),
       });
       continue;
     }
@@ -75,11 +87,7 @@ const serializeParameters = Effect.fn(function* (
           ? { name, type: PARAM_TYPE.number, intValue: String(Math.trunc(value)) }
           : typeof value === "boolean"
             ? { name, type: PARAM_TYPE.boolean, boolValue: value }
-            : {
-                name,
-                type: PARAM_TYPE.bytes,
-                bytesValue: Buffer.from(value).toString("base64"),
-              },
+            : { name, type: PARAM_TYPE.bytes, bytesValue: value },
     );
   }
   return yield* Effect.sync(() => serializeClassParameters(parameters));

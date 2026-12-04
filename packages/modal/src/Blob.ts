@@ -34,14 +34,15 @@ export const uploadBlob = Effect.fn(function* (ops: BlobOps, bytes: Uint8Array) 
     contentSha256Base64: digests.sha256,
     contentLength: String(bytes.length),
   });
-  if (!created.blobId || !created.uploadUrl) {
+  const upload = created.uploadTypeOneof;
+  if (!created.blobId || upload?._tag !== "uploadUrl" || !upload.value) {
     return yield* new BlobTransferFailed({
       message: `Modal asked for a multipart upload of ${bytes.length} bytes, which this client doesn't send`,
     });
   }
   // A presigned upload URL Modal handed back: used as-is.
   const response = yield* ops.http.execute(
-    HttpClientRequest.put(created.uploadUrl).pipe(
+    HttpClientRequest.put(upload.value).pipe(
       HttpClientRequest.bodyUint8Array(bytes, "application/octet-stream"),
       HttpClientRequest.setHeader("content-md5", digests.md5),
     ),

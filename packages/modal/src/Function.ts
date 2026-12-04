@@ -271,8 +271,13 @@ const scheduleOf = (schedule: FunctionSchedule | undefined): functions.Schedule 
   schedule === undefined
     ? undefined
     : "cron" in schedule
-      ? { cron: { cronString: schedule.cron, timezone: schedule.timezone ?? "UTC" } }
-      : { period: { seconds: seconds(schedule.period) } };
+      ? {
+          scheduleOneof: {
+            _tag: "cron",
+            value: { cronString: schedule.cron, timezone: schedule.timezone ?? "UTC" },
+          },
+        }
+      : { scheduleOneof: { _tag: "period", value: { seconds: seconds(schedule.period) } } };
 
 const retriesOf = (
   retries: number | FunctionRetries | undefined,

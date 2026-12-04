@@ -202,24 +202,36 @@ const INPUT = {
 } as const;
 
 const modelSource = (model: EndpointModel): endpoint.EndpointModelSource => {
-  if ("repoId" in model) return { baseModelRepoId: model.repoId };
+  if ("repoId" in model) return { source: { _tag: "baseModelRepoId", value: model.repoId } };
   if ("huggingface" in model) {
     return {
-      custom: {
-        baseModelRepoId: model.baseModel,
-        huggingface: {
-          repoId: model.huggingface,
-          revision: model.revision,
-          huggingfaceToken: model.token,
+      source: {
+        _tag: "custom",
+        value: {
+          baseModelRepoId: model.baseModel,
+          location: {
+            _tag: "huggingface",
+            value: {
+              repoId: model.huggingface,
+              revision: model.revision,
+              huggingfaceToken: model.token,
+            },
+          },
         },
       },
     };
   }
   const volume = model.volume as { readonly volumeId?: string };
   return {
-    custom: {
-      baseModelRepoId: model.baseModel,
-      modalVolume: { volumeId: volume.volumeId ?? "", modelPath: model.path },
+    source: {
+      _tag: "custom",
+      value: {
+        baseModelRepoId: model.baseModel,
+        location: {
+          _tag: "modalVolume",
+          value: { volumeId: volume.volumeId ?? "", modelPath: model.path },
+        },
+      },
     },
   };
 };
@@ -336,9 +348,11 @@ export const EndpointProvider = () =>
                   (news.servingMode ?? "dedicated") === "shared"
                     ? "ENDPOINT_SERVING_MODE_SHARED"
                     : "ENDPOINT_SERVING_MODE_DEDICATED",
-                computeRegion: news.regions
-                  ? { explicit: { regions: news.regions } }
-                  : { auto: {} },
+                computeRegion: {
+                  placement: news.regions
+                    ? { _tag: "explicit", value: { regions: news.regions } }
+                    : { _tag: "auto", value: {} },
+                },
                 // Modal routes an endpoint through exactly one region.
                 proxyRegions: [news.routingRegion ?? DEFAULT_ROUTING_REGION],
                 unauthenticated: news.unauthenticated ?? false,

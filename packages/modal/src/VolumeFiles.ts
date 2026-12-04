@@ -115,15 +115,15 @@ export const writeVolumeFile = Effect.fn(function* (
 ) {
   const bytes = yield* toBytes(data);
   const blocks = yield* Effect.sync(() => {
-    const out: { readonly data: Uint8Array; readonly sha256: string }[] = [];
+    const out: { readonly data: Uint8Array; readonly sha256: Uint8Array }[] = [];
     for (let offset = 0; offset === 0 || offset < bytes.length; offset += BLOCK_SIZE) {
       const block = bytes.subarray(offset, offset + BLOCK_SIZE);
-      out.push({ data: block, sha256: createHash("sha256").update(block).digest("base64") });
+      out.push({ data: block, sha256: createHash("sha256").update(block).digest() });
       if (bytes.length === 0) break;
     }
     return out;
   });
-  const putResponses = new Map<number, string>();
+  const putResponses = new Map<number, Uint8Array>();
   for (let round = 0; round < 3; round++) {
     const { missingBlocks } = yield* ops.putFiles({
       volumeId,
@@ -156,9 +156,7 @@ export const writeVolumeFile = Effect.fn(function* (
           message: `Uploading block ${index} of ${path} failed with HTTP ${response.status}`,
         });
       }
-      const body = yield* response.arrayBuffer;
-      const encoded = yield* Effect.sync(() => Buffer.from(body).toString("base64"));
-      putResponses.set(index, encoded);
+      putResponses.set(index, new Uint8Array(yield* response.arrayBuffer));
     }
   }
   return yield* new VolumeTransferError({

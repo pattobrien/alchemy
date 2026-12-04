@@ -101,7 +101,9 @@ export const PersistentSandboxProvider = () =>
         read: Effect.fn(function* ({ output }) {
           if (output === undefined) return undefined;
           const found = yield* persistent
-            .getPersistentSandbox({ persistentSandboxId: output.persistentSandboxId })
+            .getPersistentSandbox({
+              lookup: { _tag: "persistentSandboxId", value: output.persistentSandboxId },
+            })
             .pipe(Effect.catchTag("PersistentSandboxNotFound", () => Effect.undefined));
           return found?.persistentSandboxId ? output : undefined;
         }),
@@ -110,7 +112,9 @@ export const PersistentSandboxProvider = () =>
           // Observe: the box still exists.
           if (output !== undefined) {
             const found = yield* persistent
-              .getPersistentSandbox({ persistentSandboxId: output.persistentSandboxId })
+              .getPersistentSandbox({
+                lookup: { _tag: "persistentSandboxId", value: output.persistentSandboxId },
+              })
               .pipe(Effect.catchTag("PersistentSandboxNotFound", () => Effect.undefined));
             if (found?.persistentSandboxId) return output;
           }

@@ -111,11 +111,11 @@ const contextMount = Effect.fn(function* (
     );
     const known = yield* ops.putFile({ sha256Hex });
     if (!known.exists) {
-      const upload =
+      const dataOneof: mount.MountPutFileRequestDataOneof =
         file.data.length > MAX_INLINE_BYTES
-          ? { dataBlobId: yield* uploadBlob(ops.blobs, file.data) }
-          : { data: yield* Effect.sync(() => Buffer.from(file.data).toString("base64")) };
-      const put = yield* ops.putFile({ sha256Hex, ...upload });
+          ? { _tag: "dataBlobId", value: yield* uploadBlob(ops.blobs, file.data) }
+          : { _tag: "data", value: file.data };
+      const put = yield* ops.putFile({ sha256Hex, dataOneof });
       if (!put.exists) {
         return yield* new ImageBuildUnexpectedResponse({
           message: `Modal didn't store build context file ${file.filename}`,

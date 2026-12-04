@@ -49,12 +49,12 @@ const encodeInput = Effect.fn(function* (
         message: `Arguments aren't CBOR-encodable: ${String(cause)}`,
       }),
   });
-  const payload =
+  const argsOneof: functions.FunctionInputArgsOneof =
     bytes.length > MAX_INLINE_BYTES
-      ? { argsBlobId: yield* uploadBlob(blobs, bytes) }
-      : { args: yield* Effect.sync(() => Buffer.from(bytes).toString("base64")) };
+      ? { _tag: "argsBlobId", value: yield* uploadBlob(blobs, bytes) }
+      : { _tag: "args", value: bytes };
   return {
-    ...payload,
+    argsOneof,
     dataFormat: "DATA_FORMAT_CBOR",
     methodName: method,
   } satisfies functions.FunctionInput;
@@ -74,11 +74,13 @@ const decodeOutput = Effect.fn(function* (
       traceback: result?.traceback,
     });
   }
-  const bytes = result.dataBlobId
-    ? yield* downloadBlob(blobs, result.dataBlobId)
-    : result.data
-      ? yield* Effect.sync(() => new Uint8Array(Buffer.from(result.data!, "base64")))
-      : undefined;
+  const data = result.dataOneof;
+  const bytes =
+    data?._tag === "dataBlobId"
+      ? yield* downloadBlob(blobs, data.value)
+      : data?._tag === "data" && data.value.length > 0
+        ? data.value
+        : undefined;
   if (bytes === undefined) return null;
   return yield* Effect.try({
     try: () => decodeCbor(bytes),

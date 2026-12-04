@@ -45,17 +45,19 @@ export const ReadServerHttp = Layer.effect(
           ),
         requests: (query) =>
           Effect.flatMap(functionId, (id) =>
-            ops.requests(
-              "limit" in query
-                ? { functionId: id, tail: { count: query.limit } }
-                : {
-                    functionId: id,
-                    range: {
-                      since: timestampOf(query.since),
-                      until: timestampOf(query.until ?? Date.now()),
+            ops.requests({
+              functionId: id,
+              queryOneof:
+                "limit" in query
+                  ? { _tag: "tail", value: { count: query.limit } }
+                  : {
+                      _tag: "range",
+                      value: {
+                        since: timestampOf(query.since),
+                        until: timestampOf(query.until ?? Date.now()),
+                      },
                     },
-                  },
-            ),
+            }),
           ).pipe(
             Effect.map((response) =>
               (response.requests ?? []).map((request) => ({

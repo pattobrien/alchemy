@@ -502,8 +502,22 @@ export interface SandboxTarget {
 }
 
 /** The text of a command's output stream, from its router read chunks. */
-const streamText = (chunks: ReadonlyArray<{ readonly data?: string }>) =>
-  Buffer.concat(chunks.map((chunk) => Buffer.from(chunk.data ?? "", "base64"))).toString("utf8");
+const streamText = (chunks: ReadonlyArray<{ readonly data: Uint8Array }>) =>
+  Buffer.concat(chunks.map((chunk) => chunk.data)).toString("utf8");
+
+const toBytes = (data: string | Uint8Array) =>
+  typeof data === "string" ? new TextEncoder().encode(data) : data;
+
+const exitCodeOf = (status: router.TaskExecWaitResponseExitStatus | undefined) => {
+  switch (status?._tag) {
+    case "code":
+      return status.value;
+    case "signal":
+      return 128 + status.value;
+    default:
+      return -1;
+  }
+};
 
 const decodeBase64 = (data: string) =>
   Effect.sync(() => new Uint8Array(Buffer.from(data, "base64")));
@@ -549,12 +563,15 @@ const definitionOf = (
   proxyId: options.proxy?.proxyId,
   includeOidcIdentityToken: options.includeOidcIdentityToken,
   includeX509Svid: options.includeX509Svid,
-  openPorts: {
-    ports: [
-      ...(options.encryptedPorts ?? []).map((port) => ({ port })),
-      ...(options.unencryptedPorts ?? []).map((port) => ({ port, unencrypted: true })),
-      ...(options.h2Ports ?? []).map((port) => ({ port, tunnelType: tunnelTypeOf(true) })),
-    ],
+  openPortsOneof: {
+    _tag: "openPorts",
+    value: {
+      ports: [
+        ...(options.encryptedPorts ?? []).map((port) => ({ port })),
+        ...(options.unencryptedPorts ?? []).map((port) => ({ port, unencrypted: true })),
+        ...(options.h2Ports ?? []).map((port) => ({ port, tunnelType: tunnelTypeOf(true) })),
+      ],
+    },
   },
   enableSnapshot: options.enableSnapshot,
   customDomain: options.customDomain,
@@ -609,10 +626,10 @@ const redirectOf = (
   redirect === undefined
     ? undefined
     : redirect === "block"
-      ? { block: {} }
+      ? { redirect: { _tag: "block", value: {} } }
       : "proxy" in redirect
-        ? { viaProxy: { proxyId: redirect.proxy.proxyId } }
-        : { viaSidecar: { sidecarName: redirect.sidecar } };
+        ? { redirect: { _tag: "viaProxy", value: { proxyId: redirect.proxy.proxyId } } }
+        : { redirect: { _tag: "viaSidecar", value: { sidecarName: redirect.sidecar } } };
 
 const outboundPolicyOf = (policy: OutboundPolicy): sandbox.OutboundPolicy => ({
   tlsDecryption: {
@@ -621,37 +638,46 @@ const outboundPolicyOf = (policy: OutboundPolicy): sandbox.OutboundPolicy => ({
   routes: policy.routes.map((route): sandbox.OutboundPolicyRoute => {
     if ("ip" in route) {
       return {
-        ip: {
-          cidrs: [...route.ip.cidrs],
-          ports: portsOf(route.ip.ports),
-          transport: transportOf(route.ip.transport),
-          redirect: redirectOf(route.ip.redirect),
+        route: {
+          _tag: "ip",
+          value: {
+            cidrs: [...route.ip.cidrs],
+            ports: portsOf(route.ip.ports),
+            transport: transportOf(route.ip.transport),
+            redirect: redirectOf(route.ip.redirect),
+          },
         },
       };
     }
     if ("tls" in route) {
       return {
-        tls: {
-          domains: [...route.tls.domains],
-          ports: portsOf(route.tls.ports),
-          redirect: redirectOf(route.tls.redirect),
+        route: {
+          _tag: "tls",
+          value: {
+            domains: [...route.tls.domains],
+            ports: portsOf(route.tls.ports),
+            redirect: redirectOf(route.tls.redirect),
+          },
         },
       };
     }
     if ("https" in route) {
       return {
-        https: {
-          domains: [...route.https.domains],
-          ports: portsOf(route.https.ports),
-          headerReplacements: route.https.headerReplacements?.map((r) => ({
-            secretId: r.secret?.secretId,
-            headers: r.headers,
-          })),
-          redirect: redirectOf(route.https.redirect),
+        route: {
+          _tag: "https",
+          value: {
+            domains: [...route.https.domains],
+            ports: portsOf(route.https.ports),
+            headerReplacements: route.https.headerReplacements?.map((r) => ({
+              secretId: r.secret?.secretId,
+              headers: r.headers,
+            })),
+            redirect: redirectOf(route.https.redirect),
+          },
         },
       };
     }
-    return { any: { redirect: redirectOf(route.any.redirect) } };
+    return { route: { _tag: "any", value: { redirect: redirectOf(route.any.redirect) } } };
   }),
 });
 
@@ -761,7 +787,9 @@ export const sandboxHandle = (
   ) =>
     Effect.gen(function* () {
       const id = yield* taskId;
-      const access = yield* ops.getCommandRouterAccess({ taskId: id });
+      const access = yield* ops.getCommandRouterAccess({
+        target: { _tag: "taskId", value: id },
+      });
       if (!access.url || !access.jwt) {
         return yield* new SandboxUnexpectedResponse({
           message: `Modal returned no command router for sandbox ${sandboxId}`,
@@ -794,7 +822,7 @@ export const sandboxHandle = (
     // command under an id we choose, then read its output streams while
     // waiting for it to exit.
     const id = yield* taskId;
-    const access = yield* ops.getCommandRouterAccess({ taskId: id });
+    const access = yield* ops.getCommandRouterAccess({ target: { _tag: "taskId", value: id } });
     if (!access.url || !access.jwt) {
       return yield* new SandboxUnexpectedResponse({
         message: `Modal returned no command router for sandbox ${sandboxId}`,
@@ -822,7 +850,7 @@ export const sandboxHandle = (
         taskId: id,
         execId,
         offset: "0",
-        data: yield* encodeBase64(options.stdin),
+        data: toBytes(options.stdin),
         eof: true,
       });
     }
@@ -839,7 +867,7 @@ export const sandboxHandle = (
       { concurrency: "unbounded" },
     );
     return {
-      exitCode: exit.code ?? (exit.signal !== undefined ? 128 + exit.signal : -1),
+      exitCode: exitCodeOf(exit.exitStatus),
       stdout,
       stderr,
     };
@@ -848,7 +876,7 @@ export const sandboxHandle = (
   /** The task and its router access, for the router calls of one command. */
   const routerAccess = Effect.gen(function* () {
     const id = yield* taskId;
-    const access = yield* ops.getCommandRouterAccess({ taskId: id });
+    const access = yield* ops.getCommandRouterAccess({ target: { _tag: "taskId", value: id } });
     if (!access.url || !access.jwt) {
       return yield* new SandboxUnexpectedResponse({
         message: `Modal returned no command router for sandbox ${sandboxId}`,
@@ -887,21 +915,21 @@ export const sandboxHandle = (
     let stdinOffset = 0;
     const write = (data: string | Uint8Array, eof = false) =>
       Effect.gen(function* () {
-        const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
+        const bytes = toBytes(data);
         const offset = stdinOffset;
         stdinOffset += bytes.length;
         yield* stdinWrite({
           taskId: id,
           execId,
           offset: String(offset),
-          data: yield* encodeBase64(bytes),
+          data: bytes,
           eof,
         });
       });
     /** One output of the command, each chunk as it arrives. */
     const output = (fileDescriptor: router.TaskExecStdioFileDescriptor) =>
       follow({ taskId: id, execId, offset: "0", fileDescriptor }).pipe(
-        Stream.map((item) => new Uint8Array(Buffer.from(item.data, "base64"))),
+        Stream.map((item) => item.data),
         Stream.filter((bytes) => bytes.length > 0),
       );
     if (options.stdin !== undefined) yield* write(options.stdin, true);
@@ -910,7 +938,7 @@ export const sandboxHandle = (
       write,
       output,
       wait: Effect.map(wait({ taskId: id, execId }), (exit) => ({
-        exitCode: exit.code ?? (exit.signal !== undefined ? 128 + exit.signal : -1),
+        exitCode: exitCodeOf(exit.exitStatus),
       })),
     };
   });
@@ -1141,7 +1169,9 @@ export const sandboxHandle = (
         ),
       ),
     snapshotDirectory: (path) =>
-      viaRouter(routerOps.snapshotDirectory, (op, task) => op({ taskId: task, path })).pipe(
+      viaRouter(routerOps.snapshotDirectory, (op, task) =>
+        op({ taskId: task, path: toBytes(path) }),
+      ).pipe(
         Effect.flatMap((response) =>
           response.imageId
             ? Effect.succeed({ imageId: response.imageId })
@@ -1150,7 +1180,7 @@ export const sandboxHandle = (
       ),
     mountDirectory: (path, snapshot) =>
       viaRouter(routerOps.mountDirectory, (op, task) =>
-        op({ taskId: task, path, imageId: snapshot.imageId }),
+        op({ taskId: task, path: toBytes(path), imageId: snapshot.imageId }),
       ).pipe(Effect.asVoid),
     setNetworkAccess: (access) =>
       viaRouter(routerOps.setNetworkAccess, (op, task) =>
@@ -1192,7 +1222,7 @@ export const sandboxHandle = (
         offset: "0",
         fileDescriptor: "SANDBOX_STDIO_FILE_DESCRIPTOR_STDOUT",
       }).pipe(
-        Stream.map((item) => Buffer.from(item.data, "base64")),
+        Stream.map((item) => item.data),
         Stream.interruptWhen(Effect.sleep(`${seconds(options.timeout) ?? 5} seconds`)),
         Stream.runCollect,
       );
@@ -1362,7 +1392,9 @@ export const persistentSandboxHandle = (
 ): RawPersistentSandboxHandle => ({
   persistentSandboxId,
   session: Effect.fn(function* () {
-    const { currentSandboxId } = yield* ops.getPersistent({ persistentSandboxId });
+    const { currentSandboxId } = yield* ops.getPersistent({
+      lookup: { _tag: "persistentSandboxId", value: persistentSandboxId },
+    });
     // `currentSandboxId` is the most recent session, running or finished. A
     // zero-timeout wait reports a result only once that session has ended.
     if (currentSandboxId) {

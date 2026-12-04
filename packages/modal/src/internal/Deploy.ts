@@ -93,9 +93,11 @@ const builderVersionOf = Effect.fn(function* (pinned: string | undefined) {
 export const entrypointMount = Effect.fn(function* (appId: string) {
   const bytes = new TextEncoder().encode(ENTRYPOINT_SOURCE);
   const hash = yield* sha256(bytes);
-  const data = yield* Effect.sync(() => Buffer.from(bytes).toString("base64"));
   for (let attempt = 0; attempt < 10; attempt++) {
-    const { exists } = yield* mount.mountPutFile({ sha256Hex: hash, data });
+    const { exists } = yield* mount.mountPutFile({
+      sha256Hex: hash,
+      dataOneof: { _tag: "data", value: bytes },
+    });
     if (exists) break;
   }
   const { mountId } = yield* mount.mountGetOrCreate({
@@ -299,7 +301,9 @@ export const publishFunction = (
       const published = new Set(Object.values(functionIds));
       const definitionIds: Record<string, string> = {};
       for (const object of appLayout?.objects ?? []) {
-        const definitionId = object.functionHandleMetadata?.definitionId;
+        const handle = object.handleMetadataOneof;
+        const definitionId =
+          handle?._tag === "functionHandleMetadata" ? handle.value.definitionId : undefined;
         if (object.objectId && definitionId && published.has(object.objectId)) {
           definitionIds[object.objectId] = definitionId;
         }

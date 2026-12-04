@@ -43,7 +43,10 @@ test.provider(
       const withSchedule = yield* functions.functionGetById({
         functionId: scheduled.fn.functionId,
       });
-      expect(withSchedule.function?.schedule?.cron?.cronString).toBe("0 0 1 1 *");
+      expect(withSchedule.function?.schedule?.scheduleOneof).toMatchObject({
+        _tag: "cron",
+        value: { cronString: "0 0 1 1 *" },
+      });
 
       // A new name is a new function; the old name leaves the App.
       const renamed = yield* stack.deploy(

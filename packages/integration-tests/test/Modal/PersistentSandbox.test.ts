@@ -51,7 +51,7 @@ test.provider.skipIf(!entitled)(
 
       const box = yield* stack.deploy(deployBox("/root"));
       const found = yield* persistent.getPersistentSandbox({
-        persistentSandboxId: box.persistentSandboxId,
+        lookup: { _tag: "persistentSandboxId", value: box.persistentSandboxId },
       });
       expect(found.persistentSandboxId).toBe(box.persistentSandboxId);
 
@@ -65,7 +65,9 @@ test.provider.skipIf(!entitled)(
 
       yield* stack.destroy();
       const after = yield* persistent
-        .getPersistentSandbox({ persistentSandboxId: replaced.persistentSandboxId })
+        .getPersistentSandbox({
+          lookup: { _tag: "persistentSandboxId", value: replaced.persistentSandboxId },
+        })
         .pipe(Effect.catchTag("PersistentSandboxNotFound", () => Effect.succeed(undefined)));
       expect(after?.currentSandboxId ?? "").toBe("");
     }),
