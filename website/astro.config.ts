@@ -10,7 +10,15 @@ import tailwindcss from "@tailwindcss/vite";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
 import starlightBlog from "starlight-blog";
+import { sourceRoots } from "../scripts/generate-api-reference.ts";
 import { JSDOC_COPY_STYLE } from "../scripts/jsdoc-blocks.ts";
+import {
+  apiReference,
+  providerApiReferenceEntry,
+  providerResourcesEntry,
+  providerResourcesGroup,
+  readReferenceRedirects,
+} from "./plugins/api-reference.ts";
 import { buildOutputChecks, noindexPaths } from "./plugins/build-output.ts";
 import { jsdocCopyHandler, jsdocMarkdownStyle } from "./plugins/jsdoc-copy.ts";
 import {
@@ -19,7 +27,6 @@ import {
   markdownFiles,
   type MarkdownFilesOptions,
 } from "./src/copy-editor/index.ts";
-import providersSidebar from "./src/generated/providers-sidebar.json" with { type: "json" };
 import { rewriteReferenceLinks } from "./src/reference-links.ts";
 
 /**
@@ -70,68 +77,11 @@ function providersSidebarEntry() {
   };
 }
 
-/**
- * A cloud hub's "API Reference" section: that provider's slice of the generated
- * alphabetical list of reference pages below Guides.
- * A hub that fronts several provider namespaces (e.g. SQL + Drizzle) passes
- * them all and gets one merged API Reference group.
- *
- * @param {...string} providers Provider labels / directory names (e.g. "Cloudflare")
- */
-function providerResourcesEntry(...providers: string[]) {
-  const entryItems = (provider: string) => {
-    const group = providersSidebar.find((p) => p.label === provider);
-    if (group) return group.items;
-    return [{ autogenerate: { directory: `providers/${provider}`, collapsed: true } }];
-  };
-  // A single provider's tree is inlined; a multi-namespace hub nests each
-  // provider under its own subgroup so same-named resources (SQL.D1 vs
-  // Drizzle.D1) stay distinguishable.
-  const items =
-    providers.length === 1
-      ? entryItems(providers[0])
-      : providers.map((provider) => ({
-          label: provider,
-          collapsed: true,
-          items: entryItems(provider),
-        }));
-  return { label: "API Reference", collapsed: false, items };
-}
-
 function sortFrontendItems(items: readonly { label: string; link: string }[]) {
   return items.toSorted((a, b) => {
     const overviewOrder = Number(b.label === "Overview") - Number(a.label === "Overview");
     return overviewOrder || a.label.localeCompare(b.label, "en", { sensitivity: "base" });
   });
-}
-
-type ReferenceItem =
-  | { label: string; link: string }
-  | { label: string; items: readonly ReferenceItem[] };
-
-function providerApiReferenceEntry(...providers: string[]) {
-  const flatten = (
-    items: readonly ReferenceItem[],
-    prefix: readonly string[],
-  ): { label: string; link: string }[] =>
-    items.flatMap((item) => {
-      if ("items" in item) {
-        // Generated category and service groups can share a name.
-        return flatten(item.items, prefix.at(-1) === item.label ? prefix : [...prefix, item.label]);
-      }
-      return [{ label: [...prefix, item.label].join("."), link: item.link }];
-    });
-
-  return {
-    label: "API Reference",
-    collapsed: false,
-    items: providers.flatMap((provider) =>
-      flatten(
-        providersSidebar.find((group) => group.label === provider)?.items ?? [],
-        providers.length > 1 ? [provider] : [],
-      ),
-    ),
-  };
 }
 
 /**
@@ -183,6 +133,7 @@ function copyMarkdownSources(): AstroIntegration {
     hooks: {
       "astro:build:done": async ({ dir }) => {
         const outDir = fileURLToPath(dir);
+        const redirects = await readReferenceRedirects();
 
         /**
          * @param {string} srcDir
@@ -218,7 +169,10 @@ function copyMarkdownSources(): AstroIntegration {
               if (opts.lowercase) rel = rel.toLowerCase();
               const target = path.join(outDir, rel);
               await fs.mkdir(path.dirname(target), { recursive: true });
-              await fs.writeFile(target, rewriteReferenceLinks(await fs.readFile(full, "utf8")));
+              await fs.writeFile(
+                target,
+                rewriteReferenceLinks(redirects, await fs.readFile(full, "utf8")),
+              );
             }),
           );
         }
@@ -2099,7 +2053,7 @@ export default defineConfig({
                 },
               ],
             },
-            { ...providerResourcesEntry("BetterAuth"), label: "Reference" },
+            providerResourcesGroup("Reference", "BetterAuth"),
           ],
         },
         {
@@ -2198,7 +2152,7 @@ export default defineConfig({
                 { label: "Observability", link: "/domain/observability" },
               ],
             },
-            { ...providerResourcesEntry("Domain"), label: "Reference" },
+            providerResourcesGroup("Reference", "Domain"),
           ],
         },
         {
@@ -2696,6 +2650,7 @@ export default defineConfig({
         // dark-only site overrides to nothing.
         starlightBlog({ recentPostCount: Number.MAX_SAFE_INTEGER, navigation: "none" }),
         markdownContentOverride(),
+        apiReference({ roots: sourceRoots }),
       ],
       routeMiddleware: ["./src/blog-sidebar.ts", "./src/docs-tabs-sidebar.ts", "./src/favicon.ts"],
     }),
