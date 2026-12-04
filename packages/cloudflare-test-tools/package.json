@@ -12,7 +12,7 @@
     "./miniflare-module": "./src/miniflare/miniflare-module.ts"
   },
   "scripts": {
-    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error"
+    "check": "vp check"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",

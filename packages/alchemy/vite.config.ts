@@ -8,10 +8,7 @@ export default defineConfig({
       test: {
         command: "alchemy-test",
         cache: false,
-        dependsOn: [
-          "@alchemy.run/cloudflare-runtime#build",
-          "@alchemy.run/frontend-frameworks#build",
-        ],
+        dependsOn: ["@alchemy.run/frontend-frameworks#build"],
       },
     },
   },
