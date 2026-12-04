@@ -13,7 +13,7 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test": "vitest run",
-    "test:integ": "bun test test/integ.test.ts"
+    "test:live": "bun test test/integ.test.ts"
   },
   "dependencies": {
     "@alchemy.run/ai": "workspace:*",
