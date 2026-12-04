@@ -68,11 +68,7 @@ jobs:
         run: git submodule update --init --depth=1 --checkout -- submodules/distilled
 
       - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
-        with:
-          cache: true
-          install: true
-          require-lockfile: true
+        uses: ./.github/actions/setup-pnpm
 
       - name: Build packages
         run: pnpm build:pkg
