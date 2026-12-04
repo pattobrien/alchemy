@@ -27,11 +27,11 @@ describe("loadProjectModule", () => {
 
 describe("resolveProjectPackageDirectory", () => {
   it("resolves the directory containing a package's package.json", async () => {
-    const dir = await run(resolveProjectPackageDirectory(packageRoot, "vite"));
+    const dir = await run(resolveProjectPackageDirectory(packageRoot, "effect"));
     const packageJson = JSON.parse(
       await NodeFsPromises.readFile(NodePath.join(dir, "package.json"), "utf8"),
     ) as { name: string };
-    expect(packageJson.name).toBe("vite");
+    expect(packageJson.name).toBe("effect");
   });
 
   it("resolves an ESM-only package that does not export package.json", async () => {
