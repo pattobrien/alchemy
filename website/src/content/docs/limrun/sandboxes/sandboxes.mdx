@@ -48,6 +48,29 @@ export const Mac = Limrun.Sandbox("Mac", {
 
 Once Limrun has ended a declared sandbox, the next deploy creates a new one, with a new `sandboxId` and an empty disk.
 
+## Keep the disk across sandboxes
+
+With `snapshot`, the new sandbox starts from the old one's disk. Limrun saves the disk under `key` when a sandbox ends, and the next sandbox restores it before its program starts:
+
+```typescript title="src/Mac.ts"
+const key = "dev-box/main";
+
+export const Mac = Limrun.Sandbox("Mac", {
+  role: {
+    permissions: ["read", "create", "upload", "update"].map(
+      (verb) => `asset:name/${key}:${verb}`,
+    ),
+  },
+  snapshot: { key, excludePaths: ["~/Library/Caches"] },
+});
+```
+
+Only the disk comes back. Running processes don't, and the `sandboxId` is new. A key with no snapshot yet starts from a clean disk.
+
+A `role` you set must grant `read`, `create`, `upload` and `update` on the key. If it doesn't, the deploy fails with `Limrun.SnapshotPermissionsMissing` before a sandbox is created. Alchemy can't check the organization's default role, used when `role` is left out.
+
+Changing `snapshot` creates a fresh sandbox. Destroying the Stack keeps the saved disk.
+
 ## Label a sandbox
 
 Labels tag a sandbox, and you can list sandboxes by them. Keys hold letters, digits, `-`, `_` and `.`, and start and end with a letter or digit:
