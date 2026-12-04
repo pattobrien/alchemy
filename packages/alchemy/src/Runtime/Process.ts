@@ -9,7 +9,7 @@ import type { HttpEffect } from "../Http.ts";
 import * as Http from "../Http.ts";
 import * as Output from "../Output.ts";
 import { packEnvValue, unpackEnvValue } from "../RuntimeContext.ts";
-import { serveSandboxAgent, type SandboxAgentConfig } from "../SandboxAgent.ts";
+import { bearerToken, serveSandboxAgent, type SandboxAgentConfig } from "../SandboxAgent.ts";
 import { SANDBOX_IDLE_TIMEOUT_ENV, SANDBOX_TOKEN_ENV } from "../SandboxAgentClient.ts";
 import { ManagedHttpShutdown } from "./ManagedHttpShutdown.ts";
 
@@ -171,7 +171,7 @@ const sandboxAgentConfig = (): SandboxAgentConfig | undefined => {
   if (token === undefined || token === "") return undefined;
   const idleTimeoutMs = Number(process.env[SANDBOX_IDLE_TIMEOUT_ENV]);
   return {
-    token,
+    authorize: bearerToken(token),
     idleTimeoutMs: Number.isFinite(idleTimeoutMs) && idleTimeoutMs > 0 ? idleTimeoutMs : undefined,
   };
 };

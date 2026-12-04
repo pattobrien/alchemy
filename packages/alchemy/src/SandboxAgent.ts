@@ -45,20 +45,29 @@ import { Terminals } from "./Terminal.ts";
  * methods: it runs commands, streams processes, reads and writes files and
  * opens terminals inside the machine it runs on.
  *
- * Every RPC call needs the sandbox's bearer token. The program's own `fetch`
+ * Every RPC call must pass the agent's authorizer. The program's own `fetch`
  * routes are not gated.
  */
 
+/** Decides whether an RPC call may run, from the `Authorization` header it carries. */
+export type SandboxAgentAuthorizer = (authorization: string | undefined) => Effect.Effect<boolean>;
+
 /** How a sandbox agent is started. */
 export interface SandboxAgentConfig {
-  /** Bearer token every RPC call must carry. */
-  readonly token: string;
+  /** Which RPC calls may run. {@link bearerToken} admits the holders of one shared token. */
+  readonly authorize: SandboxAgentAuthorizer;
   /**
    * Exit the process when nothing has called the sandbox for this long, in
    * milliseconds. A request in flight or an attached output stream keeps it
    * alive.
    */
   readonly idleTimeoutMs?: number;
+  /**
+   * Called every two seconds with how long the agent has had nothing to do,
+   * in milliseconds: `0` while a request is in flight or an output stream is
+   * attached.
+   */
+  readonly onIdle?: (idleMillis: number) => Effect.Effect<void>;
 }
 
 // Output a late subscriber still gets: a process that printed and exited
@@ -448,21 +457,25 @@ const makeSandboxAgent = Effect.fn(function* (activity: { streams: number }) {
   } satisfies SandboxAgentRpc & { readonly scope: Scope.Scope };
 });
 
-const authorized = (header: string | undefined, token: string): boolean => {
+/** Admits the calls that carry `token` as their bearer token. */
+export const bearerToken = (token: string): SandboxAgentAuthorizer => {
   const expected = `Bearer ${token}`;
-  if (header === undefined || header.length !== expected.length) return false;
-  // Compare every character, so the time taken says nothing about the token.
-  let difference = 0;
-  for (let i = 0; i < expected.length; i++) {
-    difference |= header.charCodeAt(i) ^ expected.charCodeAt(i);
-  }
-  return difference === 0;
+  return (header) =>
+    Effect.sync(() => {
+      if (header === undefined || header.length !== expected.length) return false;
+      // Compare every character, so the time taken says nothing about the token.
+      let difference = 0;
+      for (let i = 0; i < expected.length; i++) {
+        difference |= header.charCodeAt(i) ^ expected.charCodeAt(i);
+      }
+      return difference === 0;
+    });
 };
 
 /**
  * Wraps a program's HTTP handler with the sandbox agent: RPC calls reach the
  * program's own methods (`shape`) and the agent's `sandbox.*` methods, and
- * need the sandbox's bearer token. Everything else goes to `fallback`, the
+ * must pass `config.authorize`. Everything else goes to `fallback`, the
  * program's `fetch`.
  */
 export const serveSandboxAgent = Effect.fn(function* <Req = never>(
@@ -482,16 +495,25 @@ export const serveSandboxAgent = Effect.fn(function* <Req = never>(
     process.once("SIGTERM", () => process.exit(143));
   });
 
+  const idleMillis = Effect.map(Clock.currentTimeMillis, (now) =>
+    activity.requests === 0 && activity.streams === 0 ? now - activity.lastRequest : 0,
+  );
+
+  const onIdle = config.onIdle;
+  if (onIdle !== undefined) {
+    yield* idleMillis.pipe(
+      Effect.flatMap(onIdle),
+      Effect.repeat(Schedule.spaced(Duration.seconds(2))),
+      Effect.forkIn(scope),
+    );
+  }
+
   const idleTimeoutMs = config.idleTimeoutMs;
   if (idleTimeoutMs !== undefined && idleTimeoutMs > 0) {
-    yield* Clock.currentTimeMillis.pipe(
-      Effect.map((now) => {
-        const idle =
-          activity.requests === 0 &&
-          activity.streams === 0 &&
-          now - activity.lastRequest >= idleTimeoutMs;
+    yield* idleMillis.pipe(
+      Effect.map((idle) => {
         // Exiting the program stops the machine it is the main process of.
-        if (idle) process.exit(0);
+        if (idle >= idleTimeoutMs) process.exit(0);
       }),
       Effect.repeat(
         Schedule.spaced(Duration.millis(Math.max(1000, Math.min(15_000, idleTimeoutMs / 4)))),
@@ -504,7 +526,7 @@ export const serveSandboxAgent = Effect.fn(function* <Req = never>(
     const request = yield* HttpServerRequest;
     if (
       rpcMethodOf(request) !== undefined &&
-      !authorized(request.headers["authorization"], config.token)
+      !(yield* config.authorize(request.headers["authorization"]))
     ) {
       return HttpServerResponse.text("Unauthorized", { status: 401 });
     }
@@ -575,7 +597,7 @@ export const runSandboxAgent = Effect.fn(function* (command: ReadonlyArray<strin
 
   const handler = yield* serveSandboxAgent(
     {
-      token: env.token,
+      authorize: bearerToken(env.token),
       idleTimeoutMs:
         Number.isFinite(env.idleTimeoutMs) && env.idleTimeoutMs > 0 ? env.idleTimeoutMs : undefined,
     },
