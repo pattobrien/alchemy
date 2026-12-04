@@ -119,13 +119,11 @@ export interface AutomationRule extends Resource<
  * });
  * ```
  */
-const AutomationRuleResource = Resource<AutomationRule>("AWS.SecurityHub.AutomationRule");
-
-export { AutomationRuleResource as AutomationRule };
+export const AutomationRule = Resource<AutomationRule>("AWS.SecurityHub.AutomationRule");
 
 export const AutomationRuleProvider = () =>
   Provider.effect(
-    AutomationRuleResource,
+    AutomationRule,
     Effect.gen(function* () {
       const toName = (id: string, props: { ruleName?: string }) =>
         props.ruleName

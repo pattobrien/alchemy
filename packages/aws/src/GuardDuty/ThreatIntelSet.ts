@@ -135,9 +135,7 @@ export type ThreatIntelSetLookup =
  * const trusted = AWS.GuardDuty.ThreatIntelSet.lookup({ detectorId, name: "trusted" });
  * ```
  */
-const ThreatIntelSetResource = Resource<ThreatIntelSet>("AWS.GuardDuty.ThreatIntelSet");
-
-export { ThreatIntelSetResource as ThreatIntelSet };
+export const ThreatIntelSet = Resource<ThreatIntelSet>("AWS.GuardDuty.ThreatIntelSet");
 
 const threatIntelSetArn = (
   region: string,
@@ -152,7 +150,7 @@ const ACTIVE_STATUSES = ["ACTIVE", "ACTIVATING"];
 
 export const ThreatIntelSetProvider = () =>
   Provider.effect(
-    ThreatIntelSetResource,
+    ThreatIntelSet,
     Effect.gen(function* () {
       const toName = (id: string, props: { name?: string }) =>
         props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 64 });

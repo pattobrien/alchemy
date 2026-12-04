@@ -170,9 +170,7 @@ export interface DataLake extends Resource<
  * });
  * ```
  */
-const DataLakeResource = Resource<DataLake>("AWS.SecurityLake.DataLake");
-
-export { DataLakeResource as DataLake };
+export const DataLake = Resource<DataLake>("AWS.SecurityLake.DataLake");
 
 /**
  * The data lake failed to reach `COMPLETED` in one of the configured Regions.
@@ -254,7 +252,7 @@ const observeDataLakesIfOnboarded = observeDataLakes.pipe(
 
 export const DataLakeProvider = () =>
   Provider.effect(
-    DataLakeResource,
+    DataLake,
     Effect.gen(function* () {
       // Bounded wait (~90s) for every desired Region to finish onboarding.
       // A FAILED createStatus is surfaced as a typed error; still-PENDING

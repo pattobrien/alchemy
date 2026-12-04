@@ -73,9 +73,7 @@ export interface AdminAccount extends Resource<
  * });
  * ```
  */
-const AdminAccountResource = Resource<AdminAccount>("AWS.FMS.AdminAccount");
-
-export { AdminAccountResource as AdminAccount };
+export const AdminAccount = Resource<AdminAccount>("AWS.FMS.AdminAccount");
 
 // `getAdminAccount` throws `ResourceNotFoundException` when no FMS admin has
 // been designated — collapse to `undefined`.
@@ -86,7 +84,7 @@ const getAdmin = pinFms(fms.getAdminAccount({})).pipe(
 
 export const AdminAccountProvider = () =>
   Provider.effect(
-    AdminAccountResource,
+    AdminAccount,
     Effect.gen(function* () {
       // Association is asynchronous; the FMS role transitions CREATING → READY.
       const waitUntilReady = getAdmin.pipe(

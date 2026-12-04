@@ -44,13 +44,11 @@ export interface UsagePlanKey extends Resource<
  * });
  * ```
  */
-const UsagePlanKeyResource = Resource<UsagePlanKey>("AWS.ApiGateway.UsagePlanKey");
-
-export { UsagePlanKeyResource as UsagePlanKey };
+export const UsagePlanKey = Resource<UsagePlanKey>("AWS.ApiGateway.UsagePlanKey");
 
 export const UsagePlanKeyProvider = () =>
   Provider.effect(
-    UsagePlanKeyResource,
+    UsagePlanKey,
     Effect.gen(function* () {
       return {
         stables: ["usagePlanId", "keyId"] as const,
