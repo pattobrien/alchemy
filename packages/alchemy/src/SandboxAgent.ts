@@ -1,3 +1,4 @@
+import * as NodeCrypto from "node:crypto";
 import { constants } from "node:os";
 import type * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -49,8 +50,16 @@ import { Terminals } from "./Terminal.ts";
  * routes are not gated.
  */
 
-/** Decides whether an RPC call may run, from the `Authorization` header it carries. */
-export type SandboxAgentAuthorizer = (authorization: string | undefined) => Effect.Effect<boolean>;
+/** An RPC call, as the agent's authorizer sees it. */
+export interface SandboxAgentCall {
+  /** The call's `Authorization` header. */
+  readonly authorization: string | undefined;
+  /** The RPC method called, such as `sandbox.exec`. */
+  readonly method: string;
+}
+
+/** Decides whether an RPC call may run. */
+export type SandboxAgentAuthorizer = (call: SandboxAgentCall) => Effect.Effect<boolean>;
 
 /** How a sandbox agent is started. */
 export interface SandboxAgentConfig {
@@ -63,9 +72,11 @@ export interface SandboxAgentConfig {
    */
   readonly idleTimeoutMs?: number;
   /**
-   * Called every two seconds with how long the agent has had nothing to do,
-   * in milliseconds: `0` while a request is in flight or an output stream is
-   * attached.
+   * Called every two seconds with how long no caller has used the agent, in
+   * milliseconds: `0` while an admitted call is in flight or an output stream
+   * is attached. A process or terminal nobody is attached to does not count
+   * as use, and neither does a refused call. A call that fails or takes more
+   * than ten seconds is skipped.
    */
   readonly onIdle?: (idleMillis: number) => Effect.Effect<void>;
 }
@@ -169,7 +180,7 @@ const toCommand = (
  * one scope that is never closed: they end when they exit or the machine
  * stops.
  */
-const makeSandboxAgent = Effect.fn(function* (activity: { streams: number }) {
+const makeSandboxAgent = Effect.fn(function* (activity: { streams: number; lastRequest: number }) {
   const spawner = Option.getOrUndefined(
     yield* Effect.serviceOption(ChildProcessSpawner.ChildProcessSpawner),
   );
@@ -221,9 +232,10 @@ const makeSandboxAgent = Effect.fn(function* (activity: { streams: number }) {
         });
         return Stream.concat(Stream.fromIterable(snapshot), Stream.fromQueue(queue)).pipe(
           Stream.ensuring(
-            Effect.sync(() => {
+            Effect.map(Clock.currentTimeMillis, (now) => {
               replay.subscribers.delete(queue);
               activity.streams--;
+              activity.lastRequest = now;
             }),
           ),
         );
@@ -459,17 +471,13 @@ const makeSandboxAgent = Effect.fn(function* (activity: { streams: number }) {
 
 /** Admits the calls that carry `token` as their bearer token. */
 export const bearerToken = (token: string): SandboxAgentAuthorizer => {
-  const expected = `Bearer ${token}`;
-  return (header) =>
-    Effect.sync(() => {
-      if (header === undefined || header.length !== expected.length) return false;
-      // Compare every character, so the time taken says nothing about the token.
-      let difference = 0;
-      for (let i = 0; i < expected.length; i++) {
-        difference |= header.charCodeAt(i) ^ expected.charCodeAt(i);
-      }
-      return difference === 0;
-    });
+  const digest = (value: string) => NodeCrypto.createHash("sha256").update(value).digest();
+  const expected = digest(`Bearer ${token}`);
+  return ({ authorization }) =>
+    Effect.sync(
+      () =>
+        authorization !== undefined && NodeCrypto.timingSafeEqual(digest(authorization), expected),
+    );
 };
 
 /**
@@ -503,6 +511,8 @@ export const serveSandboxAgent = Effect.fn(function* <Req = never>(
   if (onIdle !== undefined) {
     yield* idleMillis.pipe(
       Effect.flatMap(onIdle),
+      Effect.timeout(Duration.seconds(10)),
+      Effect.catchCause((cause) => Effect.logWarning("The sandbox agent's onIdle failed.", cause)),
       Effect.repeat(Schedule.spaced(Duration.seconds(2))),
       Effect.forkIn(scope),
     );
@@ -511,10 +521,12 @@ export const serveSandboxAgent = Effect.fn(function* <Req = never>(
   const idleTimeoutMs = config.idleTimeoutMs;
   if (idleTimeoutMs !== undefined && idleTimeoutMs > 0) {
     yield* idleMillis.pipe(
-      Effect.map((idle) => {
-        // Exiting the program stops the machine it is the main process of.
-        if (idle >= idleTimeoutMs) process.exit(0);
-      }),
+      Effect.flatMap((idle) =>
+        Effect.sync(() => {
+          // Exiting the program stops the machine it is the main process of.
+          if (idle >= idleTimeoutMs) process.exit(0);
+        }),
+      ),
       Effect.repeat(
         Schedule.spaced(Duration.millis(Math.max(1000, Math.min(15_000, idleTimeoutMs / 4)))),
       ),
@@ -522,29 +534,29 @@ export const serveSandboxAgent = Effect.fn(function* <Req = never>(
     );
   }
 
-  const handler: HttpEffect<Req> = Effect.gen(function* () {
-    const request = yield* HttpServerRequest;
-    if (
-      rpcMethodOf(request) !== undefined &&
-      !(yield* config.authorize(request.headers["authorization"]))
-    ) {
-      return HttpServerResponse.text("Unauthorized", { status: 401 });
-    }
-    return yield* rpc;
-  });
-
   const touch = Effect.map(Clock.currentTimeMillis, (now) => {
     activity.lastRequest = now;
   });
-  return Effect.suspend(() => {
+  const used = Effect.suspend(() => {
     activity.requests++;
     return Effect.ensuring(
-      Effect.andThen(touch, handler),
+      Effect.andThen(touch, rpc),
       Effect.suspend(() => {
         activity.requests--;
         return touch;
       }),
     );
+  });
+
+  return Effect.gen(function* () {
+    const request = yield* HttpServerRequest;
+    const method = rpcMethodOf(request);
+    if (method === undefined) return yield* used;
+    const admitted = yield* config.authorize({
+      authorization: request.headers["authorization"],
+      method,
+    });
+    return admitted ? yield* used : HttpServerResponse.text("Unauthorized", { status: 401 });
   }) satisfies HttpEffect<Req>;
 });
 
