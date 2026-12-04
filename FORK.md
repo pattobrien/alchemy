@@ -12,27 +12,49 @@ upstream has not merged yet.
 - Inngest and Linear register with the CLI through the `alchemy.contributes` field of
   `packages/alchemy/package.json`. The Inngest tests are in `packages/integration-tests/test/Inngest`.
 - The `GitHub.App`, `GitHub.AppInstallation`, and `GitHub.DependabotSecret` resources in
-  `packages/github`, with the `alchemy provider github` browser commands, and browser launcher
-  fixes in `packages/alchemy/src/Browser.ts`.
+  `packages/github`, with the `alchemy provider github` browser commands.
+- The `Browser` service in `packages/alchemy/src/Browser.ts`, a Playwright session that
+  `GitHub.App`, `GitHub.AppInstallation`, `Linear.OAuthApp` and `Doppler.SecretReminder` drive.
 - The Doppler resources in `packages/doppler`: `Project`, `Environment`, `Config`, `Secret`,
   `SecretNote`, `ProjectMember`, `ServiceAccount`, `ServiceAccountIdentity`,
-  `ServiceAccountToken`, and `ServiceToken`, and a retried OIDC login in its `AuthProvider`.
+  `ServiceAccountToken`, `ServiceToken`, and `SecretReminder`, with the `alchemy provider doppler`
+  browser commands and a retried OIDC login in its `AuthProvider`.
 - The Tailscale provider in `packages/tailscale`: `Policy`, with an `AuthProvider` for API access
   tokens and OAuth clients. Its tests are in `packages/integration-tests/test/Tailscale`.
 - `detectOidcToken` in `packages/alchemy/src/Auth/OidcToken.ts` fails when the GitHub Actions token
   request fails, so a caller can retry it.
 - `registry` credentials for a `Cloudflare.Container` pre-built `image`, passed to `Docker.image.pull`.
-- Fixes with open upstream PRs: typed Stack stages
-  ([#2131](https://github.com/alchemy-run/alchemy/pull/2131)).
+- `at(stage)` on a Stack class in `packages/alchemy/src/Stack.ts`, which returns the same
+  reference as `stage[name]`.
+- `StackModuleLoader` exported from `alchemy/Alchemist`.
+- Fixes with open upstream PRs: the Cloudflare State Store reports a rejected credential as an
+  authentication error ([#3098](https://github.com/alchemy-run/alchemy/pull/3098)).
+- `Cloudflare.Worker` dev mode `attach`, which starts no local Worker and returns the config a
+  host process runs it from as `hostConfig`. Its tests are in
+  `packages/integration-tests/test/Cloudflare/Workers/AttachMode.local.test.ts`.
+- `Cloudflare.Worker` enables `workers.dev` addresses one at a time.
+- Destination `overrides` on `Cloudflare.Access.Application` and `publicPaths` on a Worker's
+  `access`, which let matching paths skip Access. An application with bound Worker destinations
+  keeps its own `domain` among them.
+- `deleteProtection` on `Hetzner.Volume`.
+- `quota` on `Neon.Project`, the project's consumption limits.
+- The `GCP.Directory.User` and `GCP.Directory.Domain` resources in `packages/gcp/src/Directory`,
+  and OAuth `scopes` and a delegation `subject` for GCP service-account auth. Their tests are in
+  `packages/integration-tests/test/GCP/Directory`.
 - The Namespace provider in `packages/namespacelabs`: `RunnerProfile`, `DevboxTemplate`, `Devbox`
   and `Builder` on the fork's `@distilled.cloud/namespacelabs` SDK, with its `NamespaceLabs` auth
   provider.
 - The Executor provider in `packages/executor`: `App` and `CatalogApp` on the fork's
   `@distilled.cloud/executor` SDK, with its `Executor` auth provider. Its tests are in
   `packages/integration-tests/test/Executor`.
+- The Vercel provider in `packages/vercel`: `Team`, `Project`, `ProjectDomain` and `DnsRecord`,
+  with its `Vercel` auth provider. Its tests are in `packages/integration-tests/test/Vercel` and
+  its docs pages in `website/src/content/docs/vercel`.
 - `submodules/distilled` points at [pattobrien/distilled](https://github.com/pattobrien/distilled).
 - The release workflow `.github/workflows/release-fork.yml` and its scripts `fork-publish.ts`,
   `fork-next-version.ts` and `command.ts` in `scripts/release`.
+- Linux CI jobs run on Namespace runners, and the upstream-only jobs in `pkg.yml` and
+  `website.yml` skip on the fork.
 
 Remove an item once upstream merges its PR and a sync brings the change in.
 
