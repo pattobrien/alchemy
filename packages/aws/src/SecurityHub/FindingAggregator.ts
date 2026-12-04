@@ -70,13 +70,11 @@ export interface FindingAggregator extends Resource<
  * });
  * ```
  */
-const FindingAggregatorResource = Resource<FindingAggregator>("AWS.SecurityHub.FindingAggregator");
-
-export { FindingAggregatorResource as FindingAggregator };
+export const FindingAggregator = Resource<FindingAggregator>("AWS.SecurityHub.FindingAggregator");
 
 export const FindingAggregatorProvider = () =>
   Provider.effect(
-    FindingAggregatorResource,
+    FindingAggregator,
     Effect.gen(function* () {
       const getAggregator = (arn: string) =>
         securityhub.getFindingAggregator({ FindingAggregatorArn: arn }).pipe(

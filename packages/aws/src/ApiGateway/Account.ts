@@ -41,13 +41,11 @@ export interface Account extends Resource<
  * });
  * ```
  */
-const AccountResource = Resource<Account>("AWS.ApiGateway.Account");
-
-export { AccountResource as Account };
+export const Account = Resource<Account>("AWS.ApiGateway.Account");
 
 export const AccountProvider = () =>
   Provider.effect(
-    AccountResource,
+    Account,
     Effect.gen(function* () {
       return {
         diff: Effect.fn(function* ({ news: newsIn, olds, output }) {

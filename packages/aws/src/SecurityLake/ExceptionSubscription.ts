@@ -69,11 +69,9 @@ export interface ExceptionSubscription extends Resource<
  * });
  * ```
  */
-const ExceptionSubscriptionResource = Resource<ExceptionSubscription>(
+export const ExceptionSubscription = Resource<ExceptionSubscription>(
   "AWS.SecurityLake.ExceptionSubscription",
 );
-
-export { ExceptionSubscriptionResource as ExceptionSubscription };
 
 // Observation for read/list: an account that never onboarded Security Lake
 // (or has no subscription) yields "missing", not a failure.
@@ -95,7 +93,7 @@ const observeSubscription = securitylake.getDataLakeExceptionSubscription({}).pi
 
 export const ExceptionSubscriptionProvider = () =>
   Provider.effect(
-    ExceptionSubscriptionResource,
+    ExceptionSubscription,
     Effect.gen(function* () {
       return {
         // The subscription carries no tags and is an account-Region

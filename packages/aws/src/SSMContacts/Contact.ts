@@ -152,9 +152,7 @@ export type ContactLookup =
  * const contactArn = oncall.contactArn;
  * ```
  */
-const ContactResource = Resource<Contact>("AWS.SSMContacts.Contact");
-
-export { ContactResource as Contact };
+export const Contact = Resource<Contact>("AWS.SSMContacts.Contact");
 
 const normalize = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(normalize);
@@ -188,7 +186,7 @@ export const contactArn = Effect.fn(function* (alias: string) {
 
 export const ContactProvider = () =>
   Provider.effect(
-    ContactResource,
+    Contact,
     Effect.gen(function* () {
       const createAlias = Effect.fn(function* (id: string, props: { alias?: string }) {
         // Contact aliases must be lowercase.
@@ -223,7 +221,7 @@ export const ContactProvider = () =>
         displayName: contact.DisplayName,
       });
 
-      return ContactResource.Provider.of({
+      return Contact.Provider.of({
         stables: ["contactArn", "alias", "type"],
 
         list: () =>

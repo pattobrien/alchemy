@@ -127,9 +127,7 @@ export interface ResponsePlanLookup {
  * const arn = sev1.arn;
  * ```
  */
-const ResponsePlanResource = Resource<ResponsePlan>("AWS.SSMIncidents.ResponsePlan");
-
-export { ResponsePlanResource as ResponsePlan };
+export const ResponsePlan = Resource<ResponsePlan>("AWS.SSMIncidents.ResponsePlan");
 
 // Normalized deep-equality for desired-vs-observed sync comparisons —
 // tolerates key ordering and treats absent optional lists as empty.
@@ -150,7 +148,7 @@ const same = (l: unknown, r: unknown) =>
 
 export const ResponsePlanProvider = () =>
   Provider.effect(
-    ResponsePlanResource,
+    ResponsePlan,
     Effect.gen(function* () {
       const createName = Effect.fn(function* (id: string, props: { name?: string }) {
         // Response plan names can't contain spaces; physical names are
@@ -191,7 +189,7 @@ export const ResponsePlanProvider = () =>
           Effect.orElseSucceed(() => ({})),
         );
 
-      return ResponsePlanResource.Provider.of({
+      return ResponsePlan.Provider.of({
         stables: ["arn", "name"],
 
         list: () =>

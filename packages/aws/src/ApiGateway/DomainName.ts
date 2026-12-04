@@ -118,9 +118,7 @@ export interface DomainNameLookup {
  * const regionalDomainName = domain.regionalDomainName;
  * ```
  */
-const DomainNameResource = Resource<DomainName>("AWS.ApiGateway.DomainName");
-
-export { DomainNameResource as DomainName };
+export const DomainName = Resource<DomainName>("AWS.ApiGateway.DomainName");
 
 /** Unwrap an optional redacted secret for the wire / diff comparison. */
 const redactedValue = (value: Redacted.Redacted<string> | undefined) =>
@@ -158,7 +156,7 @@ const observeDomainNameConfiguration = (d: ag.DomainName) =>
 
 export const DomainNameProvider = () =>
   Provider.effect(
-    DomainNameResource,
+    DomainName,
     Effect.gen(function* () {
       return {
         stables: ["domainName"] as const,
