@@ -12,7 +12,7 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test",
+    "test:live": "bun test",
     "build": "react-router build"
   },
   "dependencies": {
