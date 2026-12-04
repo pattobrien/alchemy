@@ -1,7 +1,7 @@
 {
   "name": "@alchemy.run/namespacelabs",
   "version": "2.0.0-beta.88",
-  "description": "Namespace (namespace.so) runner profiles, devboxes, devbox templates and remote builders for Alchemy.",
+  "description": "Namespace (namespace.so) runner profiles, devboxes, devbox blueprints and remote builders for Alchemy.",
   "keywords": [
     "alchemy",
     "effect",
@@ -39,6 +39,7 @@
         "worker": "./src/index.ts",
         "default": "./lib/index.js"
       },
+      "./internal/*": null,
       "./*": {
         "types": "./lib/*.d.ts",
         "bun": "./src/*.ts",
@@ -58,7 +59,6 @@
     "@distilled.cloud/namespacelabs": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:"

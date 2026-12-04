@@ -9273,6 +9273,9 @@ importers:
       '@alchemy.run/modal':
         specifier: workspace:*
         version: link:../modal
+      '@alchemy.run/namespacelabs':
+        specifier: workspace:*
+        version: link:../namespacelabs
       '@alchemy.run/rivet':
         specifier: workspace:*
         version: link:../rivet
@@ -11961,9 +11964,6 @@ importers:
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/namespacelabs
     devDependencies:
-      '@types/bun':
-        specifier: 'catalog:'
-        version: 1.4.3
       alchemy:
         specifier: workspace:*
         version: link:../alchemy

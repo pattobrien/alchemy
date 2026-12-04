@@ -9,7 +9,9 @@ import { NamespaceLabsAuth } from "./AuthProvider.ts";
 import { Builder, BuilderProvider } from "./Builder.ts";
 import { fromAuthProvider } from "./Credentials.ts";
 import { Devbox, DevboxProvider } from "./Devbox.ts";
-import { DevboxTemplate, DevboxTemplateProvider } from "./DevboxTemplate.ts";
+import { DevboxBlueprint, DevboxBlueprintProvider } from "./DevboxBlueprint.ts";
+import { DevboxBindingOwner, DevboxBindingOwnerProvider } from "./internal/DevboxOwner.ts";
+import { RevokableToken, RevokableTokenProvider } from "./RevokableToken.ts";
 import { RunnerProfile, RunnerProfileProvider } from "./RunnerProfile.ts";
 
 export class Providers extends Provider.ProviderCollection<Providers>()("NamespaceLabs") {}
@@ -18,20 +20,29 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
 
 /**
  * Namespace providers and credentials. Wires up the RunnerProfile,
- * DevboxTemplate, Devbox and Builder resources and registers the Namespace
+ * DevboxBlueprint, Devbox and Builder resources and registers the Namespace
  * AuthProvider so `alchemy profile edit` can configure it. Credentials come
  * from `NSC_TOKEN` (and `NSC_REGION`) or from the selected profile.
  */
 export const providers = () =>
   Layer.effect(
     Providers,
-    Provider.collection([RunnerProfile, DevboxTemplate, Devbox, Builder]),
+    Provider.collection([
+      RunnerProfile,
+      DevboxBlueprint,
+      Devbox,
+      Builder,
+      RevokableToken,
+      DevboxBindingOwner,
+    ]),
   ).pipe(
     Layer.provide([
       RunnerProfileProvider(),
-      DevboxTemplateProvider(),
+      DevboxBlueprintProvider(),
       DevboxProvider(),
       BuilderProvider(),
+      RevokableTokenProvider(),
+      DevboxBindingOwnerProvider(),
     ]),
     Layer.provideMerge(Layer.succeed(NamespaceLabsRetry, DeployRetry.policy)),
     Layer.provideMerge(fromAuthProvider()),

@@ -7,8 +7,14 @@ export {
   type NamespaceLabsResolvedCredentials,
 } from "./AuthProvider.ts";
 export * from "./Builder.ts";
+export * from "./ConnectDevbox.ts";
+export * from "./ConnectDevboxHttp.ts";
+export * from "./CreateDevbox.ts";
+export * from "./CreateDevboxHttp.ts";
 export * from "./Credentials.ts";
 export * from "./Devbox.ts";
-export * from "./DevboxTemplate.ts";
+export * from "./DevboxClient.ts";
+export * from "./DevboxBlueprint.ts";
 export * from "./Providers.ts";
+export * from "./RevokableToken.ts";
 export * from "./RunnerProfile.ts";

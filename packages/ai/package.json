@@ -37,6 +37,7 @@
     "./E2B": "./src/E2B/index.ts",
     "./EffectCluster": "./src/EffectCluster/index.ts",
     "./Modal": "./src/Modal/index.ts",
+    "./NamespaceLabs": "./src/NamespaceLabs/index.ts",
     "./OpenAI": "./src/OpenAI/index.ts",
     "./Rivet": "./src/Rivet/index.ts",
     "./*": "./src/*.ts",
@@ -98,6 +99,12 @@
         "worker": "./src/Modal/index.ts",
         "default": "./lib/Modal/index.js"
       },
+      "./NamespaceLabs": {
+        "types": "./lib/NamespaceLabs/index.d.ts",
+        "bun": "./src/NamespaceLabs/index.ts",
+        "worker": "./src/NamespaceLabs/index.ts",
+        "default": "./lib/NamespaceLabs/index.js"
+      },
       "./OpenAI": {
         "types": "./lib/OpenAI/index.d.ts",
         "bun": "./src/OpenAI/index.ts",
@@ -137,6 +144,7 @@
     "@alchemy.run/e2b": "workspace:*",
     "@alchemy.run/effect-cluster": "workspace:*",
     "@alchemy.run/modal": "workspace:*",
+    "@alchemy.run/namespacelabs": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
     "@effect/ai-anthropic": "catalog:",
     "@effect/ai-openai": "catalog:",
@@ -153,6 +161,7 @@
     "@alchemy.run/e2b": "workspace:*",
     "@alchemy.run/effect-cluster": "workspace:*",
     "@alchemy.run/modal": "workspace:*",
+    "@alchemy.run/namespacelabs": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
     "@effect/ai-anthropic": "catalog:",
     "@effect/ai-openai": "catalog:",
@@ -179,6 +188,9 @@
       "optional": true
     },
     "@alchemy.run/modal": {
+      "optional": true
+    },
+    "@alchemy.run/namespacelabs": {
       "optional": true
     },
     "@alchemy.run/rivet": {
