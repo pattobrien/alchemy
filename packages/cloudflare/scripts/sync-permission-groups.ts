@@ -147,9 +147,9 @@ const main = Effect.gen(function* () {
   const file = path.join(import.meta.dirname, "..", CATALOG);
   yield* fs.writeFileString(file, render(merged));
   const spawner = yield* ChildProcessSpawner;
-  const exitCode = yield* spawner.exitCode(ChildProcess.make("pnpm", ["exec", "oxfmt", file]));
+  const exitCode = yield* spawner.exitCode(ChildProcess.make("pnpm", ["exec", "vp", "fmt", file]));
   if (exitCode !== 0) {
-    return yield* Effect.die(`oxfmt exited with code ${exitCode}`);
+    return yield* Effect.die(`vp fmt exited with code ${exitCode}`);
   }
   yield* Effect.log(
     `${CATALOG}: ${merged.groups.length} listed, ${merged.unlisted.length} unlisted, ${merged.renamed.length} renamed`,
