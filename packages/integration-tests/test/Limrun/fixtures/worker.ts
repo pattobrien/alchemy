@@ -154,6 +154,20 @@ export default class LimrunWorker extends Cloudflare.Worker<LimrunWorker>()(
         return { sandboxId: sandbox.sandboxId, readOnly };
       });
 
+    const snapshotEndRoute = (query: URLSearchParams) =>
+      Effect.gen(function* () {
+        const id = query.get("id") ?? "none";
+        yield* sandboxes.delete(id);
+        const save = yield* sandboxes.waitUntilSaved(id);
+        return { phase: save?.phase ?? "none" };
+      });
+
+    const snapshotDeleteRoute = (query: URLSearchParams) =>
+      Effect.gen(function* () {
+        yield* sandboxes.deleteSnapshot(query.get("key") ?? "none");
+        return { deleted: "yes" };
+      });
+
     const boxRoute = Effect.gen(function* () {
       yield* box.files.write("visits.txt", "1");
       const ran = yield* box.exec("cat visits.txt; echo; whoami");
@@ -214,6 +228,10 @@ export default class LimrunWorker extends Cloudflare.Worker<LimrunWorker>()(
             return yield* respond(sandboxRoute(url.searchParams));
           case "/sandbox/snapshot":
             return yield* respond(snapshotRoute(url.searchParams));
+          case "/sandbox/snapshot/end":
+            return yield* respond(snapshotEndRoute(url.searchParams));
+          case "/sandbox/snapshot/delete":
+            return yield* respond(snapshotDeleteRoute(url.searchParams));
           case "/box":
             return yield* respond(boxRoute);
           case "/box/port":

@@ -173,7 +173,7 @@ describe("CreateSandbox", () => {
 
 describe("CreateSandbox with a snapshot", () => {
   test(
-    "creates a named sandbox with a role that restores its snapshot, and refuses a read-only role",
+    "creates a named sandbox with a role that restores its snapshot, refuses a read-only role, waits for the save and deletes the snapshot",
     Effect.gen(function* () {
       const slug = Test.defaultStage()
         .toLowerCase()
@@ -198,23 +198,20 @@ describe("CreateSandbox with a snapshot", () => {
         expect(status.restore.phase).toBe("skipped");
         expect(status.restore.reason).toBe("no_match");
 
-        yield* limrun.deleteMacosInstance({ id: body.sandboxId });
-        const state = yield* observedState(body.sandboxId).pipe(
-          Effect.repeat({ schedule: Schedule.spaced("1 second"), until: isEnded, times: 15 }),
+        const ended = yield* get(
+          `/sandbox/snapshot/end?id=${body.sandboxId}`,
+          Schema.decodeUnknownEffect(Schema.Struct({ phase: Schema.String })),
         );
-        expect(isEnded(state)).toBe(true);
-        const saved = yield* snapshotAssets(key).pipe(
-          Effect.map((assets) =>
-            assets.find((asset) => asset.metadata?.sourceInstanceId === body.sandboxId),
-          ),
-          Effect.repeat({
-            schedule: Schedule.spaced("2 seconds"),
-            until: (asset) => asset?.publishedAt !== undefined,
-            times: 25,
-          }),
+        expect(ended.phase).toBe("published");
+        expect(isEnded(yield* observedState(body.sandboxId))).toBe(true);
+        const saved = yield* snapshotAssets(key);
+        expect(saved.map((asset) => asset.metadata?.sourceInstanceId)).toContain(body.sandboxId);
+
+        const deleteSnapshot = get(
+          `/sandbox/snapshot/delete?key=${encodeURIComponent(key)}`,
+          Schema.decodeUnknownEffect(Schema.Struct({ deleted: Schema.String })),
         );
-        expect(saved?.publishedAt).toBeDefined();
-        yield* deleteSnapshotAssets(key);
+        yield* deleteSnapshot;
         const remaining = yield* snapshotAssets(key).pipe(
           Effect.repeat({
             schedule: Schedule.spaced("1 second"),
@@ -223,6 +220,7 @@ describe("CreateSandbox with a snapshot", () => {
           }),
         );
         expect(remaining).toEqual([]);
+        expect((yield* deleteSnapshot).deleted).toBe("yes");
       }).pipe(
         Effect.ensuring(
           limrun

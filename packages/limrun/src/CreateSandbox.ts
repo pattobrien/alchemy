@@ -89,6 +89,27 @@ export interface SandboxesClient {
   ): Effect.Effect<ReadonlyArray<limrun.MacOSInstance>, LimrunError, RuntimeContext>;
   /** Ends a sandbox. */
   delete(sandboxId: string): Effect.Effect<void, LimrunError, RuntimeContext>;
+  /**
+   * Waits until a sandbox you ended has saved its snapshot, and returns the
+   * save. Limrun can report an ended sandbox as running for a moment, so
+   * one it still reports running is polled until it reports ended, for up
+   * to 30 seconds, then fails with `Limrun.SandboxWaitTimedOut`. Returns
+   * `undefined` when the sandbox saved nothing or Limrun no longer has it.
+   */
+  waitUntilSaved(
+    sandboxId: string,
+  ): Effect.Effect<
+    limrun.MacOSSnapshotStatusSave | undefined,
+    LimrunError | SandboxWaitTimedOut,
+    RuntimeContext
+  >;
+  /**
+   * Deletes the snapshot saved under `key`, so the next sandbox that
+   * restores from it starts from a clean disk. Does nothing when there is
+   * none. Wait for sandboxes that save to `key` to finish first, or their
+   * save brings it back.
+   */
+  deleteSnapshot(key: string): Effect.Effect<void, LimrunError, RuntimeContext>;
 }
 
 /**
