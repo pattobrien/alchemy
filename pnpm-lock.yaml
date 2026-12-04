@@ -826,6 +826,9 @@ importers:
 
   .:
     devDependencies:
+      '@alchemy.run/lints':
+        specifier: workspace:*
+        version: link:packages/lints
       '@alchemy.run/pkg':
         specifier: workspace:*
         version: link:packages/pkg
@@ -12088,6 +12091,8 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
+
+  packages/lints: {}
 
   packages/modal:
     dependencies:
