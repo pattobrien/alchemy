@@ -25,9 +25,13 @@ import { isResolved } from "alchemy/Diff";
 import { createPhysicalName } from "alchemy/PhysicalName";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
+import { toWireSeconds } from "alchemy/Util/Duration";
 import { recordsEqual } from "alchemy/Util/equal";
+import * as ByteSize from "effect/ByteSize";
 import * as Data from "effect/Data";
+import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import { runImports, runPgMigrations } from "./Migrations.ts";
@@ -53,16 +57,42 @@ export type NeonRegion =
 export type NeonPgVersion = 14 | 15 | 16 | 17 | 18;
 
 export type ProjectQuota = {
+  /**
+   * Wall-clock time the project's computes may be active per billing period.
+   * Accepts any `Duration.Input` (e.g. `"10 hours"`; a bare number is
+   * milliseconds); the wire unit is whole seconds.
+   */
+  activeTime?: Duration.Input;
+  /**
+   * CPU time the project's computes may use per billing period. Accepts any
+   * `Duration.Input`; the wire unit is whole seconds.
+   */
+  computeTime?: Duration.Input;
+  /**
+   * Data that may be written across all branches per billing period. Accepts
+   * any `ByteSize.Input` (e.g. `"5 GB"`; a bare number is bytes).
+   */
+  writtenData?: ByteSize.Input;
+  /**
+   * Data that may be transferred out through the proxy per billing period.
+   * Accepts any `ByteSize.Input`.
+   */
+  dataTransfer?: ByteSize.Input;
+  /** Maximum logical size of each branch. Accepts any `ByteSize.Input`. */
+  logicalSize?: ByteSize.Input;
+};
+
+export type ProjectQuotaLimits = {
   /** Wall-clock seconds the project's computes may be active per billing period. */
-  activeTimeSeconds?: number;
+  activeTimeSeconds: number;
   /** CPU seconds the project's computes may use per billing period. */
-  computeTimeSeconds?: number;
+  computeTimeSeconds: number;
   /** Bytes that may be written across all branches per billing period. */
-  writtenDataBytes?: number;
+  writtenDataBytes: number;
   /** Bytes that may be transferred out through the proxy per billing period. */
-  dataTransferBytes?: number;
+  dataTransferBytes: number;
   /** Maximum logical size of each branch, in bytes. */
-  logicalSizeBytes?: number;
+  logicalSizeBytes: number;
 };
 
 export type ProjectProps = {
@@ -123,6 +153,8 @@ export type ProjectProps = {
    * Consumption limits for the project. A limit of `0` or an omitted field is
    * unlimited. Reaching a limit suspends the project's computes until the
    * billing period resets. Omitting `quota` leaves the observed quota unchanged.
+   * A byte size that is negative, fractional or above
+   * `Number.MAX_SAFE_INTEGER` bytes fails the plan with `InvalidProjectQuota`.
    *
    * @see https://neon.com/docs/guides/consumption-limits
    */
@@ -194,8 +226,8 @@ export type Project = Resource<
     historyRetentionSeconds: number;
     /** Whether logical replication is enabled. Once enabled it cannot be disabled. */
     enableLogicalReplication: boolean;
-    /** Observed consumption limits, where `0` is unlimited. */
-    quota: Required<ProjectQuota>;
+    /** Observed consumption limits in whole seconds and bytes, where `0` is unlimited. */
+    quota: ProjectQuotaLimits;
     /** Directory of the applied SQL migrations. */
     migrationsDir: string | undefined;
     /** Migration bookkeeping table. */
@@ -252,8 +284,9 @@ type ProjectAttributes = Project["Attributes"];
  * ```typescript
  * const project = yield* Neon.Project("my-project", {
  *   quota: {
- *     activeTimeSeconds: 36_000,
- *     computeTimeSeconds: 9_000,
+ *     activeTime: "10 hours",
+ *     computeTime: "150 minutes",
+ *     writtenData: "5 GB",
  *   },
  * });
  * ```
@@ -350,7 +383,7 @@ export const ProjectProvider = () =>
       }
       if (
         news.quota !== undefined &&
-        !quotasEqual(normalizeQuota(news.quota), output?.quota ?? normalizeQuota({}))
+        !quotasEqual(yield* resolveQuota(news.quota), output?.quota ?? unlimitedQuota)
       ) {
         return { action: "update" } as const;
       }
@@ -399,6 +432,7 @@ export const ProjectProvider = () =>
       return attrs && Unowned(attrs);
     }),
     reconcile: Effect.fn(function* ({ id, news = {}, output }) {
+      const desiredQuota = news.quota && (yield* resolveQuota(news.quota));
       const name = news.name ?? output?.projectName ?? (yield* createProjectName(id, undefined));
       // Names are not ownership evidence; approval applies only to the observed ID.
       const authorize = (
@@ -443,10 +477,10 @@ export const ProjectProvider = () =>
             history_retention_seconds: news.historyRetentionSeconds,
             org_id: news.orgId,
             settings:
-              news.enableLogicalReplication || news.quota
+              news.enableLogicalReplication || desiredQuota
                 ? {
                     enable_logical_replication: news.enableLogicalReplication || undefined,
-                    quota: news.quota && toNeonQuota(normalizeQuota(news.quota)),
+                    quota: desiredQuota && toNeonQuota(desiredQuota),
                   }
                 : undefined,
           },
@@ -477,8 +511,8 @@ export const ProjectProvider = () =>
         retention !== undefined && observed.history_retention_seconds !== retention;
       const enableReplication = news.enableLogicalReplication === true && !replication;
       const quota =
-        news.quota && !quotasEqual(normalizeQuota(news.quota), quotaOf(observed))
-          ? toNeonQuota(normalizeQuota(news.quota))
+        desiredQuota && !quotasEqual(desiredQuota, quotaOf(observed))
+          ? toNeonQuota(desiredQuota)
           : undefined;
       if (observed.name !== name || syncRetention || enableReplication || quota) {
         const updated = yield* updateProject({
@@ -703,26 +737,53 @@ const listAllProjects = Effect.gen(function* () {
 
 type ObservedProject = NeonProject | ListProjectsResponse["projects"][number];
 
-const normalizeQuota = (quota: ProjectQuota): Required<ProjectQuota> => ({
-  activeTimeSeconds: quota.activeTimeSeconds ?? 0,
-  computeTimeSeconds: quota.computeTimeSeconds ?? 0,
-  writtenDataBytes: quota.writtenDataBytes ?? 0,
-  dataTransferBytes: quota.dataTransferBytes ?? 0,
-  logicalSizeBytes: quota.logicalSizeBytes ?? 0,
-});
+export class InvalidProjectQuota extends Data.TaggedError("InvalidProjectQuota")<{
+  message: string;
+}> {}
 
-const quotaOf = (project: ObservedProject): Required<ProjectQuota> => {
-  const quota = project.settings?.quota;
-  return normalizeQuota({
-    activeTimeSeconds: quota?.active_time_seconds,
-    computeTimeSeconds: quota?.compute_time_seconds,
-    writtenDataBytes: quota?.written_data_bytes,
-    dataTransferBytes: quota?.data_transfer_bytes,
-    logicalSizeBytes: quota?.logical_size_bytes,
-  });
+const unlimitedQuota: ProjectQuotaLimits = {
+  activeTimeSeconds: 0,
+  computeTimeSeconds: 0,
+  writtenDataBytes: 0,
+  dataTransferBytes: 0,
+  logicalSizeBytes: 0,
 };
 
-const toNeonQuota = (quota: Required<ProjectQuota>): NeonProjectQuota => ({
+const quotaBytes = (field: keyof ProjectQuota, input: ByteSize.Input | undefined) =>
+  input === undefined
+    ? Effect.succeed(0)
+    : Effect.fromOption(Option.flatMap(ByteSize.fromInput(input), ByteSize.toNumber)).pipe(
+        Effect.mapError(
+          () =>
+            new InvalidProjectQuota({
+              message: `quota.${field} must be a whole, non-negative byte size of at most ${Number.MAX_SAFE_INTEGER} bytes`,
+            }),
+        ),
+      );
+
+const resolveQuota = Effect.fn(function* (quota: ProjectQuota) {
+  const limits: ProjectQuotaLimits = {
+    activeTimeSeconds: toWireSeconds(quota.activeTime) ?? 0,
+    computeTimeSeconds: toWireSeconds(quota.computeTime) ?? 0,
+    writtenDataBytes: yield* quotaBytes("writtenData", quota.writtenData),
+    dataTransferBytes: yield* quotaBytes("dataTransfer", quota.dataTransfer),
+    logicalSizeBytes: yield* quotaBytes("logicalSize", quota.logicalSize),
+  };
+  return limits;
+});
+
+const quotaOf = (project: ObservedProject): ProjectQuotaLimits => {
+  const quota = project.settings?.quota;
+  return {
+    activeTimeSeconds: quota?.active_time_seconds ?? 0,
+    computeTimeSeconds: quota?.compute_time_seconds ?? 0,
+    writtenDataBytes: quota?.written_data_bytes ?? 0,
+    dataTransferBytes: quota?.data_transfer_bytes ?? 0,
+    logicalSizeBytes: quota?.logical_size_bytes ?? 0,
+  };
+};
+
+const toNeonQuota = (quota: ProjectQuotaLimits): NeonProjectQuota => ({
   active_time_seconds: quota.activeTimeSeconds,
   compute_time_seconds: quota.computeTimeSeconds,
   written_data_bytes: quota.writtenDataBytes,
@@ -730,7 +791,7 @@ const toNeonQuota = (quota: Required<ProjectQuota>): NeonProjectQuota => ({
   logical_size_bytes: quota.logicalSizeBytes,
 });
 
-const quotasEqual = (a: Required<ProjectQuota>, b: Required<ProjectQuota>) =>
+const quotasEqual = (a: ProjectQuotaLimits, b: ProjectQuotaLimits) =>
   a.activeTimeSeconds === b.activeTimeSeconds &&
   a.computeTimeSeconds === b.computeTimeSeconds &&
   a.writtenDataBytes === b.writtenDataBytes &&

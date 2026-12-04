@@ -17,6 +17,7 @@ import {
 } from "@distilled.cloud/neon";
 import { adopt, OwnedBySomeoneElse, Unowned } from "alchemy/AdoptPolicy";
 import * as Provider from "alchemy/Provider";
+import * as ByteSize from "effect/ByteSize";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -174,14 +175,14 @@ test.provider(
       const program = (quota?: ProjectProps["quota"]) => Project("QuotaProject", { quota });
 
       const created = yield* stack.deploy(
-        program({ activeTimeSeconds: 36_000, computeTimeSeconds: 9_000 }),
+        program({ activeTime: "10 hours", computeTime: "150 minutes" }),
       );
       const initial = { ...unlimited, activeTimeSeconds: 36_000, computeTimeSeconds: 9_000 };
       expect(created.quota).toEqual(initial);
       expect(yield* observedQuota(created.projectId)).toEqual(initial);
 
       const changed = yield* stack.deploy(
-        program({ computeTimeSeconds: 18_000, writtenDataBytes: 1_000_000_000 }),
+        program({ computeTime: "5 hours", writtenData: ByteSize.gigabytes(1) }),
       );
       const next = { ...unlimited, computeTimeSeconds: 18_000, writtenDataBytes: 1_000_000_000 };
       expect(changed.projectId).toBe(created.projectId);
@@ -201,6 +202,20 @@ test.provider(
 );
 
 test.provider(
+  "rejects a byte size the Neon API cannot represent",
+  (stack) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const error = yield* stack
+        .deploy(Project("InvalidQuotaProject", { quota: { logicalSize: 2n ** 60n } }))
+        .pipe(Effect.flip);
+      expect(error).toMatchObject({ _tag: "InvalidProjectQuota" });
+      yield* stack.destroy();
+    }).pipe(logLevel),
+  { tags: ["provider:neon", "provider:neon:project", "live"] },
+);
+
+test.provider(
   "adoption patches a foreign project's differing quota",
   (stack) =>
     Effect.gen(function* () {
@@ -217,7 +232,7 @@ test.provider(
       yield* waitForOperations(foreign.operations);
       const program = Project("QuotaAdoptionProject", {
         name,
-        quota: { activeTimeSeconds: 7_200 },
+        quota: { activeTime: "2 hours" },
       }).pipe(adopt(true));
       const adopted = yield* stack.deploy(program);
       const desired = { ...unlimited, activeTimeSeconds: 7_200 };
