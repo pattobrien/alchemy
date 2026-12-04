@@ -14,14 +14,30 @@ for (const name of (await run("git", ["rev-parse", "--local-env-vars"], {})).std
   delete env[name];
 }
 
+interface RunOptions {
+  readonly cwd?: string;
+  readonly input?: string;
+  readonly stderr?: "pipe" | "inherit" | "ignore";
+}
+
+interface RunResult {
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
 // Resolves with the exit status and output; rejects only when the command
 // cannot start.
-function run(command, args, { cwd, input, stderr = "pipe" } = {}) {
+function run(
+  command: string,
+  args: ReadonlyArray<string>,
+  { cwd, input, stderr = "pipe" }: RunOptions = {},
+): Promise<RunResult> {
   return new Promise((done, fail) => {
     const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", stderr] });
-    const stdout = [];
-    const errors = [];
-    child.stdout.on("data", (chunk) => stdout.push(chunk));
+    const stdout: Array<Buffer> = [];
+    const errors: Array<Buffer> = [];
+    child.stdout?.on("data", (chunk) => stdout.push(chunk));
     child.stderr?.on("data", (chunk) => errors.push(chunk));
     child.on("error", fail);
     child.on("close", (status) =>
@@ -31,11 +47,11 @@ function run(command, args, { cwd, input, stderr = "pipe" } = {}) {
         stderr: Buffer.concat(errors).toString("utf8"),
       }),
     );
-    child.stdin.end(input);
+    child.stdin?.end(input);
   });
 }
 
-async function git(args, cwd, input) {
+async function git(args: ReadonlyArray<string>, cwd: string, input?: string): Promise<string> {
   const result = await run("git", args, { cwd, input, stderr: "inherit" });
   if (result.status !== 0) throw new Error(`Command failed: git ${args.join(" ")}`);
   return result.stdout.trim();
@@ -44,7 +60,7 @@ async function git(args, cwd, input) {
 // Parallel checkouts (several `git worktree add` at once) run this hook
 // concurrently against the same shared config files. Retry briefly when another
 // hook holds a lock instead of failing the checkout.
-async function gitLocked(args, cwd) {
+async function gitLocked(args: ReadonlyArray<string>, cwd: string): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     const result = await run("git", args, { cwd });
     if (result.status === 0) return result.stdout.trim();
@@ -58,23 +74,23 @@ async function gitLocked(args, cwd) {
 }
 
 // Skip the write, and its lock, when the value is already set.
-async function setConfig(file, key, value, cwd) {
+async function setConfig(file: string, key: string, value: string, cwd: string): Promise<void> {
   if ((await tryGit(["config", "--file", file, "--get", key], cwd)) === value) return;
   await gitLocked(["config", "--file", file, key, value], cwd);
 }
 
-async function tryGit(args, cwd) {
+async function tryGit(args: ReadonlyArray<string>, cwd: string): Promise<string | undefined> {
   const result = await run("git", args, { cwd });
   return result.status === 0 ? result.stdout.trim() : undefined;
 }
 
-const exists = (path) =>
+const exists = (path: string): Promise<boolean> =>
   access(path).then(
     () => true,
     () => false,
   );
 
-export async function bootstrap(root, previousHead) {
+export async function bootstrap(root: string, previousHead?: string): Promise<void> {
   const checkout = resolve(root, "submodules/distilled");
   // Use the index, just like `git submodule update`, including a staged pin.
   const [pin, commonDir, gitDir, worktrees] = await Promise.all([
@@ -145,6 +161,12 @@ export async function bootstrap(root, previousHead) {
 // Errors that mean "this filesystem cannot clone files": fall back to writing them.
 const NO_CLONE = new Set(["ENOTSUP", "EOPNOTSUPP", "EXDEV", "EINVAL", "ENOSYS"]);
 
+const cloneUnsupported = (error: unknown): boolean =>
+  error instanceof Error &&
+  "code" in error &&
+  typeof error.code === "string" &&
+  NO_CLONE.has(error.code);
+
 /**
  * Fill a `--no-checkout` distilled worktree with the files at `pin`.
  *
@@ -156,7 +178,7 @@ const NO_CLONE = new Set(["ENOTSUP", "EOPNOTSUPP", "EXDEV", "EINVAL", "ENOSYS"])
  * On other filesystems the first clone fails and Git writes every file, as a
  * plain `git worktree add` would. Set ALCHEMY_DISTILLED_CLONE=0 to skip cloning.
  */
-async function populate(mainCheckout, checkout, pin) {
+async function populate(mainCheckout: string, checkout: string, pin: string): Promise<void> {
   if (env.ALCHEMY_DISTILLED_CLONE !== "0") await cloneUnchanged(mainCheckout, checkout, pin);
   await git(["reset", "--quiet", "--mixed", pin], checkout);
   // Hash the cloned files once so they count as clean, then let Git write
@@ -172,7 +194,7 @@ async function populate(mainCheckout, checkout, pin) {
   }
 }
 
-async function cloneUnchanged(mainCheckout, checkout, pin) {
+async function cloneUnchanged(mainCheckout: string, checkout: string, pin: string): Promise<void> {
   const [status, staged, tree] = await Promise.all([
     git(["status", "--porcelain=v1", "-z", "--untracked-files=no", "--no-renames"], mainCheckout),
     git(["ls-files", "--stage", "-z"], mainCheckout),
@@ -185,7 +207,7 @@ async function cloneUnchanged(mainCheckout, checkout, pin) {
       .filter(Boolean)
       .map((entry) => entry.slice(3)),
   );
-  const indexed = new Map();
+  const indexed = new Map<string, string>();
   for (const entry of staged.split("\0")) {
     const [meta, path] = entry.split("\t");
     const [mode, oid, stage] = (meta ?? "").split(" ");
@@ -193,22 +215,29 @@ async function cloneUnchanged(mainCheckout, checkout, pin) {
       indexed.set(path, oid);
     }
   }
-  const sources = new Map();
+  const sources: Sources = new Map();
   for (const entry of tree.split("\0")) {
     const [meta, path] = entry.split("\t");
     const oid = (meta ?? "").split(" ")[2];
     if (!path || indexed.get(path) !== oid) continue;
     const dir = dirname(resolve(checkout, path));
-    if (!sources.has(dir)) sources.set(dir, []);
-    sources.get(dir).push(resolve(mainCheckout, path));
+    const files = sources.get(dir) ?? [];
+    files.push(resolve(mainCheckout, path));
+    sources.set(dir, files);
   }
   await Promise.all([...sources.keys()].map((dir) => mkdir(dir, { recursive: true })));
   if (process.platform === "darwin") await cloneWithCp(sources);
   else await cloneWithNode(sources);
 }
 
+type Sources = Map<string, Array<string>>;
+
 // Run `task` over `items`, at most `limit` at a time.
-async function eachLimit(items, limit, task) {
+async function eachLimit<A>(
+  items: ReadonlyArray<A>,
+  limit: number,
+  task: (item: A) => Promise<unknown>,
+): Promise<void> {
   let next = 0;
   const worker = async () => {
     while (next < items.length) await task(items[next++]);
@@ -221,8 +250,8 @@ async function eachLimit(items, limit, task) {
 // clonefile(2). A distilled checkout spans over a thousand directories, so a
 // `cp -c` runs per directory batch, one per core at a time. A failed batch
 // leaves files missing, which populate() rewrites.
-async function cloneWithCp(sources) {
-  const batches = [];
+async function cloneWithCp(sources: Sources): Promise<void> {
+  const batches: Array<Array<string>> = [];
   for (const [dir, files] of sources) {
     for (let i = 0; i < files.length; i += 500) batches.push([...files.slice(i, i + 500), dir]);
   }
@@ -231,8 +260,8 @@ async function cloneWithCp(sources) {
   );
 }
 
-async function cloneWithNode(sources) {
-  const copies = [];
+async function cloneWithNode(sources: Sources): Promise<void> {
+  const copies: Array<[source: string, target: string]> = [];
   for (const [dir, files] of sources) {
     for (const source of files) copies.push([source, resolve(dir, basename(source))]);
   }
@@ -243,13 +272,13 @@ async function cloneWithNode(sources) {
       await copyFile(source, target, constants.COPYFILE_FICLONE_FORCE);
     } catch (error) {
       await rm(target, { force: true });
-      if (!NO_CLONE.has(error.code)) throw error;
+      if (!cloneUnsupported(error)) throw error;
       supported = false;
     }
   });
 }
 
-async function isolateWorktreeConfig(mainRoot) {
+async function isolateWorktreeConfig(mainRoot: string): Promise<void> {
   const checkout = resolve(mainRoot, "submodules/distilled");
   if (!(await exists(resolve(checkout, ".git")))) return;
 
@@ -262,7 +291,7 @@ async function isolateWorktreeConfig(mainRoot) {
   if (await exists(resolve(commonDir, "commondir"))) {
     throw new Error("The primary distilled checkout must not be a linked worktree");
   }
-  const configs = [[commonDir, checkout]];
+  const configs: Array<[admin: string, path: string]> = [[commonDir, checkout]];
   const worktrees = resolve(commonDir, "worktrees");
   if (await exists(worktrees)) {
     for (const entry of await readdir(worktrees)) {
@@ -289,7 +318,7 @@ async function isolateWorktreeConfig(mainRoot) {
   }
 }
 
-async function ensureCommit(checkout, pin) {
+async function ensureCommit(checkout: string, pin: string): Promise<void> {
   if ((await tryGit(["cat-file", "-e", `${pin}^{commit}`], checkout)) === undefined) {
     // Never replace an unavailable pin with a branch tip.
     await git(["fetch", "origin", pin], checkout);
