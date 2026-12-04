@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "include": [
     "package.json",
+    "oxlint.config.ts",
     "test",
     // JSON modules imported by fixtures (plain `include: ["test"]` only
     // sweeps .ts files).
