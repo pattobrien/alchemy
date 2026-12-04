@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { trackBunImports } from "../src/watch/bun-import-tracker.ts";
 
 const temporaryDirectories: string[] = [];
