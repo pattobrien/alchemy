@@ -740,8 +740,9 @@
     "access": "public"
   },
   "scripts": {
+    "build": "vp pack",
     "dev": "vp pack --watch",
-    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error"
+    "check": "vp check"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
