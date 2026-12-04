@@ -6,7 +6,12 @@ export default defineConfig({
   run: {
     tasks: {
       test: {
-        command: "alchemy-test",
+        command: "alchemy-test --tags 'unit || local'",
+        cache: false,
+        dependsOn: ["@alchemy.run/frontend-frameworks#build"],
+      },
+      "test:live": {
+        command: "alchemy-test --tags live",
         cache: false,
         dependsOn: ["@alchemy.run/frontend-frameworks#build"],
       },
