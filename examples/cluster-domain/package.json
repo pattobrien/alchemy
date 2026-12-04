@@ -17,8 +17,8 @@
     "test": "pnpm -r --filter './packages/*' test",
     "deploy:cloudflare": "BANK_TARGET=cloudflare alchemy deploy",
     "destroy:cloudflare": "BANK_TARGET=cloudflare alchemy destroy",
-    "test:integ": "bun test test/integ.test.ts",
-    "test:integ:cloudflare": "BANK_TARGET=cloudflare bun test test/integ.test.ts"
+    "test:live": "bun test test/integ.test.ts",
+    "test:live:cloudflare": "BANK_TARGET=cloudflare bun test test/integ.test.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "workspace:*",

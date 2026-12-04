@@ -13,7 +13,7 @@
     "preview:deploy": "alchemy deploy --config alchemy.preview.ts",
     "preview:destroy": "alchemy destroy --config alchemy.preview.ts",
     "test": "bun test test/policy.test.ts test/EffectApi.test.ts test/composition.test.ts",
-    "test:integ": "bun test test/integ.test.ts",
+    "test:live": "bun test test/integ.test.ts",
     "test:preview": "bun test test/preview.test.ts"
   },
   "dependencies": {
