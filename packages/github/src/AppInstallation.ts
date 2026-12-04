@@ -259,12 +259,14 @@ export class GitHubAppUnreadable extends Data.TaggedError("GitHub.AppUnreadable"
 }
 
 const findInstallation = (app: () => RestOctokit, account: string) =>
-  unlessStatus([404], () => {
-    const octokit = app();
-    return octokit.paginate(octokit.rest.apps.listInstallations, {
-      per_page: 100,
-    });
-  }).pipe(
+  Effect.sync(app).pipe(
+    Effect.flatMap((octokit) =>
+      unlessStatus([404], () =>
+        octokit.paginate(octokit.rest.apps.listInstallations, {
+          per_page: 100,
+        }),
+      ),
+    ),
     retryFreshAppKey,
     Effect.map((installations) =>
       installations?.find(
@@ -275,9 +277,12 @@ const findInstallation = (app: () => RestOctokit, account: string) =>
   );
 
 const getInstallation = (app: () => RestOctokit, installationId: number) =>
-  unlessStatus([404], () =>
-    app().rest.apps.getInstallation({ installation_id: installationId }),
-  ).pipe(
+  Effect.sync(app).pipe(
+    Effect.flatMap((octokit) =>
+      unlessStatus([404], () =>
+        octokit.rest.apps.getInstallation({ installation_id: installationId }),
+      ),
+    ),
     retryFreshAppKey,
     Effect.map((found) => found?.data ?? undefined),
   );
