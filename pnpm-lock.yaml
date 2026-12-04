@@ -647,8 +647,8 @@ catalogs:
       specifier: 4.0.535
       version: 4.0.535
     rolldown-plugin-dts:
-      specifier: github:pattobrien/rolldown-plugin-dts#6383e00fa635852feed3a347087738298769a871
-      version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871
+      specifier: github:pattobrien/rolldown-plugin-dts#06fa8e7f609bb60c87aa85fcf299883b462dcea4
+      version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/06fa8e7f609bb60c87aa85fcf299883b462dcea4
     rwsdk:
       specifier: 1.7.4
       version: 1.7.4
@@ -854,7 +854,7 @@ importers:
         version: 1.2.16
       rolldown-plugin-dts:
         specifier: 'catalog:'
-        version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))
+        version: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/06fa8e7f609bb60c87aa85fcf299883b462dcea4(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))
       tsrs:
         specifier: 7.1.0-beta.tsrs8
         version: 7.1.0-beta.tsrs8
@@ -32053,8 +32053,8 @@ packages:
       vue-tsc:
         optional: true
 
-  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871:
-    resolution: {gitHosted: true, integrity: sha512-DuVptD+KfAtyk2OiZGvNdSdogVTolVcL1KGDIVTFGqKWtmij5J1JoPWRgwinThM4TaZwYsQp0bRgMOqkkqdxOw==, tarball: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871}
+  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/06fa8e7f609bb60c87aa85fcf299883b462dcea4:
+    resolution: {gitHosted: true, integrity: sha512-wn9uNqvZ9XEQyGskOlXBUHRpAdDAKWz6vnJFWrBDoHKRvrqviGNqcsvcpkTnEqY5QuNRQmSpP18LCxSk29pdyA==, tarball: https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/06fa8e7f609bb60c87aa85fcf299883b462dcea4}
     version: 0.30.4
     engines: {node: ^22.18.0 || ^24.11.0 || >=26.0.0}
     peerDependencies:
@@ -44896,6 +44896,7 @@ snapshots:
 
   '@radix-ui/react-use-effect-event@0.0.5(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
+      '@radix-ui/react-use-layout-effect': 1.1.4(@types/react@19.3.0)(react@19.3.1)
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.0
@@ -59015,7 +59016,7 @@ snapshots:
       - '@yuku-toolchain/wasm'
       - oxc-resolver
 
-  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/6383e00fa635852feed3a347087738298769a871(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta)):
+  rolldown-plugin-dts@https://codeload.github.com/pattobrien/rolldown-plugin-dts/tar.gz/06fa8e7f609bb60c87aa85fcf299883b462dcea4(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(rolldown@1.2.16)(tsrs@7.1.0-beta.tsrs8)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta)):
     dependencies:
       dts-resolver: 3.0.0
       get-tsconfig: 5.0.0-beta.6
