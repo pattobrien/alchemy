@@ -362,10 +362,6 @@ export default defineConfig({
   },
   run: {
     tasks: {
-      build: {
-        command: "vp pack",
-        dependsOn: [{ task: "build", from: ["dependencies", "devDependencies"] }],
-      },
       test: {
         command: "vp test",
         cache: false,
