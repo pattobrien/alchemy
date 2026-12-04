@@ -383,8 +383,7 @@ describe.sequential("Limrun.Sandbox", () => {
         const rekeyed = yield* stack.plan(program(`${key}-next`));
         expect(rekeyed.resources.Resumable.action).toBe("replace");
 
-        yield* limrun.deleteMacosInstance({ id: first.sandboxId });
-        yield* expectGone(first.sandboxId);
+        yield* endOutOfBand(first.sandboxId);
 
         const ended = yield* stack.plan(program(key));
         expect(ended.resources.Resumable.action).toBe("update");
