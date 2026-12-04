@@ -1,5 +1,7 @@
 import { Credentials } from "@distilled.cloud/inngest/Credentials";
 import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
+import { isResolved } from "alchemy/Diff";
+import * as Provider from "alchemy/Provider";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -8,8 +10,6 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import { isResolved } from "../Diff.ts";
-import * as Provider from "../Provider.ts";
 import { AppResource, AppSyncFailed, compareFunctions, expectedFunctionSlugs } from "./App.ts";
 import { DEFAULT_DEV_SERVER_PORT } from "./DevServer.ts";
 

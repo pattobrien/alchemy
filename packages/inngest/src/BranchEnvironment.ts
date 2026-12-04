@@ -1,8 +1,8 @@
+import { isResolved } from "alchemy/Diff";
+import { createPhysicalName } from "alchemy/PhysicalName";
+import * as Provider from "alchemy/Provider";
+import { Resource } from "alchemy/Resource";
 import * as Effect from "effect/Effect";
-import { isResolved } from "../Diff.ts";
-import { createPhysicalName } from "../PhysicalName.ts";
-import * as Provider from "../Provider.ts";
-import { Resource } from "../Resource.ts";
 import { makeBranchEnvironmentApi } from "./BranchEnvironmentApi.ts";
 import type { Providers } from "./Providers.ts";
 

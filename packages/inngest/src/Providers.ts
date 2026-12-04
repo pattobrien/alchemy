@@ -1,9 +1,9 @@
+import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
+import { ProfileStoreLive } from "alchemy/Auth/Profile";
+import * as ProviderLayer from "alchemy/Local/ProviderLayer";
+import * as Provider from "alchemy/Provider";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
-import { CredentialsStoreLive } from "../Auth/Credentials.ts";
-import { ProfileStoreLive } from "../Auth/Profile.ts";
-import * as ProviderLayer from "../Local/ProviderLayer.ts";
-import * as Provider from "../Provider.ts";
 import { AppProvider, AppResource } from "./App.ts";
 import { InngestAuth } from "./AuthProvider.ts";
 import { BranchEnvironment, BranchEnvironmentProvider } from "./BranchEnvironment.ts";

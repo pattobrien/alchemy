@@ -38,7 +38,6 @@
     "./Alchemist": "./src/Alchemist/index.ts",
     "./Command": "./src/Command/index.ts",
     "./Bundle": "./src/Bundle/index.ts",
-    "./Inngest": "./src/Inngest/index.ts",
     "./Linear": "./src/Linear/index.ts",
     "./Cli": "./src/Cli/index.ts",
     "./DNS": "./src/DNS/index.ts",
@@ -84,11 +83,6 @@
         "types": "./lib/Bundle/index.d.ts",
         "bun": "./src/Bundle/index.ts",
         "default": "./lib/Bundle/index.js"
-      },
-      "./Inngest": {
-        "types": "./lib/Inngest/index.d.ts",
-        "bun": "./src/Inngest/index.ts",
-        "default": "./lib/Inngest/index.js"
       },
       "./Linear": {
         "types": "./lib/Linear/index.d.ts",
@@ -162,7 +156,6 @@
     "@alchemy.run/node-utils": "workspace:*",
     "@alchemy.run/sigil": "catalog:",
     "@distilled.cloud/core": "workspace:*",
-    "@distilled.cloud/inngest": "workspace:*",
     "@distilled.cloud/linear": "workspace:*",
     "capnweb": "catalog:",
     "fflate": "catalog:",
@@ -188,8 +181,6 @@
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "hono": "catalog:",
-    "inngest": "catalog:",
-    "inngest-cli": "catalog:",
     "next": "catalog:",
     "nuxt": "catalog:",
     "playwright-core": "catalog:",
@@ -207,7 +198,6 @@
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
     "effect": "catalog:",
-    "inngest-cli": "catalog:",
     "playwright-core": "catalog:",
     "vite": "catalog:frontend-peer",
     "ws": "catalog:"
@@ -222,9 +212,6 @@
     "@effect/platform-node": {
       "optional": true
     },
-    "inngest-cli": {
-      "optional": true
-    },
     "playwright-core": {
       "optional": true
     },
@@ -237,7 +224,6 @@
   },
   "alchemy": {
     "contributes": [
-      "alchemy/Inngest/Contributions",
       "alchemy/Linear/Contributions"
     ]
   }

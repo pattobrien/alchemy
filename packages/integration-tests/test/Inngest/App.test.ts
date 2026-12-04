@@ -1,9 +1,9 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Inngest from "@alchemy.run/inngest";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { Credentials } from "@distilled.cloud/inngest/Credentials";
 import * as InngestPreview from "@distilled.cloud/inngest/unstable/inngest";
-import * as Inngest from "alchemy/Inngest";
 import * as Output from "alchemy/Output";
 import type * as Plan from "alchemy/Plan";
 import * as Effect from "effect/Effect";
