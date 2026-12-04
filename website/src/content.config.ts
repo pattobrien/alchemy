@@ -1,14 +1,15 @@
-import { docsLoader } from "@astrojs/starlight/loaders";
 import { docsSchema, i18nSchema } from "@astrojs/starlight/schema";
 import { defineCollection, z } from "astro:content";
 import { blogSchema } from "starlight-blog/schema";
+import { sourceRoots } from "../../scripts/generate-api-reference.ts";
+import { apiReferenceLoader } from "../plugins/api-reference.ts";
 
 export const blogCategories = ["release", "post"] as const;
 export type BlogCategory = (typeof blogCategories)[number];
 
 export const collections = {
   docs: defineCollection({
-    loader: docsLoader(),
+    loader: apiReferenceLoader({ roots: sourceRoots, copyMarkers: import.meta.env.DEV }),
     schema: docsSchema({
       extend: (ctx) =>
         blogSchema(ctx).extend({
