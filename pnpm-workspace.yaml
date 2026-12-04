@@ -216,8 +216,6 @@ catalog:
   oauth2-mock-server: "9.1.0"
   octane: "0.16.0"
   oxc-parser: "0.141.0"
-  oxfmt: "^0.81.0"
-  oxlint: "1.96.0"
   pathe: "^2.0.3"
   pg: "^8.22.0"
   picomatch: "^4.0.7"
