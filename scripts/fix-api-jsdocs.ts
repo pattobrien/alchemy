@@ -23,6 +23,7 @@ const packages = [
   "axiom",
   "vercel",
   "doppler",
+  "tailscale",
   "namespacelabs",
   "infisical",
   "1password",

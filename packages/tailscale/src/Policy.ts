@@ -2,7 +2,8 @@ import {
   getPolicyFile,
   setPolicyFile,
   validateAndTestPolicyFile,
-} from "@distilled.cloud/tailscale";
+  type PolicyFileRejectedBody,
+} from "@distilled.cloud/tailscale/tailscale";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
@@ -101,7 +102,7 @@ export class PolicyRejected extends Data.TaggedError("Tailscale.PolicyRejected")
  * ```
  *
  * @resource
- * @product Tailscale
+ * @product Policy
  */
 export const Policy = Resource<Policy>("Tailscale.Policy");
 
@@ -131,6 +132,10 @@ const validate = Effect.fn(function* (tailnet: string, body: string) {
     }
   }
 });
+
+const rejectedFindings = (
+  body: PolicyFileRejectedBody | string | undefined,
+): ReadonlyArray<PolicyFinding> => (typeof body === "object" ? (body.data ?? []) : []);
 
 const attributes = (
   tailnet: string,
@@ -169,10 +174,7 @@ export const PolicyProvider = () =>
         Effect.catchTag(
           "PolicyFileRejected",
           (error) =>
-            new PolicyRejected({
-              message: error.message,
-              findings: typeof error.body === "object" ? (error.body.data ?? []) : [],
-            }),
+            new PolicyRejected({ message: error.message, findings: rejectedFindings(error.body) }),
         ),
       );
       return attributes(tailnet, stored);
