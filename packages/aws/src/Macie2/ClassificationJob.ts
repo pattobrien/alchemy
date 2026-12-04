@@ -121,9 +121,7 @@ export interface ClassificationJob extends Resource<
  * });
  * ```
  */
-const ClassificationJobResource = Resource<ClassificationJob>("AWS.Macie2.ClassificationJob");
-
-export { ClassificationJobResource as ClassificationJob };
+export const ClassificationJob = Resource<ClassificationJob>("AWS.Macie2.ClassificationJob");
 
 const createName = (id: string, props: Partial<ClassificationJobProps>) =>
   props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 200 });
@@ -146,7 +144,7 @@ const buildAttrs = (jobId: string, d: macie2.DescribeClassificationJobResponse) 
 
 export const ClassificationJobProvider = () =>
   Provider.effect(
-    ClassificationJobResource,
+    ClassificationJob,
     Effect.gen(function* () {
       const describe = (jobId: string) =>
         macie2

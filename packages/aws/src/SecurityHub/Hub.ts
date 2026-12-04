@@ -79,9 +79,7 @@ export interface Hub extends Resource<
  * });
  * ```
  */
-const HubResource = Resource<Hub>("AWS.SecurityHub.Hub");
-
-export { HubResource as Hub };
+export const Hub = Resource<Hub>("AWS.SecurityHub.Hub");
 
 const hubArnFallback = (region: string, accountId: string) =>
   `arn:${partitionOf(region)}:securityhub:${region}:${accountId}:hub/default`;
@@ -105,7 +103,7 @@ const describeHub = securityhub.describeHub({}).pipe(
 
 export const HubProvider = () =>
   Provider.effect(
-    HubResource,
+    Hub,
     Effect.gen(function* () {
       const readTags = (arn: string) =>
         securityhub.listTagsForResource({ ResourceArn: arn }).pipe(

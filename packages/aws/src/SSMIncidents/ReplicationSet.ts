@@ -104,9 +104,7 @@ export interface ReplicationSet extends Resource<
  * });
  * ```
  */
-const ReplicationSetResource = Resource<ReplicationSet>("AWS.SSMIncidents.ReplicationSet");
-
-export { ReplicationSetResource as ReplicationSet };
+export const ReplicationSet = Resource<ReplicationSet>("AWS.SSMIncidents.ReplicationSet");
 
 type IncidentsDeps = Credentials | Region | HttpClient;
 
@@ -165,7 +163,7 @@ const waitForReplicationSetGone = (
 
 export const ReplicationSetProvider = () =>
   Provider.effect(
-    ReplicationSetResource,
+    ReplicationSet,
     Effect.gen(function* () {
       // The replication set is the account singleton — its ARN is not
       // derivable, so observation always starts from the list.
@@ -205,7 +203,7 @@ export const ReplicationSetProvider = () =>
         return { [region]: {} } as Record<string, { sseKmsKeyId?: string }>;
       });
 
-      return ReplicationSetResource.Provider.of({
+      return ReplicationSet.Provider.of({
         stables: ["arn"],
 
         read: Effect.fn(function* ({ id, output }) {
