@@ -514,7 +514,7 @@
   },
   "scripts": {
     "dev": "vp pack --watch",
-    "check": "vp check"
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",
@@ -550,6 +550,7 @@
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:",
     "vocs": "catalog:",
     "waku": "catalog:"
