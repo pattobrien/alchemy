@@ -241,7 +241,7 @@ export type SandboxRuntimeContext = HostRuntimeContext;
 
 /**
  * A Limrun sandbox the stack owns: a macOS virtual machine (`kind: "macos"`)
- * that Limrun runs until it goes idle.
+ * that Limrun runs until the sandbox goes idle.
  *
  * Limrun ends the sandbox after `inactivityTimeout` without input or API
  * calls, or at `hardTimeout`, and it can't be stopped and started again.
