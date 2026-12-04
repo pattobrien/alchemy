@@ -26,6 +26,7 @@ const packages = [
   "tailscale",
   "namespacelabs",
   "infisical",
+  "linear",
   "1password",
   "inngest",
   "turso",

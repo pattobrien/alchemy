@@ -38,7 +38,6 @@
     "./Alchemist": "./src/Alchemist/index.ts",
     "./Command": "./src/Command/index.ts",
     "./Bundle": "./src/Bundle/index.ts",
-    "./Linear": "./src/Linear/index.ts",
     "./Cli": "./src/Cli/index.ts",
     "./DNS": "./src/DNS/index.ts",
     "./Runtime/Bootstrap": "./src/Runtime/Bootstrap.ts",
@@ -83,11 +82,6 @@
         "types": "./lib/Bundle/index.d.ts",
         "bun": "./src/Bundle/index.ts",
         "default": "./lib/Bundle/index.js"
-      },
-      "./Linear": {
-        "types": "./lib/Linear/index.d.ts",
-        "bun": "./src/Linear/index.ts",
-        "default": "./lib/Linear/index.js"
       },
       "./Cli": {
         "types": "./lib/Cli/index.d.ts",
@@ -156,7 +150,6 @@
     "@alchemy.run/node-utils": "workspace:*",
     "@alchemy.run/sigil": "catalog:",
     "@distilled.cloud/core": "workspace:*",
-    "@distilled.cloud/linear": "workspace:*",
     "capnweb": "catalog:",
     "fflate": "catalog:",
     "pathe": "catalog:",
@@ -221,10 +214,5 @@
     "ws": {
       "optional": true
     }
-  },
-  "alchemy": {
-    "contributes": [
-      "alchemy/Linear/Contributions"
-    ]
   }
 }
