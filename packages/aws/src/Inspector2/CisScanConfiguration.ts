@@ -106,15 +106,13 @@ export interface CisScanConfiguration extends Resource<
  * });
  * ```
  */
-const CisScanConfigurationResource = Resource<CisScanConfiguration>(
+export const CisScanConfiguration = Resource<CisScanConfiguration>(
   "AWS.Inspector2.CisScanConfiguration",
 );
 
-export { CisScanConfigurationResource as CisScanConfiguration };
-
 export const CisScanConfigurationProvider = () =>
   Provider.effect(
-    CisScanConfigurationResource,
+    CisScanConfiguration,
     Effect.gen(function* () {
       const toName = (id: string, props: { scanName?: string }) =>
         props.scanName
