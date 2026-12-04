@@ -1,17 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "test", "scripts", "vite.config.ts"],
   "compilerOptions": {
-    "composite": true,
-    "noEmit": false,
-    "outDir": "dist",
-    "rootDir": "./src"
+    "noEmit": true
   },
   "references": [
-    {
-      "path": "../alchemy/tsconfig.json"
-    },
-    { "path": "../cloudflare/tsconfig.json" },
     {
       "path": "../../submodules/distilled/packages/github/tsconfig.json"
     }
