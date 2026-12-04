@@ -19,7 +19,7 @@ concurrency:
 jobs:
   check:
     name: Check
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
     timeout-minutes: 15
     env:
       RAYON_NUM_THREADS: 2
@@ -36,9 +36,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .git/modules/distilled
-          key: distilled-git-${{ steps.distilled.outputs.sha }}
+          key: v16-distilled-git-${{ steps.distilled.outputs.sha }}
           restore-keys: |
-            distilled-git-
+            v16-distilled-git-
 
       - name: Checkout distilled
         run: git submodule update --init --depth=1 --checkout -- submodules/distilled
@@ -47,10 +47,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          key: v16-turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: |
-            turbo-check-${{ runner.os }}-${{ github.sha }}-
-            turbo-check-${{ runner.os }}-
+            v16-turbo-check-${{ runner.os }}-${{ github.sha }}-
+            v16-turbo-check-${{ runner.os }}-
 
       - name: Restore Astro build cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -70,14 +70,97 @@ jobs:
           require-lockfile: true
 
       - name: Generate docs sources
-        run: pnpm check:generate
+        run: |
+          vmstat 5 > "$RUNNER_TEMP/vmstat.log" &
+          head -1 /proc/stat > "$RUNNER_TEMP/stat.start"
+          time pnpm exec turbo run --concurrency=16 --continue=always --output-logs=new-only build:reference build:llms
 
       # An internal PR carrying `deploy-website` gets a full Astro build in
       # website.yml via StaticSite. That build runs the same output validators,
       # so avoid building the site a second time here. Forks still run this
       # check because they cannot access the preview deployment secrets.
       - name: Run checks
-        run: pnpm ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'deploy-website') && 'check:code' || 'check' }}
+        run: |
+          head -1 /proc/stat > "$RUNNER_TEMP/stat.check"
+          time pnpm exec turbo run --concurrency=16 --continue=always --output-logs=new-only check:types check:types:test check:lint lint:root lint:providers lint:tests format:check validate:publish-packages docs:check-jsdoc exports:check tasks:check check:test check:test:engine check:test:cli check:test:domain docs:check:site
+
+      - name: Report evaluation
+        if: ${{ !cancelled() }}
+        run: |
+          head -1 /proc/stat > "$RUNNER_TEMP/stat.end"
+          nproc
+          cat "$RUNNER_TEMP/vmstat.log"
+          node --input-type=module - <<'JS'
+          import { readdirSync, readFileSync } from "node:fs";
+          const temp = process.env.RUNNER_TEMP;
+          const stat = (name) => {
+            const fields = readFileSync(`${temp}/stat.${name}`, "utf8").trim().split(/\s+/).slice(1).map(Number);
+            return { total: fields.reduce((a, b) => a + b, 0), idle: fields[3] + fields[4] };
+          };
+          const busy = (from, to) => {
+            const a = stat(from);
+            const b = stat(to);
+            const total = b.total - a.total;
+            return `${(100 * (1 - (b.idle - a.idle) / total)).toFixed(0)}% busy over ${(total / 100 / 16).toFixed(0)}s`;
+          };
+          console.log(`EVAL cpu generate: ${busy("start", "check")}`);
+          console.log(`EVAL cpu check: ${busy("check", "end")}`);
+          for (const file of readdirSync(".turbo/runs").filter((name) => name.endsWith(".json"))) {
+            const run = JSON.parse(readFileSync(`.turbo/runs/${file}`, "utf8"));
+            const tasks = run.tasks.map((task) => ({
+              id: task.taskId,
+              name: task.task,
+              status: task.cache.status,
+              start: task.execution?.startTime ?? 0,
+              end: task.execution?.endTime ?? 0,
+              dependencies: task.dependencies ?? [],
+            }));
+            const byId = new Map(tasks.map((task) => [task.id, task]));
+            const seconds = (task) => (task.end - task.start) / 1000;
+            const wall = (run.execution.endTime - run.execution.startTime) / 1000;
+            const misses = tasks.filter((task) => task.status === "MISS").length;
+            console.log(`EVAL run: ${run.execution.command} wall=${wall.toFixed(1)}s tasks=${tasks.length} misses=${misses} exit=${run.execution.exitCode}`);
+            const groups = new Map();
+            for (const task of tasks) {
+              const group = groups.get(task.name) ?? { count: 0, misses: 0, sum: 0, max: 0, maxId: "" };
+              group.count += 1;
+              if (task.status === "MISS") {
+                group.misses += 1;
+                group.sum += seconds(task);
+                if (seconds(task) > group.max) {
+                  group.max = seconds(task);
+                  group.maxId = task.id;
+                }
+              }
+              groups.set(task.name, group);
+            }
+            for (const [name, group] of [...groups].sort((a, b) => b[1].sum - a[1].sum)) {
+              console.log(`EVAL task: ${name} count=${group.count} misses=${group.misses} missSum=${group.sum.toFixed(1)}s missMax=${group.max.toFixed(1)}s ${group.maxId}`);
+            }
+            const longest = new Map();
+            const chain = (task) => {
+              if (longest.has(task.id)) return longest.get(task.id);
+              let best = { total: 0, path: [] };
+              for (const id of task.dependencies) {
+                const dependency = byId.get(id);
+                if (!dependency) continue;
+                const candidate = chain(dependency);
+                if (candidate.total > best.total) best = candidate;
+              }
+              const own = task.status === "MISS" ? seconds(task) : 0;
+              const result = { total: best.total + own, path: [...best.path, `${task.id}(${own.toFixed(1)})`] };
+              longest.set(task.id, result);
+              return result;
+            };
+            const critical = tasks.map(chain).sort((a, b) => b.total - a.total)[0];
+            console.log(`EVAL chain: ${critical.total.toFixed(1)}s ${critical.path.filter((step) => !step.endsWith("(0.0)")).join(" -> ")}`);
+            const origin = run.execution.startTime;
+            const last = tasks.filter((task) => task.status === "MISS").sort((a, b) => b.end - a.end).slice(0, 6);
+            for (const task of last) {
+              console.log(`EVAL last: ${task.id} ${((task.start - origin) / 1000).toFixed(1)}s -> ${((task.end - origin) / 1000).toFixed(1)}s`);
+            }
+          }
+          JS
 
       - name: Prune turbo cache
         id: turbo
@@ -89,4 +172,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
+          key: v16-turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_attempt }}
