@@ -363,7 +363,7 @@ export default defineConfig({
   run: {
     tasks: {
       test: {
-        command: "vp test",
+        command: "vitest run",
         cache: false,
         dependsOn: ["build"],
       },
