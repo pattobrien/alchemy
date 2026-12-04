@@ -19,7 +19,7 @@ concurrency:
 jobs:
   check:
     name: Check
-    runs-on: nscloud-ubuntu-24.04-amd64-8x16
+    runs-on: nscloud-ubuntu-24.04-amd64-8x32
     timeout-minutes: 15
     env:
       TURBO_RUN_SUMMARY: true
@@ -54,10 +54,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: c32-turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            turbo-check-${{ runner.os }}-${{ github.sha }}-
-            turbo-check-${{ runner.os }}-
+            c32-turbo-check-${{ runner.os }}-${{ github.sha }}-
+            c32-turbo-check-${{ runner.os }}-
 
       - name: Restore Astro build cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -179,7 +179,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: c32-turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save Astro build cache
         if: ${{ !cancelled() && hashFiles('website/node_modules/.astro/**') != '' }}
