@@ -13,6 +13,8 @@ export interface Measurement {
   readonly cacheHit?: string;
 }
 
+const TIMEOUT_MINUTES = 45;
+
 const required = (name: string) => {
   const value = process.env[name];
   if (value === undefined || value === "") throw new Error(`${name} is not set`);
@@ -30,9 +32,13 @@ const records = join(required("RUNNER_TEMP"), "measurements.jsonl");
 
 const report = join(mkdtempSync(join(tmpdir(), "measure-")), "time.txt");
 const started = performance.now();
-const child = spawn("/usr/bin/time", ["-v", "-o", report, command, ...args], {
-  stdio: ["inherit", "pipe", "pipe"],
-});
+const child = spawn(
+  "/usr/bin/time",
+  ["-v", "-o", report, "timeout", "--kill-after=30", `${TIMEOUT_MINUTES}m`, command, ...args],
+  {
+    stdio: ["inherit", "pipe", "pipe"],
+  },
+);
 let tail = "";
 child.stdout.on("data", (chunk: Buffer) => {
   process.stdout.write(chunk);
