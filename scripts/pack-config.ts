@@ -1,4 +1,5 @@
 import path from "node:path";
+import { dts } from "rolldown-plugin-dts";
 import type { PackUserConfig } from "vite-plus/pack";
 
 export interface LibraryPackOptions {
@@ -76,8 +77,10 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
     fixedExtension: false,
     sourcemap: true,
     report: false,
-    dts: { generator: "tsrs" },
-    deps: { neverBundle: [/^virtual:/, /\/package\.json$/] },
+    dts: false,
+    plugins: [dts({ generator: "tsrs" })],
+    deps: { neverBundle: true },
+    inputOptions: { external: [/^virtual:/, /\/package\.json$/, /\?worker$/] },
     copy: repositoryFiles(options).map((file) => ({ from: `../../${file}`, to: "." })),
     exports: {
       devExports: true,
