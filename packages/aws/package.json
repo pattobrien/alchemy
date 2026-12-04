@@ -1335,7 +1335,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp check",
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "build": "vp pack",
     "dev": "vp pack --watch"
   },
@@ -1351,6 +1351,7 @@
   },
   "devDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
+    "@distilled.cloud/core": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
     "@types/bun": "catalog:",
@@ -1360,7 +1361,8 @@
     "effect": "catalog:",
     "mongodb": "catalog:",
     "pg": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
