@@ -18,6 +18,5 @@
     "paths": {
       "alchemy/*": ["../../../../../../../alchemy/lib/*.d.ts"]
     }
-  },
-  "references": [{ "path": "../../../../../../../alchemy/tsconfig.json" }]
+  }
 }
