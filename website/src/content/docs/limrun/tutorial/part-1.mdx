@@ -1,0 +1,59 @@
+---
+title: "Part 1: Declare a Mac"
+description: Declare a Limrun macOS sandbox in your Stack and deploy it.
+sidebar:
+  order: 1
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+Build an API that runs commands on Macs. The Stack declares one Mac that the app keeps. While the app runs, a Worker runs commands in it and creates a sandbox for each task.
+
+## Prerequisites
+
+Finish [Limrun setup](/limrun/setup) and [Cloudflare setup](/cloudflare/setup).
+
+## Declare the sandbox
+
+A `Limrun.Sandbox` is one macOS virtual machine:
+
+```typescript title="src/Mac.ts"
+import * as Limrun from "@alchemy.run/limrun";
+
+export const Mac = Limrun.Sandbox("Mac", { inactivityTimeout: "1 hour" });
+```
+
+Limrun ends it after an hour without commands or file calls.
+
+## Add it to the Stack
+
+```typescript title="alchemy.run.ts"
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Limrun from "@alchemy.run/limrun";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { Mac } from "./src/Mac.ts";
+
+export default Alchemy.Stack(
+  "LimrunTutorial",
+  {
+    providers: Layer.mergeAll(Cloudflare.providers(), Limrun.providers()),
+    state: Alchemy.localState(),
+  },
+  Effect.gen(function* () {
+    const mac = yield* Mac;
+    return { sandboxId: mac.sandboxId };
+  }),
+);
+```
+
+## Deploy
+
+<PackageManagers run="alchemy deploy" />
+
+The deploy prints the sandbox's `sandboxId`. A deploy that leaves its props unchanged leaves it alone.
+
+## Next
+
+[Part 2](/limrun/tutorial/part-2) runs commands in it from a Worker.

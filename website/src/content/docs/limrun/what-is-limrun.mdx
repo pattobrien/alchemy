@@ -1,0 +1,114 @@
+---
+title: What is Limrun?
+description: The concepts behind Limrun — organizations and API keys, macOS sandboxes and their timeouts, jurisdictions, programs and ports — and how @alchemy.run/limrun models each of them.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Limrun runs macOS virtual machines in the cloud. A **sandbox** is one of them: a full macOS machine you drive through Limrun's API, running commands, reading and writing files and connecting to its ports. Limrun ends a sandbox once it has gone idle for its inactivity timeout, or at its hard timeout, and never starts it again. Everything belongs to an **organization**, and an organization's API key reaches all of it.
+
+Take one small app: a `Mac` sandbox the Stack declares, for builds that share one disk, and a Cloudflare Worker that runs commands in `Mac` and creates a fresh sandbox like `task-42` for each task.
+
+<Tree
+  nodes={[
+    {
+      id: "org", label: "acme", type: "organization", icon: "building",
+      areas: ["mac", "task"],
+    },
+    { id: "mac", label: "Mac", type: "sandbox · ready", parent: "org", icon: "box", specs: [["size", "4c15g"], ["idle", "1 hour"]] },
+    { id: "task", label: "task-42", type: "sandbox · ready", parent: "org", tone: "accent", icon: "box", specs: [["idle", "3 minutes"]] },
+    { id: "worker", label: "Api", type: "Cloudflare Worker", icon: "square-function", specs: [["key", "the deployer's"]] },
+  ]}
+  areas={["worker org"]}
+  phoneAreas={["worker", "org"]}
+  colGap={3.5}
+  links={[
+    { from: "worker", to: "mac", label: "runs commands" },
+    { from: "worker", to: "task", label: "creates" },
+  ]}
+  caption="Both sandboxes belong to the organization acme. The Api Worker holds the deployer's API key, runs commands in Mac, and creates task-42 for one task. Limrun ends each sandbox after its idle timeout."
+/>
+
+## Organizations: where everything lives
+
+Your **organization** owns your sandboxes and sets their defaults, such as the inactivity timeout. Each sandbox records the organization it belongs to. Your profile signs you in with an API key:
+
+<PackageManagers run="alchemy profile edit --add Limrun" />
+
+See [Organization & API keys](/limrun/organization-and-keys).
+
+## API keys: one key for the whole organization
+
+An **API key** reaches everything in its organization. Limrun has no API to create a key or narrow one to some sandboxes, so a Worker or Function that binds a Limrun sandbox gets the deployer's own key, as a secret.
+
+See [Organization & API keys](/limrun/organization-and-keys#hosts-get-your-key).
+
+## Sandboxes: Macs that end when idle
+
+A **sandbox** is one macOS virtual machine, in a size named for its vCPUs and GiB of memory: `4c11g`, `4c15g` (the default), `6c23g` or `6c31g`. It runs while it gets commands, file calls or input. After its `inactivityTimeout` without any, or at its `hardTimeout`, Limrun ends it. An ended sandbox can't be started again; the next deploy creates a new one, with a new `sandboxId`.
+
+```typescript
+export const Mac = Limrun.Sandbox("Mac", { inactivityTimeout: "1 hour", hardTimeout: "8 hours" });
+```
+
+See [Sandboxes](/limrun/sandboxes/sandboxes).
+
+## Jurisdictions: where a sandbox runs
+
+A **jurisdiction** limits where Limrun places a sandbox: `us`, `eu` or `as`. Limrun picks the region inside it, such as `us-east2`, and reports it on the sandbox. Leave it out and Limrun picks for you.
+
+```typescript
+export const Mac = Limrun.Sandbox("Mac", { jurisdiction: "eu" });
+```
+
+## Programs: your server in a sandbox
+
+A sandbox can run your own **program**: an Effect HTTP server that Alchemy bundles, uploads and starts with Node.js. A code change restarts it in the same sandbox. The program listens inside the virtual machine only.
+
+```typescript
+export default class Api extends Limrun.Sandbox<Api>()(
+  "Api",
+  { main: import.meta.url },
+  Effect.gen(function* () {
+    return { fetch: HttpServerResponse.json({ ok: true }) };
+  }),
+) {}
+```
+
+See [Programs](/limrun/sandboxes/programs).
+
+## Ports: raw TCP through Limrun
+
+A sandbox has no public address. Limrun forwards a TCP connection to a port inside it, and `connect` opens one:
+
+```typescript
+const port = yield* sandbox.getTcpPort(8000);
+const reply = yield* Effect.scoped(
+  Effect.flatMap(port.connect, (connection) =>
+    connection.exchange("GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"),
+  ),
+);
+```
+
+See [Sandboxes](/limrun/sandboxes/sandboxes#connect-to-a-port).
+
+## State: where Alchemy keeps its record
+
+Limrun has no storage for Alchemy's own record of what each Stack created. Keep it on disk, or share it with your team and CI through another cloud's state store:
+
+```typescript title="alchemy.run.ts"
+export default Alchemy.Stack(
+  "MyApp",
+  { providers: Layer.mergeAll(Cloudflare.providers(), Limrun.providers()), state: Cloudflare.state() },
+  Effect.gen(function* () {
+    return {};
+  }),
+);
+```
+
+## How @alchemy.run/limrun models these concepts
+
+Your profile signs you in, and `Limrun.providers()` deploys into your organization. A sandbox the app keeps for its whole life, with or without a program, is a `Limrun.Sandbox` resource in the Stack. Alchemy labels it with its stack, stage and logical ID (`alchemy.stack`, `alchemy.stage`, `alchemy.id`) to recognise it. Sandboxes made per user or task come from bindings your Worker or Function uses while it runs (`CreateSandbox`, `ConnectSandbox`). They aren't deleted when the Stack is destroyed, but they carry the same labels for their host, so you can find them again.
+
+Next, [set up](/limrun/setup) the provider.

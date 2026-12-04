@@ -1,0 +1,75 @@
+---
+title: "Part 2: Run Commands from a Worker"
+description: A Cloudflare Worker that runs each request's command in the Mac sandbox.
+sidebar:
+  order: 2
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+## Bind ConnectSandbox to the Mac
+
+```typescript title="src/Api.ts"
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Limrun from "@alchemy.run/limrun";
+import * as Effect from "effect/Effect";
+import { HttpServerRequest } from "effect/http/HttpServerRequest";
+import * as HttpServerResponse from "effect/http/HttpServerResponse";
+import { Mac } from "./Mac.ts";
+
+export default class Api extends Cloudflare.Worker<Api>()(
+  "Api",
+  { main: import.meta.url },
+  Effect.gen(function* () {
+    const mac = yield* Limrun.ConnectSandbox(Mac);
+    return {};
+  }).pipe(Effect.provide(Limrun.ConnectSandboxHttp)),
+) {}
+```
+
+At deploy, the Worker gets your Limrun API key as a secret. The key reaches every sandbox in your organization. See [Hosts get your key](/limrun/organization-and-keys#hosts-get-your-key).
+
+## Run the request's command
+
+```diff lang="typescript"
+// src/Api.ts
+-    return {};
++    return {
++      fetch: Effect.gen(function* () {
++        const request = yield* HttpServerRequest;
++        const url = new URL(request.url, "http://api");
++        if (request.method === "POST" && url.pathname === "/run") {
++          const result = yield* mac.exec(yield* request.text, { cwd: "/Users/limrun" });
++          return yield* HttpServerResponse.json(result);
++        }
++        return HttpServerResponse.text("not found", { status: 404 });
++      }).pipe(Effect.orDie),
++    };
+```
+
+`exec` runs the command in zsh as the user `limrun` and returns `{ exitCode, stdout, stderr }`. A non-zero exit is returned, not failed. Each command resets the Mac's inactivity timer.
+
+## Deploy it
+
+```diff lang="typescript"
+// alchemy.run.ts
++import Api from "./src/Api.ts";
+import { Mac } from "./src/Mac.ts";
+
+  Effect.gen(function* () {
+    const mac = yield* Mac;
+-    return { sandboxId: mac.sandboxId };
++    const api = yield* Api;
++    return { sandboxId: mac.sandboxId, url: api.url.as<string>() };
+  }),
+```
+
+<PackageManagers run="alchemy deploy" />
+
+`Mac` is unchanged, so this deploy only adds the Worker. Run a command on the Mac:
+
+<PackageManagers script={`curl -X POST "$URL/run" -d 'node --version'`} />
+
+## Next
+
+[Part 3](/limrun/tutorial/part-3) gives each task a sandbox of its own.

@@ -1,0 +1,54 @@
+---
+title: Setup
+description: Install @alchemy.run/limrun, sign in to Limrun with an API key, and deploy from CI.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+
+You need:
+
+- [Node.js](https://nodejs.org) 24.11.1+ or [Bun](https://bun.sh)
+- A Limrun organization and an API key, from [limrun.com](https://limrun.com)
+
+## Add the provider
+
+Install `@alchemy.run/limrun`:
+
+<PackageManagers add="@alchemy.run/limrun" />
+
+Then add `Limrun.providers()` next to your cloud's providers:
+
+```typescript title="alchemy.run.ts"
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Limrun from "@alchemy.run/limrun";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+
+export default Alchemy.Stack(
+  "MyApp",
+  {
+    providers: Layer.mergeAll(Cloudflare.providers(), Limrun.providers()),
+    state: Cloudflare.state(),
+  },
+  Effect.gen(function* () {
+    return {};
+  }),
+);
+```
+
+## Sign in
+
+<PackageManagers run="alchemy profile edit --add Limrun" />
+
+Paste your **Limrun API Key**. Leave the two base URLs empty to use Limrun's own: `https://api.limrun.com` for the API and `https://sts.limrun.com` for its token service.
+
+## Deploy from CI
+
+Set `LIM_API_KEY`, and Alchemy uses it instead of your profile:
+
+<PackageManagers script={`LIM_API_KEY=... {run} alchemy deploy`} />
+
+See [Organization & API keys](/limrun/organization-and-keys#deploy-from-ci-with-a-key).
+
+Next, declare a [sandbox](/limrun/sandboxes/sandboxes).

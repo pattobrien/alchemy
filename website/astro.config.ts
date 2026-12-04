@@ -50,6 +50,7 @@ function providersSidebarEntry() {
       { label: "Modal", link: "/modal" },
       { label: "Archil", link: "/archil" },
       { label: "Boat", link: "/boat" },
+      { label: "Limrun", link: "/limrun" },
       { label: "AI", link: "/ai" },
       { label: "Prisma", link: "/prisma" },
       { label: "Better Auth", link: "/better-auth" },
@@ -1746,6 +1747,30 @@ export default defineConfig({
           ],
         },
         {
+          label: "Limrun",
+          items: [
+            { label: "Overview", link: "/limrun" },
+            { label: "What is Limrun?", link: "/limrun/what-is-limrun" },
+            { label: "Setup", link: "/limrun/setup" },
+            {
+              label: "Tutorial",
+              items: [{ autogenerate: { directory: "limrun/tutorial" } }],
+            },
+            {
+              label: "Accounts & access",
+              items: [{ label: "Organization & API keys", link: "/limrun/organization-and-keys" }],
+            },
+            {
+              label: "Sandboxes",
+              items: [
+                { label: "Sandboxes", link: "/limrun/sandboxes/sandboxes" },
+                { label: "Programs", link: "/limrun/sandboxes/programs" },
+              ],
+            },
+            providerResourcesEntry("Limrun"),
+          ],
+        },
+        {
           label: "Convex",
           items: [
             { label: "Overview", link: "/convex" },
@@ -2588,6 +2613,7 @@ export default defineConfig({
                 { label: "Daytona", link: "/ai/daytona" },
                 { label: "Modal", link: "/ai/modal" },
                 { label: "Archil", link: "/ai/archil" },
+                { label: "Limrun", link: "/ai/limrun" },
                 { label: "Sandbox gateway", link: "/ai/sandbox-gateway" },
                 { label: "Build your own sandbox", link: "/ai/custom-sandboxes" },
               ],

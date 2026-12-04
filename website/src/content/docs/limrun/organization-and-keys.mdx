@@ -1,0 +1,57 @@
+---
+title: Organization & API keys
+description: How a Limrun organization holds your sandboxes, how your profile signs in with an API key, and why each host gets the deployer's key.
+---
+
+import PackageManagers from "../../../components/PackageManagers.astro";
+import Tree from "../../../components/diagrams/Tree.astro";
+
+Everything you create on Limrun belongs to an **organization**: its sandboxes, and the defaults they start with, such as how long one may sit idle. An API key acts for one organization.
+
+## A key reaches its whole organization
+
+An **API key** reaches every sandbox in its organization. Limrun has no API to create a key, or to narrow one to some sandboxes or actions.
+
+<Tree
+  nodes={[
+    { id: "org", label: "acme", type: "organization" },
+    { id: "mac", label: "Mac", type: "sandbox", parent: "org" },
+    { id: "task", label: "task-42", type: "sandbox", parent: "org" },
+  ]}
+  scopes={[{ on: "org", label: "API key · yours, and every host's" }]}
+  caption="Your API key reaches every sandbox in acme. A host that binds a Limrun sandbox gets the same key, so it reaches every sandbox too."
+/>
+
+## Sign in with a profile
+
+Alchemy deploys with the credentials in a [profile](/environments/profiles):
+
+<PackageManagers run="alchemy profile edit --add Limrun" />
+
+Paste your **Limrun API Key**. The profile also holds the **Limrun API Base URL** and the **Limrun Token Service Base URL**; leave them empty for `https://api.limrun.com` and `https://sts.limrun.com`.
+
+## Give production its own profile
+
+A [stage](/environments/stages) decides what you deploy. The profile decides where. Give production its own organization's key, and its own profile:
+
+<PackageManagers
+  script={`{run} alchemy profile create prod
+{run} alchemy profile edit --profile prod --add Limrun
+{run} alchemy deploy --stage prod --profile prod`}
+/>
+
+## Hosts get your key
+
+`CreateSandbox` and `ConnectSandbox` bind the deployer's own API key into the Worker or Function as a secret, `LIMRUN_API_KEY`, with the API URLs as `LIMRUN_BASE_URL` and `LIMRUN_STS_BASE_URL`. The key stays `Redacted` from your profile to the host's environment.
+
+The host can do anything your key can, in every sandbox of the organization. Limrun offers no way to give it less.
+
+## Deploy from CI with a key
+
+When `LIM_API_KEY` is set, Alchemy uses it instead of the profile:
+
+<PackageManagers script={`LIM_API_KEY=... {run} alchemy deploy --stage prod`} />
+
+`LIMRUN_BASE_URL` and `LIMRUN_STS_BASE_URL` override Limrun's API and token service URLs. See [CI](/environments/ci).
+
+What a sandbox runs, and for how long, is in [Sandboxes](/limrun/sandboxes/sandboxes).

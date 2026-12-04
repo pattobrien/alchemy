@@ -1,0 +1,50 @@
+---
+title: "Part 4: Change the Mac"
+description: Update the Mac sandbox's labels in place, change a prop that replaces it, and redeploy after Limrun has ended it.
+sidebar:
+  order: 4
+---
+
+import PackageManagers from "../../../../components/PackageManagers.astro";
+
+## Add a label
+
+```diff lang="typescript"
+// src/Mac.ts
+-export const Mac = Limrun.Sandbox("Mac", { inactivityTimeout: "1 hour" });
++export const Mac = Limrun.Sandbox("Mac", {
++  inactivityTimeout: "1 hour",
++  labels: { team: "mobile" },
++});
+```
+
+<PackageManagers run="alchemy deploy" />
+
+Labels update in place. The `sandboxId` stays the same, and so do the Mac's files.
+
+## Change the timeout
+
+```diff lang="typescript"
+// src/Mac.ts
+export const Mac = Limrun.Sandbox("Mac", {
+-  inactivityTimeout: "1 hour",
++  inactivityTimeout: "2 hours",
+  labels: { team: "mobile" },
+});
+```
+
+<PackageManagers run="alchemy deploy" />
+
+A new timeout replaces the sandbox. The deploy creates a new Mac, with a new `sandboxId` and an empty disk, and ends the old one. Changing `size`, `jurisdiction` or `hardTimeout` does the same.
+
+## Redeploy after Limrun ends the Mac
+
+Leave the Mac idle for two hours, and Limrun ends it. Calls from the Worker then fail with `InstanceNotRunning` or `ConfigError`. Deploy again, with nothing changed:
+
+<PackageManagers run="alchemy deploy" />
+
+The deploy finds the Mac ended and creates a new one, with a new `sandboxId` and an empty disk.
+
+## Next
+
+[Part 5](/limrun/tutorial/part-5) tests it.

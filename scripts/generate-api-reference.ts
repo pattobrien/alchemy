@@ -109,6 +109,11 @@ const sourceRoots: SourceRoot[] = [
     sourceDisplayPrefix: "packages/boat/src",
   },
   {
+    srcRoot: "packages/limrun/src",
+    providerPrefix: "Limrun",
+    sourceDisplayPrefix: "packages/limrun/src",
+  },
+  {
     srcRoot: "packages/1password/src",
     providerPrefix: "1Password",
     sourceDisplayPrefix: "packages/1password/src",

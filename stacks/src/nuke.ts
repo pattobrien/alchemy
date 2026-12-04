@@ -8,6 +8,7 @@ import * as E2B from "@alchemy.run/e2b";
 import * as Fly from "@alchemy.run/fly";
 import * as GCP from "@alchemy.run/gcp";
 import * as Hetzner from "@alchemy.run/hetzner";
+import * as Limrun from "@alchemy.run/limrun";
 import * as Modal from "@alchemy.run/modal";
 import * as Neon from "@alchemy.run/neon";
 import * as Planetscale from "@alchemy.run/planetscale";
@@ -40,6 +41,7 @@ export default Alchemy.Stack(
       Archil.providers(),
       Modal.providers(),
       Boat.providers(),
+      Limrun.providers(),
     ),
     state: Cloudflare.state(),
   },

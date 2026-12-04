@@ -73,6 +73,7 @@ const examples = [
   "./examples/e2b-program-async",
   "./examples/boat-agent-sandbox",
   "./examples/boat-program",
+  "./examples/limrun-program",
   "./examples/cloudflare-modal-sandbox",
   "./examples/modal-functions",
   "./examples/aws-dev",
