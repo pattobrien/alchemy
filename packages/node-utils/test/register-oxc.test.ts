@@ -1,4 +1,3 @@
-import { afterEach, describe, expect, it } from "vite-plus/test";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -13,6 +12,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const temporaryDirectories: string[] = [];
 
@@ -108,7 +108,8 @@ const makeProject = () => {
   return root;
 };
 
-const srcUrl = (file: string) => pathToFileURL(path.resolve(import.meta.dirname, "../src", file)).href;
+const srcUrl = (file: string) =>
+  pathToFileURL(path.resolve(import.meta.dirname, "../src", file)).href;
 const registerUrl = srcUrl("loader/register.ts");
 
 const runNode = (
