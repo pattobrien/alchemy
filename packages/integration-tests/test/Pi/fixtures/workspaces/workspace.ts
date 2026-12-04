@@ -61,6 +61,7 @@ export const workspace = <E, R>(sandboxes: Layer.Layer<AI.Sandboxes, E, R>) =>
         }),
         suspend: (name: string) => harness.suspendSandbox(name),
         remove: (name: string) => harness.removeSandbox(name),
+        delete: (name: string) => harness.deleteConversation(name),
       };
     });
   }).pipe(
@@ -84,6 +85,7 @@ interface Workspace {
   results(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
   suspend(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
   remove(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
+  delete(name: string): Effect.Effect<unknown, unknown, RuntimeContext>;
 }
 
 /** `/<name>/<action>` on the workspace Durable Object of that name. */
@@ -116,6 +118,9 @@ export const api = <E, R>(
             return yield* HttpServerResponse.json({ ok: true });
           case "remove":
             yield* workspace.remove(name);
+            return yield* HttpServerResponse.json({ ok: true });
+          case "delete":
+            yield* workspace.delete(name);
             return yield* HttpServerResponse.json({ ok: true });
           default:
             return HttpServerResponse.text("not found", { status: 404 });

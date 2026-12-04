@@ -2,6 +2,8 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as Alchemy from "alchemy";
+import type { State } from "alchemy/State/State";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -9,6 +11,8 @@ import type * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 
 type Result = { readonly tool: string; readonly isError: boolean; readonly text: string };
+
+class NotPropagated extends Data.TaggedError("NotPropagated")<{ readonly status: number }> {}
 
 /** A directory that outlives a stopped sandbox on every platform. */
 const dir = "/var/tmp/pi-workspace";
@@ -23,13 +27,14 @@ export const workspaceSuite = (options: {
   readonly platform: string;
   readonly providers: Layer.Layer<any, never, Alchemy.StackServices>;
   readonly api: Effect.Effect<{ readonly url: Alchemy.Output<string | undefined> }, any, any>;
+  readonly state?: Layer.Layer<State, never, Alchemy.StackServices>;
 }) => {
   const { platform, providers } = options;
   const { test, beforeAll, afterAll, deploy, destroy } = Test.make({ providers });
 
   const Stack = Alchemy.Stack(
     `Pi${platform}WorkspaceStack`,
-    { providers, state: Cloudflare.state() },
+    { providers, state: options.state ?? Cloudflare.state() },
     Effect.gen(function* () {
       const api = yield* options.api;
       return { url: api.url.as<string>() };
@@ -40,7 +45,7 @@ export const workspaceSuite = (options: {
   const stack = beforeAll(deploy(Stack), { timeout: 900_000 });
   afterAll.skipIf(!!process.env.NO_DESTROY)(destroy(Stack));
 
-  /** Call the fixture's API; retries ride through a fresh workers.dev URL's first seconds. */
+  /** Call the fixture's API; retries ride through a fresh workers.dev URL's first seconds only. */
   const call = (path: string, body?: unknown) =>
     Effect.gen(function* () {
       const { url } = yield* stack;
@@ -49,26 +54,31 @@ export const workspaceSuite = (options: {
         body === undefined
           ? HttpClientRequest.get(`${url}${path}`)
           : HttpClientRequest.post(`${url}${path}`).pipe(HttpClientRequest.bodyJsonUnsafe(body));
-      const response = yield* HttpClient.filterStatusOk(client)
-        .execute(request)
-        .pipe(
-          Effect.retry({ schedule: Schedule.exponential("500 millis"), times: 8 }),
-          // Say what the fixture answered: a bare status hides the cause.
-          Effect.catch(() =>
-            Effect.flatMap(client.execute(request), (failed) =>
-              Effect.flatMap(failed.text, (text) =>
-                Effect.die(new Error(`${path} returned ${failed.status}: ${text.slice(0, 2000)}`)),
-              ),
-            ),
-          ),
+      const response = yield* client.execute(request).pipe(
+        Effect.flatMap((res) =>
+          res.status === 404 || res.status === 503 || res.status === 522
+            ? Effect.fail(new NotPropagated({ status: res.status }))
+            : Effect.succeed(res),
+        ),
+        Effect.retry({
+          while: (error) => error._tag === "NotPropagated",
+          schedule: Schedule.exponential("500 millis"),
+          times: 8,
+        }),
+      );
+      if (response.status !== 200) {
+        const text = yield* response.text;
+        return yield* Effect.die(
+          new Error(`${path} returned ${response.status}: ${text.slice(0, 2000)}`),
         );
+      }
       return (yield* response.json) as any;
     });
 
   test(
     `Pi's coding tools run in a ${platform} sandbox that suspends, resumes and is removed`,
     Effect.gen(function* () {
-      const name = `ws-${Date.now()}`;
+      const name = `ws-${platform}`;
       const route = (action: string) => `/${name}/${action}`;
       let requests = 0;
       /** Send an input and return the results of the tool calls it made. */
@@ -86,6 +96,7 @@ export const workspaceSuite = (options: {
         return worked.map((result) => result.text).join("\n");
       };
 
+      yield* call(route("delete"), {});
       yield* call(route("create"), {});
       yield* Effect.gen(function* () {
         const wrote = yield* prompt(
