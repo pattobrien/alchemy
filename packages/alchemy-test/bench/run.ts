@@ -21,7 +21,7 @@ const runs = smoke ? 1 : 3;
 
 const config = path.join(at, "bench/vitest.config.ts");
 const vitestEntry = path.join(at, "node_modules/vitest/vitest.mjs");
-const vpBin = path.join(repo, "node_modules/.bin/vp");
+const vpEntry = path.join(at, "bench/vp.mjs");
 const engineEntry = path.join(at, "bin/alchemy-test.ts");
 const bunAggregate = path.join(at, "bench/aggregate.test.ts");
 
@@ -39,8 +39,10 @@ const globs = (dirs: ReadonlyArray<string>) => dirs.map((dir) => `${dir}/**/*.te
 
 const vitest = (runtime: "node" | "bun", entry: "vitest" | "vp"): Array<string> => {
   const args = ["--config", config];
-  if (entry === "vp") return [...(runtime === "bun" ? ["bun", "--bun"] : []), vpBin, "test", ...args];
-  return [...(runtime === "bun" ? ["bun", "--bun"] : ["node"]), vitestEntry, "run", ...args];
+  const launcher = runtime === "bun" ? ["bun", "--bun"] : ["node"];
+  return entry === "vp"
+    ? [...launcher, vpEntry, "test", ...args]
+    : [...launcher, vitestEntry, "run", ...args];
 };
 
 const stock = (root: string, dirs: ReadonlyArray<string>) => ({
@@ -80,14 +82,21 @@ const configs: Array<Config> = [
   },
   {
     suite: "core",
-    name: "vitest on Node, one worker, 32 files in flight",
+    name: "vitest on Node, one worker (threads), 32 files in flight",
     cwd: core,
     cmd: vitest("node", "vitest"),
     env: oneWorker(core, coreDirs),
   },
   {
     suite: "core",
-    name: "vp test on Node, one worker, 32 files in flight",
+    name: "vitest on Node, one worker (forks), 32 files in flight",
+    cwd: core,
+    cmd: vitest("node", "vitest"),
+    env: { ...oneWorker(core, coreDirs), P_POOL: "forks" },
+  },
+  {
+    suite: "core",
+    name: "vp test on Node, one worker (threads), 32 files in flight",
     cwd: core,
     cmd: vitest("node", "vp"),
     env: { ...oneWorker(core, coreDirs), P_VITEST: "vite-plus/test" },
@@ -108,17 +117,10 @@ const configs: Array<Config> = [
   },
   {
     suite: "core",
-    name: "(a) vitest on Bun, stock threads",
-    cwd: core,
-    cmd: vitest("bun", "vitest"),
-    env: stock(core, coreDirs),
-  },
-  {
-    suite: "core",
-    name: "(a) vp test on Bun, one worker, 32 files in flight",
+    name: "(a) vp test on Bun, one worker (forks), 32 files in flight",
     cwd: core,
     cmd: vitest("bun", "vp"),
-    env: { ...oneWorker(core, coreDirs), P_VITEST: "vite-plus/test" },
+    env: { ...oneWorker(core, coreDirs), P_VITEST: "vite-plus/test", P_POOL: "forks" },
   },
   {
     suite: "core",
@@ -149,10 +151,17 @@ const configs: Array<Config> = [
   },
   {
     suite: "aws collection",
-    name: "vitest on Node, one worker",
+    name: "vitest on Node, one worker (threads)",
     cwd: integration,
     cmd: vitest("node", "vitest"),
     env: { ...oneWorker(integration, awsDirs), P_COLLECT: "1" },
+  },
+  {
+    suite: "aws collection",
+    name: "vitest on Node, one worker (forks)",
+    cwd: integration,
+    cmd: vitest("node", "vitest"),
+    env: { ...oneWorker(integration, awsDirs), P_COLLECT: "1", P_POOL: "forks" },
   },
   {
     suite: "aws collection",
@@ -277,7 +286,7 @@ const execute = (item: Config, run: number, limit: number): Promise<Result> =>
         largest = sample.largest;
         largestName = sample.largestName;
       }
-    }, 500);
+    }, 200);
     child.on("close", (exit) => {
       clearInterval(sampler);
       stream.end();
