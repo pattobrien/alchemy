@@ -84,10 +84,9 @@
   },
   "scripts": {
     "check": "vp check",
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "test": "vitest run",
-    "test:coverage": "MISUSE=1 vitest run --coverage"
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test"
   },
   "dependencies": {
     "oxc-parser": "catalog:",
