@@ -42,7 +42,7 @@ upstream has not merged yet.
   and OAuth `scopes` and a delegation `subject` for GCP service-account auth. Their tests are in
   `packages/integration-tests/test/GCP/Directory`.
 - The Namespace provider in `packages/namespacelabs`: `RunnerProfile`, `DevboxTemplate`, `Devbox`
-  and `Builder` on the fork's `@distilled.cloud/namespacelabs` SDK, with its `NamespaceLabs` auth
+  and `Builder` on the `@distilled.cloud/namespacelabs` SDK, with its `NamespaceLabs` auth
   provider.
 - The Executor provider in `packages/executor`: `App` and `CatalogApp` on the fork's
   `@distilled.cloud/executor` SDK, with its `Executor` auth provider. Its tests are in
