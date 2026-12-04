@@ -109,9 +109,7 @@ export interface AuthorizerLookup {
  * const existing = AWS.ApiGateway.Authorizer.lookup({ authorizerId: "...", restApiId: "..." });
  * ```
  */
-const AuthorizerResource = Resource<Authorizer>("AWS.ApiGateway.Authorizer");
-
-export { AuthorizerResource as Authorizer };
+export const Authorizer = Resource<Authorizer>("AWS.ApiGateway.Authorizer");
 
 const generatedName = (id: string, props: AuthorizerProps) =>
   props.name
@@ -123,7 +121,7 @@ const generatedName = (id: string, props: AuthorizerProps) =>
 
 export const AuthorizerProvider = () =>
   Provider.effect(
-    AuthorizerResource,
+    Authorizer,
     Effect.gen(function* () {
       return {
         stables: ["authorizerId", "restApiId"] as const,

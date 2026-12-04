@@ -100,9 +100,7 @@ export interface AllowListLookup {
  * const existing = AWS.Macie2.AllowList.lookup({ allowListId });
  * ```
  */
-const AllowListResource = Resource<AllowList>("AWS.Macie2.AllowList");
-
-export { AllowListResource as AllowList };
+export const AllowList = Resource<AllowList>("AWS.Macie2.AllowList");
 
 const createName = (id: string, props: Partial<AllowListProps>) =>
   props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 128 });
@@ -116,7 +114,7 @@ const buildAllowListAttrs = (id: string, live: macie2.GetAllowListResponse) => (
 
 export const AllowListProvider = () =>
   Provider.effect(
-    AllowListResource,
+    AllowList,
     Effect.gen(function* () {
       const getAllowList = (id: string) =>
         macie2.getAllowList({ id }).pipe(

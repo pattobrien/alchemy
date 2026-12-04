@@ -126,9 +126,7 @@ export type ViewLookup =
  * const all = AWS.ResourceExplorer.View.lookup({ viewName: "all-resources" });
  * ```
  */
-const ViewResource = Resource<View>("AWS.ResourceExplorer.View");
-
-export { ViewResource as View };
+export const View = Resource<View>("AWS.ResourceExplorer.View");
 
 /**
  * Raised when a view can neither be created (a peer holds the name) nor
@@ -197,7 +195,7 @@ const sameStringSet = (a: string[], b: string[]) =>
 
 export const ViewProvider = () =>
   Provider.effect(
-    ViewResource,
+    View,
     Effect.gen(function* () {
       const createViewName = Effect.fn(function* (
         id: string,
@@ -212,7 +210,7 @@ export const ViewProvider = () =>
         scope: view.Scope,
       });
 
-      return ViewResource.Provider.of({
+      return View.Provider.of({
         stables: ["viewArn", "viewName"],
 
         list: () =>

@@ -70,13 +70,11 @@ export interface Plan extends Resource<
  * });
  * ```
  */
-const PlanResource = Resource<Plan>("AWS.SSMContacts.Plan");
-
-export { PlanResource as Plan };
+export const Plan = Resource<Plan>("AWS.SSMContacts.Plan");
 
 export const PlanProvider = () =>
   Provider.effect(
-    PlanResource,
+    Plan,
     Effect.gen(function* () {
       const getContact = (arn: string) =>
         contacts
@@ -88,7 +86,7 @@ export const PlanProvider = () =>
         stageCount: contact.Plan.Stages?.length ?? 0,
       });
 
-      return PlanResource.Provider.of({
+      return Plan.Provider.of({
         stables: ["contactArn"],
 
         // Settings sub-resource of a contact — nothing to enumerate.

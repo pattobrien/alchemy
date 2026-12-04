@@ -139,9 +139,7 @@ export type IPSetLookup =
  * const trusted = AWS.GuardDuty.IPSet.lookup({ detectorId, name: "trusted" });
  * ```
  */
-const IPSetResource = Resource<IPSet>("AWS.GuardDuty.IPSet");
-
-export { IPSetResource as IPSet };
+export const IPSet = Resource<IPSet>("AWS.GuardDuty.IPSet");
 
 const ipSetArn = (region: string, accountId: string, detectorId: string, ipSetId: string) =>
   `arn:${partitionOf(region)}:guardduty:${region}:${accountId}:detector/${detectorId}/ipset/${ipSetId}`;
@@ -151,7 +149,7 @@ const ACTIVE_STATUSES = ["ACTIVE", "ACTIVATING"];
 
 export const IPSetProvider = () =>
   Provider.effect(
-    IPSetResource,
+    IPSet,
     Effect.gen(function* () {
       const toName = (id: string, props: { name?: string }) =>
         props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 64 });
