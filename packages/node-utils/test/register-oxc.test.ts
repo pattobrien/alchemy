@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -108,7 +108,7 @@ const makeProject = () => {
   return root;
 };
 
-const srcUrl = (file: string) => pathToFileURL(path.resolve(import.meta.dir, "../src", file)).href;
+const srcUrl = (file: string) => pathToFileURL(path.resolve(import.meta.dirname, "../src", file)).href;
 const registerUrl = srcUrl("loader/register.ts");
 
 const runNode = (
