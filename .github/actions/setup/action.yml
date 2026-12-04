@@ -1,0 +1,28 @@
+name: Setup
+description: Check out distilled, then install pnpm, the runtimes, the dependencies and vp
+inputs:
+  working-directory:
+    description: Directory whose runtimes and dependencies are installed
+    required: false
+    default: "."
+runs:
+  using: composite
+  steps:
+    - name: Checkout distilled
+      shell: bash
+      run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+
+    - name: Setup pnpm, Node.js, Bun and install dependencies
+      uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+      with:
+        working-directory: ${{ inputs.working-directory }}
+        cache: true
+        install: true
+        require-lockfile: true
+
+    - name: Setup vp
+      uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+      with:
+        run-install: false
+        node-manager: false
+        package-manager: false
