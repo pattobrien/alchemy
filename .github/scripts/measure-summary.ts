@@ -6,19 +6,37 @@ import type { Measurement } from "./measure.ts";
 const START = "<!-- perf-summary:start -->";
 const END = "<!-- perf-summary:end -->";
 
-const rows: ReadonlyArray<readonly [id: string, title: string, mainRow?: string]> = [
-  ["install", "Install"],
-  ["lint", "Format and lint"],
-  ["typecheck", "Type-check"],
-  ["build-cold", "Package build, cold"],
-  ["build-second", "Package build, second run"],
-  ["build-remote", "Package build, empty local cache, remote cache on", "build-cold"],
-  ["test", "Package tests"],
-  ["website", "Website build"],
-  ["distilled-aws", "Distilled aws build"],
-  ["distilled-aws-no-dts", "Distilled aws build, no declarations"],
-  ["distilled-cloudflare", "Distilled cloudflare build"],
-  ["distilled-cloudflare-no-dts", "Distilled cloudflare build, no declarations"],
+interface Row {
+  readonly title: string;
+  readonly main: ReadonlyArray<string>;
+  readonly vp: ReadonlyArray<string>;
+}
+
+const rows: ReadonlyArray<Row> = [
+  { title: "Install", main: ["install"], vp: ["install"] },
+  { title: "Format and lint", main: ["lint"], vp: ["lint"] },
+  { title: "Type-check", main: ["typecheck"], vp: ["build-cold", "typecheck"] },
+  { title: "Package build, cold", main: ["build-cold"], vp: ["build-cold"] },
+  { title: "Package build, second run", main: ["build-second"], vp: ["build-second"] },
+  {
+    title: "Package build, empty local cache, remote cache on",
+    main: ["build-cold"],
+    vp: ["build-remote"],
+  },
+  { title: "Package tests", main: ["test"], vp: ["test"] },
+  { title: "Website build", main: ["website"], vp: ["website"] },
+  { title: "Distilled aws build", main: ["distilled-aws"], vp: ["distilled-aws"] },
+  { title: "Distilled aws build, no declarations", main: [], vp: ["distilled-aws-no-dts"] },
+  {
+    title: "Distilled cloudflare build",
+    main: ["distilled-cloudflare"],
+    vp: ["distilled-cloudflare"],
+  },
+  {
+    title: "Distilled cloudflare build, no declarations",
+    main: [],
+    vp: ["distilled-cloudflare-no-dts"],
+  },
 ];
 
 const required = (name: string) => {
@@ -54,22 +72,26 @@ interface Cell {
   readonly cacheHit: string | undefined;
 }
 
-const cell = (row: string, side: Measurement["side"]): Cell | undefined => {
-  const entries = measurements.filter((entry) => entry.row === row && entry.side === side);
+const cell = (ids: ReadonlyArray<string>, side: Measurement["side"]): Cell | undefined => {
+  const entries = ids.flatMap((id) =>
+    measurements.filter((entry) => entry.row === id && entry.side === side),
+  );
   if (entries.length === 0) return undefined;
-  const steps = [...Map.groupBy(entries, (entry) => entry.label)].map(([label, runs]) => {
-    const cacheHit = runs.at(-1)?.cacheHit;
-    return {
-      wallSeconds: median(runs.map((run) => run.wallSeconds)),
-      peakRssGb: median(runs.map((run) => run.peakRssGb)),
-      failed: runs.some((run) => run.exitCode !== 0),
-      cacheHit,
-      ran:
-        `\`${label}\`` +
-        (runs.length > 1 ? ` (median of ${runs.length})` : "") +
-        (cacheHit === undefined ? "" : ` (${cacheHit})`),
-    };
-  });
+  const steps = [...Map.groupBy(entries, (entry) => `${entry.row} ${entry.label}`).values()].map(
+    (runs) => {
+      const cacheHit = runs.at(-1)?.cacheHit;
+      return {
+        wallSeconds: median(runs.map((run) => run.wallSeconds)),
+        peakRssGb: median(runs.map((run) => run.peakRssGb)),
+        failed: runs.some((run) => run.exitCode !== 0),
+        cacheHit,
+        ran:
+          `\`${runs[0]?.label}\`` +
+          (runs.length > 1 ? ` (median of ${runs.length})` : "") +
+          (cacheHit === undefined ? "" : ` (${cacheHit})`),
+      };
+    },
+  );
   return {
     wallSeconds: steps.reduce((total, step) => total + step.wallSeconds, 0),
     peakRssGb: Math.max(...steps.map((step) => step.peakRssGb)),
@@ -103,18 +125,20 @@ const memory = (value: Cell | undefined) =>
 const table = [
   "| | main | vp | Time change | main peak RSS | vp peak RSS | Memory change | vp cache |",
   "|---|---|---|---|---|---|---|---|",
-  ...rows.map(([id, title, mainRow]) => {
-    const main = cell(mainRow ?? id, "main");
-    const vp = cell(id, "vp");
-    return `| ${title} | ${time(main)} | ${time(vp)} | ${change(main?.wallSeconds, vp?.wallSeconds)} | ${memory(main)} | ${memory(vp)} | ${change(main?.peakRssGb, vp?.peakRssGb)} | ${vp?.cacheHit ?? ""} |`;
+  ...rows.map((row) => {
+    const main = cell(row.main, "main");
+    const vp = cell(row.vp, "vp");
+    return `| ${row.title} | ${time(main)} | ${time(vp)} | ${change(main?.wallSeconds, vp?.wallSeconds)} | ${memory(main)} | ${memory(vp)} | ${change(main?.peakRssGb, vp?.peakRssGb)} | ${vp?.cacheHit ?? ""} |`;
   }),
 ];
 
-const commands = rows.flatMap(([id, title, mainRow]) => {
-  const main = cell(mainRow ?? id, "main");
-  const vp = cell(id, "vp");
+const commands = rows.flatMap((row) => {
+  const main = cell(row.main, "main");
+  const vp = cell(row.vp, "vp");
   if (main === undefined && vp === undefined) return [];
-  return [`- **${title}**: main ran ${main?.ran ?? "nothing"}; vp ran ${vp?.ran ?? "nothing"}.`];
+  return [
+    `- **${row.title}**: main ran ${main?.ran ?? "nothing"}; vp ran ${vp?.ran ?? "nothing"}.`,
+  ];
 });
 
 interface Run {
@@ -160,7 +184,7 @@ const section = [
   "",
   ...table,
   "",
-  "Peak RSS is the largest single process, as `/usr/bin/time -v` reports it. Every row ran on `nscloud-ubuntu-24.04-amd64-16x32`. A row with several commands adds their times and takes the largest peak. The remote cache is off in every vp row except the one that names it. The distilled rows build this pull request's distilled checkout with both tools.",
+  "Peak RSS is the largest single process, as `/usr/bin/time -v` reports it. Every row ran on `namespace-profile-linux-default` (4 vCPU, 8 GB). A command stops after 45 minutes. A row with several commands adds their times and takes the largest peak. The remote cache is off in every vp row except the one that names it. The distilled rows build this pull request's distilled checkout with both tools.",
   "",
   `Whole workflow: main's \`Check\` took ${workflowTime(latestRun("check.yml", "--branch", "main", "--status", "success"))}; this pull request's \`CI\` took ${workflowTime(latestRun("ci.yml", "--commit", commit))}.`,
   "",
