@@ -10,6 +10,7 @@ export interface Measurement {
   readonly wallSeconds: number;
   readonly peakRssGb: number;
   readonly exitCode: number;
+  readonly oomKills: number;
   readonly cacheHit?: string;
 }
 
@@ -30,6 +31,15 @@ if (side !== "main" && side !== "vp") throw new Error(`MEASURE_SIDE is ${side}, 
 const summary = required("GITHUB_STEP_SUMMARY");
 const records = join(required("RUNNER_TEMP"), "measurements.jsonl");
 
+const oomKills = () => {
+  const line = readFileSync("/proc/vmstat", "utf8")
+    .split("\n")
+    .find((entry) => entry.startsWith("oom_kill "));
+  if (line === undefined) throw new Error("oom_kill is missing from /proc/vmstat");
+  return Number(line.slice("oom_kill ".length));
+};
+
+const oomKillsBefore = oomKills();
 const report = join(mkdtempSync(join(tmpdir(), "measure-")), "time.txt");
 const started = performance.now();
 const child = spawn(
@@ -68,11 +78,12 @@ const measurement: Measurement = {
   wallSeconds,
   peakRssGb,
   exitCode,
+  oomKills: oomKills() - oomKillsBefore,
   ...(cacheHit === undefined ? {} : { cacheHit }),
 };
 appendFileSync(records, `${JSON.stringify(measurement)}\n`);
 appendFileSync(
   summary,
-  `- **${side}, ${label}**: ${wallSeconds.toFixed(1)}s wall, ${peakRssGb.toFixed(2)} GB peak RSS of the largest process, exit ${exitCode}\n`,
+  `- **${side}, ${label}**: ${wallSeconds.toFixed(1)}s wall, ${peakRssGb.toFixed(2)} GB peak RSS of the largest process, exit ${exitCode}, ${measurement.oomKills} processes killed for memory\n`,
 );
 process.exit(exitCode);
