@@ -79,6 +79,11 @@ const sourceRoots: SourceRoot[] = [
     sourceDisplayPrefix: "packages/doppler/src",
   },
   {
+    srcRoot: "packages/tailscale/src",
+    providerPrefix: "Tailscale",
+    sourceDisplayPrefix: "packages/tailscale/src",
+  },
+  {
     srcRoot: "packages/namespacelabs/src",
     providerPrefix: "NamespaceLabs",
     sourceDisplayPrefix: "packages/namespacelabs/src",

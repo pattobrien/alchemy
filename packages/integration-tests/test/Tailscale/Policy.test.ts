@@ -50,5 +50,5 @@ test.provider.skipIf(!hasTailscaleCreds)(
       yield* stack.destroy();
       expect((yield* live).eTag).toBe(original.eTag);
     }),
-  { tags: ["live"] },
+  { tags: ["provider:tailscale", "provider:tailscale:policy", "live"] },
 );

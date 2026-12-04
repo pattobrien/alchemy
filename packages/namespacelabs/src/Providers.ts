@@ -1,5 +1,7 @@
+import { Retry as NamespaceLabsRetry } from "@distilled.cloud/namespacelabs/Retry";
 import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
 import { ProfileStoreLive } from "alchemy/Auth/Profile";
+import * as DeployRetry from "alchemy/DeployRetry";
 import * as Provider from "alchemy/Provider";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -31,6 +33,7 @@ export const providers = () =>
       DevboxProvider(),
       BuilderProvider(),
     ]),
+    Layer.provideMerge(Layer.succeed(NamespaceLabsRetry, DeployRetry.policy)),
     Layer.provideMerge(fromAuthProvider()),
     Layer.provideMerge(FetchHttpClient.layer),
     Layer.provideMerge(NamespaceLabsAuth),

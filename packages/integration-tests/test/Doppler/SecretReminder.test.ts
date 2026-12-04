@@ -7,11 +7,12 @@ import { Unowned } from "alchemy/AdoptPolicy";
 import * as Provider from "alchemy/Provider";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import { stageSuffix } from "../names.ts";
 
 const { test } = Test.make({ providers: Doppler.providers({ browser: true }) });
 
 const hasDopplerCreds = !!process.env.DOPPLER_TOKEN;
-const suffix = crypto.randomUUID().slice(0, 8);
+const suffix = stageSuffix();
 
 const allNoop = (plan: { resources: Record<string, { action: string }> }) =>
   Object.values(plan.resources).every((node) => node.action === "noop");
@@ -192,5 +193,5 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* stack.destroy();
       expect(yield* tagOf(getProject({ project: projectName }))).toBe("NotFound");
     }),
-  { tags: ["live"], timeout: 300_000 },
+  { tags: ["provider:doppler", "live"], timeout: 300_000 },
 );

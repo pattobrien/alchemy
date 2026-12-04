@@ -23,11 +23,12 @@ import * as Output from "alchemy/Output";
 import * as Provider from "alchemy/Provider";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
+import { stageSuffix } from "../names.ts";
 
 const { test } = Test.make({ providers: Doppler.providers() });
 
 const hasDopplerCreds = !!process.env.DOPPLER_TOKEN;
-const suffix = crypto.randomUUID().slice(0, 8);
+const suffix = stageSuffix();
 
 const allNoop = (plan: { resources: Record<string, { action: string }> }) =>
   Object.values(plan.resources).every((node) => node.action === "noop");
@@ -209,7 +210,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       expect(yield* tagOf(getProject({ project: projectName }))).toBe("NotFound");
       expect(yield* tagOf(serviceAccountsGet({ slug: v1.account }))).toBe("NotFound");
     }),
-  { tags: ["live"], timeout: 120_000 },
+  { tags: ["provider:doppler", "live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -241,7 +242,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* stack.destroy();
       expect(yield* tagOf(getProject({ project }))).toBe("NotFound");
     }),
-  { tags: ["live"], timeout: 120_000 },
+  { tags: ["provider:doppler", "live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -295,7 +296,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* deleteConfig({ project, config: props.name });
       yield* stack.destroy();
     }),
-  { tags: ["live"], timeout: 120_000 },
+  { tags: ["provider:doppler", "live"], timeout: 120_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -433,7 +434,7 @@ test.provider.skipIf(!hasDopplerCreds)(
       expect(yield* tagOf(getProject({ project: sharedName }))).toBe("NotFound");
       expect(yield* tagOf(getProject({ project: appName }))).toBe("NotFound");
     }),
-  { tags: ["live"], timeout: 180_000 },
+  { tags: ["provider:doppler", "live"], timeout: 180_000 },
 );
 
 test.provider.skipIf(!hasDopplerCreds)(
@@ -507,5 +508,5 @@ test.provider.skipIf(!hasDopplerCreds)(
       yield* stack.destroy();
       expect(yield* tagOf(getProject({ project }))).toBe("NotFound");
     }),
-  { tags: ["live"], timeout: 120_000 },
+  { tags: ["provider:doppler", "live"], timeout: 120_000 },
 );

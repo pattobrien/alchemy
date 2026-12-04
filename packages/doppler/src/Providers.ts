@@ -1,5 +1,7 @@
+import { Retry as DopplerRetry } from "@distilled.cloud/doppler/Retry";
 import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
 import { ProfileStoreLive } from "alchemy/Auth/Profile";
+import * as DeployRetry from "alchemy/DeployRetry";
 import * as Provider from "alchemy/Provider";
 import type * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -7,9 +9,9 @@ import * as Layer from "effect/Layer";
 import type * as Path from "effect/Path";
 import { DopplerAuth } from "./AuthProvider.ts";
 import * as Browser from "./Browser.ts";
-import { fromAuthProvider } from "./Client.ts";
 import { Config, ConfigProvider } from "./Config.ts";
 import { Environment, EnvironmentProvider } from "./Environment.ts";
+import { fromAuthProvider } from "./internal.ts";
 import { Project, ProjectProvider } from "./Project.ts";
 import { ProjectMember, ProjectMemberProvider } from "./ProjectMember.ts";
 import { Secret, SecretProvider } from "./Secret.ts";
@@ -97,6 +99,7 @@ export const providers = ({ browser }: ProvidersOptions = {}) =>
       ProjectMemberProvider(),
       ServiceTokenProvider(),
     ]),
+    Layer.provideMerge(Layer.succeed(DopplerRetry, DeployRetry.policy)),
     Layer.provideMerge(fromAuthProvider()),
     Layer.provideMerge(browserSession(browser)),
     Layer.provideMerge(FetchHttpClient.layer),

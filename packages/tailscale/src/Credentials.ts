@@ -3,20 +3,17 @@ import {
   DEFAULT_API_BASE_URL,
   makeClientCredentials,
   type Config,
-  type TokenRequestFailed,
-} from "@distilled.cloud/tailscale";
-import {
-  deferUntilFirstUse,
-  orDieCredentialsUnavailable,
-  resolveProviderConfig,
-} from "alchemy/Auth/Resolve";
+} from "@distilled.cloud/tailscale/Credentials";
+import type { TokenRequestFailed } from "@distilled.cloud/tailscale/Errors";
+import { lazyCredentials } from "alchemy/Auth/Resolve";
 import * as Effect from "effect/Effect";
-import type * as HttpClient from "effect/http/HttpClient";
+import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as SynchronizedRef from "effect/SynchronizedRef";
 import {
   TAILSCALE_AUTH_PROVIDER_NAME,
   type TailscaleAuth,
-  type TailscaleAuthConfig,
   type TailscaleResolvedCredentials,
 } from "./AuthProvider.ts";
 
@@ -27,7 +24,7 @@ export {
   fromApiKey,
   fromClientCredentials,
   type Config as CredentialsConfig,
-} from "@distilled.cloud/tailscale";
+} from "@distilled.cloud/tailscale/Credentials";
 
 const toClient = (
   auth: TailscaleAuth,
@@ -46,18 +43,22 @@ export const fromAuthProvider = () =>
   Layer.effect(
     Credentials,
     Effect.gen(function* () {
-      const resolve = yield* resolveProviderConfig<
-        TailscaleAuthConfig,
-        TailscaleResolvedCredentials
-      >(TAILSCALE_AUTH_PROVIDER_NAME).pipe(
-        Effect.flatMap(({ resolve }) => resolve),
-        Effect.flatMap(({ auth }) => toClient(auth)),
-        deferUntilFirstUse,
+      const http = yield* HttpClient.HttpClient;
+      const auth = yield* lazyCredentials<TailscaleResolvedCredentials, TokenRequestFailed>()(
+        TAILSCALE_AUTH_PROVIDER_NAME,
+        (creds) => creds.auth,
       );
-      const client = yield* resolve.pipe(
-        orDieCredentialsUnavailable(TAILSCALE_AUTH_PROVIDER_NAME),
-        Effect.cached,
+      const client = yield* SynchronizedRef.make(
+        Option.none<Effect.Effect<Config, TokenRequestFailed>>(),
       );
-      return Effect.flatten(client);
+      return SynchronizedRef.modifyEffect(client, (current) =>
+        Option.isSome(current)
+          ? Effect.succeed([current.value, current] as const)
+          : auth.pipe(
+              Effect.flatMap(toClient),
+              Effect.provideService(HttpClient.HttpClient, http),
+              Effect.map((resolve) => [resolve, Option.some(resolve)] as const),
+            ),
+      ).pipe(Effect.flatten);
     }),
   );

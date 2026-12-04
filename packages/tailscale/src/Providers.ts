@@ -1,5 +1,7 @@
+import { Retry as TailscaleRetry } from "@distilled.cloud/tailscale/Retry";
 import { CredentialsStoreLive } from "alchemy/Auth/Credentials";
 import { ProfileStoreLive } from "alchemy/Auth/Profile";
+import * as DeployRetry from "alchemy/DeployRetry";
 import * as Provider from "alchemy/Provider";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -21,6 +23,7 @@ export type ProviderRequirements = Layer.Services<ReturnType<typeof providers>>;
 export const providers = () =>
   Layer.effect(Providers, Provider.collection([Policy])).pipe(
     Layer.provide(PolicyProvider()),
+    Layer.provideMerge(Layer.succeed(TailscaleRetry, DeployRetry.policy)),
     Layer.provideMerge(fromAuthProvider()),
     Layer.provideMerge(FetchHttpClient.layer),
     Layer.provideMerge(TailscaleAuth),

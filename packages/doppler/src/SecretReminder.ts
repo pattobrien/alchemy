@@ -8,7 +8,7 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { DopplerBrowser } from "./Browser.ts";
-import { sameSet } from "./Client.ts";
+import { sameSet } from "./internal.ts";
 import type { Providers } from "./Providers.ts";
 import {
   createReminder,

@@ -1,14 +1,12 @@
-import { Credentials, resolveConfig } from "@distilled.cloud/namespacelabs";
 import {
-  deferUntilFirstUse,
-  orDieCredentialsUnavailable,
-  resolveProviderConfig,
-} from "alchemy/Auth/Resolve";
-import * as Effect from "effect/Effect";
+  Credentials,
+  resolveConfig,
+  type TokenFileUnreadable,
+} from "@distilled.cloud/namespacelabs";
+import { lazyCredentials } from "alchemy/Auth/Resolve";
 import * as Layer from "effect/Layer";
 import {
   NAMESPACELABS_AUTH_PROVIDER_NAME,
-  type NamespaceLabsAuthConfig,
   type NamespaceLabsResolvedCredentials,
 } from "./AuthProvider.ts";
 
@@ -31,18 +29,8 @@ export {
 export const fromAuthProvider = () =>
   Layer.effect(
     Credentials,
-    Effect.gen(function* () {
-      const resolve = yield* resolveProviderConfig<
-        NamespaceLabsAuthConfig,
-        NamespaceLabsResolvedCredentials
-      >(NAMESPACELABS_AUTH_PROVIDER_NAME).pipe(
-        Effect.flatMap(({ resolve }) => resolve),
-        Effect.map(({ token, region }) => resolveConfig({ token, region })),
-        deferUntilFirstUse,
-      );
-      return yield* resolve.pipe(
-        orDieCredentialsUnavailable(NAMESPACELABS_AUTH_PROVIDER_NAME),
-        Effect.cached,
-      );
-    }),
+    lazyCredentials<NamespaceLabsResolvedCredentials, TokenFileUnreadable>()(
+      NAMESPACELABS_AUTH_PROVIDER_NAME,
+      ({ token, region }) => resolveConfig({ token, region }),
+    ),
   );
