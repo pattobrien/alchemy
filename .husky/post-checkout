@@ -1,2 +1,2 @@
 #!/usr/bin/env sh
-node scripts/bootstrap-distilled.mjs "$@"
+node scripts/bootstrap-distilled.ts "$@"
