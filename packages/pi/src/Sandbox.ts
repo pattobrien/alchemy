@@ -23,11 +23,12 @@ const DAEMON = `${PI_ENV.dir}/pi-env`;
 const INSTALL = `set -e
 if [ ! -x ${DAEMON} ]; then
   mkdir -p ${PI_ENV.dir}
+  case "$(uname -s)" in Linux) os=linux; sha512="sha512sum" ;; Darwin) os=darwin; sha512="shasum -a 512" ;; *) echo "pi-env: unsupported $(uname -s)" >&2; exit 1 ;; esac
   case "$(uname -m)" in x86_64|amd64) arch=x64 ;; aarch64|arm64) arch=arm64 ;; *) echo "pi-env: unsupported $(uname -m)" >&2; exit 1 ;; esac
   curl -fsSL ${PI_ENV.tarball} -o ${PI_ENV.dir}/pi-env.tgz
-  echo "${PI_ENV.sha512}  ${PI_ENV.dir}/pi-env.tgz" | sha512sum -c - >/dev/null
-  tar -xzf ${PI_ENV.dir}/pi-env.tgz -C ${PI_ENV.dir} package/bin/pi-env-linux-$arch/pi-env
-  mv ${PI_ENV.dir}/package/bin/pi-env-linux-$arch/pi-env ${DAEMON}.tmp
+  echo "${PI_ENV.sha512}  ${PI_ENV.dir}/pi-env.tgz" | $sha512 -c - >/dev/null
+  tar -xzf ${PI_ENV.dir}/pi-env.tgz -C ${PI_ENV.dir} package/bin/pi-env-$os-$arch/pi-env
+  mv ${PI_ENV.dir}/package/bin/pi-env-$os-$arch/pi-env ${DAEMON}.tmp
   chmod +x ${DAEMON}.tmp
   mv ${DAEMON}.tmp ${DAEMON}
 fi`;

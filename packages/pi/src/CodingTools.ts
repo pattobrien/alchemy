@@ -6,6 +6,7 @@ import { framed } from "alchemy/CapabilityGraph";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
+import { globCommand, HOME_PATH } from "./internal/glob.ts";
 import { ENGINE, type NativeTool } from "./Tool.ts";
 
 /**
@@ -42,12 +43,6 @@ export const Write = native(AI.Write);
  */
 const inSandbox = <Handler>(handler: Handler) =>
   Effect.as(Effect.serviceOption(Sandboxes), handler);
-
-/**
- * Shell that sets `p` to the path in `$1`, with a leading `~` as the home
- * directory: a path given as an argument is not expanded by a shell.
- */
-const HOME_PATH = 'p=$1; case $p in "~") p=$HOME ;; "~/"*) p=$HOME/${p#"~/"} ;; esac';
 
 const MAX_LINES = 200;
 
@@ -107,7 +102,7 @@ export const Grep = AI.Grep.make(
   ),
 );
 
-/** `AI.Glob` for Pi, which has no file finder of its own: a `bash` glob in the sandbox. */
+/** `AI.Glob` for Pi, which has no file finder of its own: a shell glob in the sandbox. */
 export const Glob = AI.Glob.make(
   {
     description: `Find files by glob pattern, such as "src/**/*.ts". Returns matching paths, at most ${MAX_LINES}.`,
@@ -123,20 +118,12 @@ export const Glob = AI.Glob.make(
   inSandbox(
     Effect.fn(function* ({ pattern, path }) {
       const sandbox = yield* Sandbox;
+      const os = yield* sandbox.exec(["uname", "-s"]).pipe(Effect.orDie);
+      if (os.exitCode !== 0) {
+        return yield* Effect.die(new Error(os.stderr.trim() || "uname could not run"));
+      }
       const result = yield* sandbox
-        .exec([
-          "bash",
-          "-O",
-          "globstar",
-          "-O",
-          "nullglob",
-          "-c",
-          // An empty IFS keeps a pattern with spaces whole while it still expands.
-          `${HOME_PATH}; cd "$p" && IFS= && printf "%s\\n" $2`,
-          "glob",
-          path ?? ".",
-          pattern,
-        ])
+        .exec(globCommand(os.stdout.trim(), path ?? ".", pattern))
         .pipe(Effect.orDie);
       if (result.exitCode !== 0) {
         return yield* Effect.die(new Error(result.stderr.trim() || "glob could not search"));
