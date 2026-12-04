@@ -3,7 +3,6 @@ import { Unowned } from "alchemy/AdoptPolicy";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
-import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
@@ -159,10 +158,6 @@ export type User = Resource<
  */
 export const User = Resource<User>("GCP.Directory.User");
 
-export class UserNotResolved extends Data.TaggedError("GCP.Directory.UserNotResolved")<{
-  primaryEmail: string;
-}> {}
-
 const toAttrs = (user: directory.User, customer: string | undefined) => ({
   userId: user.id ?? "",
   primaryEmail: user.primaryEmail ?? "",
@@ -190,16 +185,7 @@ const getUser = (userKey: string | undefined) =>
     ? Effect.undefined
     : directory.getUsers({ userKey }).pipe(Effect.catchTag("NotFound", () => Effect.undefined));
 
-const retryWhilePropagating = <A, E extends { readonly _tag: string }, R>(
-  effect: Effect.Effect<A, E, R>,
-) =>
-  effect.pipe(
-    Effect.retry({
-      while: (error) => error._tag === "NotFound",
-      schedule: Schedule.spaced("2 seconds"),
-      times: 10,
-    }),
-  );
+const whileCreating = { schedule: Schedule.spaced("2 seconds"), times: 10 } as const;
 
 const changedFields = (current: directory.User, news: UserProps): directory.User => {
   const body: directory.User = {};
@@ -249,6 +235,22 @@ const createBody = (news: UserProps): directory.User => ({
     : {}),
 });
 
+const ensureUser = (news: UserProps) =>
+  Effect.gen(function* () {
+    const existing = yield* getUser(news.primaryEmail);
+    if (existing !== undefined) return existing;
+    const inserted = yield* directory.insertUsers(createBody(news));
+    return yield* directory
+      .getUsers({ userKey: inserted.id ?? news.primaryEmail })
+      .pipe(Effect.retry({ while: (error) => error._tag === "NotFound", ...whileCreating }));
+  }).pipe(
+    Effect.retry({
+      while: (error) => error._tag === "Conflict",
+      schedule: Schedule.spaced("5 seconds"),
+      times: 8,
+    }),
+  );
+
 const propsChanged = (olds: UserProps, news: UserProps) =>
   !sameEmail(olds.primaryEmail, news.primaryEmail) ||
   olds.givenName !== news.givenName ||
@@ -285,31 +287,26 @@ export const UserProvider = () =>
     }),
 
     reconcile: Effect.fn(function* ({ news, output }) {
-      const byId = yield* getUser(output?.userId);
-      let current = byId ?? (yield* getUser(news.primaryEmail));
-
-      if (current === undefined) {
-        current = yield* directory
-          .insertUsers(createBody(news))
-          .pipe(Effect.catchTag("Conflict", () => Effect.undefined));
-        if (current === undefined) {
-          current = yield* getUser(news.primaryEmail);
-        }
-      }
-
-      if (current === undefined) {
-        return yield* new UserNotResolved({ primaryEmail: news.primaryEmail });
-      }
-
+      let current = (yield* getUser(output?.userId)) ?? (yield* ensureUser(news));
       const userKey = current.id ?? news.primaryEmail;
 
       const patch = changedFields(current, news);
       if (Object.keys(patch).length > 0) {
-        current = yield* retryWhilePropagating(directory.updateUsers({ userKey, ...patch }));
+        current = yield* directory.updateUsers({ userKey, ...patch }).pipe(
+          Effect.retry({
+            while: (error) => error._tag === "UserCreationNotComplete" || error._tag === "NotFound",
+            ...whileCreating,
+          }),
+        );
       }
 
       if (news.isAdmin !== undefined && news.isAdmin !== (current.isAdmin ?? false)) {
-        yield* retryWhilePropagating(directory.makeAdminUsers({ userKey, status: news.isAdmin }));
+        yield* directory.makeAdminUsers({ userKey, status: news.isAdmin }).pipe(
+          Effect.retry({
+            while: (error) => error._tag === "UserCreationNotComplete" || error._tag === "NotFound",
+            ...whileCreating,
+          }),
+        );
         current = { ...current, isAdmin: news.isAdmin };
       }
 
@@ -318,8 +315,12 @@ export const UserProvider = () =>
 
     delete: Effect.fn(function* ({ output }) {
       if (output.userId.length === 0) return;
-      yield* directory
-        .deleteUsers({ userKey: output.userId })
-        .pipe(Effect.catchTag("NotFound", () => Effect.void));
+      yield* directory.deleteUsers({ userKey: output.userId }).pipe(
+        Effect.retry({
+          while: (error) => error._tag === "UserCreationNotComplete",
+          ...whileCreating,
+        }),
+        Effect.catchTag("NotFound", () => Effect.void),
+      );
     }),
   });

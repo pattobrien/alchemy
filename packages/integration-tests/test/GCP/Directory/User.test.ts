@@ -1,12 +1,13 @@
 import * as GCP from "@alchemy.run/gcp";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as directory from "@distilled.cloud/gcp/admin_directory_v1";
 import { adopt } from "alchemy/AdoptPolicy";
+import { State } from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import {
-  deleteUserIfPresent,
+  getUserWhen,
+  getUserWhenVisible,
   logLevel,
   runLifecycle,
   userEmail,
@@ -25,8 +26,6 @@ test.provider.skipIf(!runLifecycle)(
 
       const email = userEmail(`alchemy-dir-user-${stack.stage}`);
       const renamed = userEmail(`alchemy-dir-user-renamed-${stack.stage}`);
-      yield* deleteUserIfPresent(email);
-      yield* deleteUserIfPresent(renamed);
 
       const created = yield* stack.deploy(
         Effect.gen(function* () {
@@ -48,7 +47,7 @@ test.provider.skipIf(!runLifecycle)(
       expect(created.customerId.length).toBeGreaterThan(0);
       expect(created.isAdmin).toEqual(false);
 
-      const fetched = yield* directory.getUsers({ userKey: created.userId });
+      const fetched = yield* getUserWhenVisible(created.userId);
       expect(fetched.primaryEmail).toEqual(email);
       expect(fetched.includeInGlobalAddressList).toEqual(false);
 
@@ -68,7 +67,13 @@ test.provider.skipIf(!runLifecycle)(
       expect(updated.familyName).toEqual("King");
       expect(updated.suspended).toEqual(true);
 
-      const refetched = yield* directory.getUsers({ userKey: created.userId });
+      const refetched = yield* getUserWhen(
+        created.userId,
+        (user) =>
+          user.primaryEmail === renamed &&
+          user.name?.familyName === "King" &&
+          user.suspended === true,
+      );
       expect(refetched.primaryEmail).toEqual(renamed);
       expect(refetched.name?.familyName).toEqual("King");
       expect(refetched.suspended).toEqual(true);
@@ -92,29 +97,40 @@ test.provider.skipIf(!runLifecycle)(
       yield* stack.destroy();
 
       const email = userEmail(`alchemy-dir-adopt-${stack.stage}`);
-      yield* deleteUserIfPresent(email);
 
-      const existing = yield* directory.insertUsers({
-        primaryEmail: email,
-        name: { givenName: "Grace", familyName: "Hopper" },
-        password: Redacted.value(password),
-      });
-      const before = yield* directory.getUsers({ userKey: existing.id ?? email });
-
-      const adopted = yield* stack.deploy(
+      const created = yield* stack.deploy(
         Effect.gen(function* () {
           return yield* GCP.Directory.User("Grace", {
             primaryEmail: email,
             givenName: "Grace",
             familyName: "Hopper",
-          }).pipe(adopt(true));
+            password,
+          });
         }),
       );
+      const before = yield* getUserWhenVisible(created.userId);
 
-      expect(adopted.userId).toEqual(existing.id);
+      yield* Effect.gen(function* () {
+        const state = yield* yield* State;
+        yield* state.delete({ stack: stack.name, stage: stack.stage, fqn: "Grace" });
+      }).pipe(Effect.provide(stack.state));
+
+      const user = Effect.gen(function* () {
+        return yield* GCP.Directory.User("Grace", {
+          primaryEmail: email,
+          givenName: "Grace",
+          familyName: "Hopper",
+        });
+      });
+      const error = yield* stack.plan(user).pipe(Effect.flip);
+      expect(error._tag).toEqual("OwnedBySomeoneElse");
+
+      const adopted = yield* stack.deploy(user.pipe(adopt(true)));
+
+      expect(adopted.userId).toEqual(created.userId);
       expect(adopted.primaryEmail).toEqual(email);
 
-      const after = yield* directory.getUsers({ userKey: adopted.userId });
+      const after = yield* getUserWhenVisible(adopted.userId);
       expect(after.etag).toEqual(before.etag);
 
       yield* stack.destroy();

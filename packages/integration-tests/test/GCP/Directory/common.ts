@@ -24,14 +24,28 @@ export const customer = "my_customer";
 
 export const userEmail = (local: string) => `${local}@${primaryDomain}`;
 
+export const getUserWhenVisible = (userKey: string) =>
+  directory.getUsers({ userKey }).pipe(
+    Effect.retry({
+      while: (error) => error._tag === "NotFound",
+      schedule: Schedule.spaced("2 seconds"),
+      times: 15,
+    }),
+  );
+
+export const getUserWhen = (userKey: string, until: (user: directory.User) => boolean) =>
+  getUserWhenVisible(userKey).pipe(
+    Effect.repeat({ schedule: Schedule.spaced("2 seconds"), until, times: 15 }),
+  );
+
 export const waitUntilUserGone = (userKey: string) =>
   directory.getUsers({ userKey }).pipe(
     Effect.as("found" as const),
     Effect.catchTag("NotFound", () => Effect.succeed("gone" as const)),
     Effect.repeat({
-      schedule: Schedule.spaced("2 seconds"),
+      schedule: Schedule.spaced("3 seconds"),
       until: (status) => status === "gone",
-      times: 15,
+      times: 30,
     }),
   );
 
@@ -45,6 +59,3 @@ export const waitUntilDomainGone = (domainName: string) =>
       times: 15,
     }),
   );
-
-export const deleteUserIfPresent = (userKey: string) =>
-  directory.deleteUsers({ userKey }).pipe(Effect.catchTag("NotFound", () => Effect.void));
