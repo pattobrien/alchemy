@@ -5,7 +5,10 @@
   "description": "Tests that span alchemy and its provider packages, and the provider packages' live suites.",
   "type": "module",
   "scripts": {
-    "test": "alchemy-test"
+    "test": "alchemy-test",
+    "check:test:domain": "alchemy-test test/Domain --retry 0",
+    "check:test:cli": "alchemy-test test/Cli/ProviderCheckEnv.test.ts --retry 0",
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b tsconfig.json test/Cloudflare/Workers/fixtures/ambient-types/tsconfig.json test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.ambient.json test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.module.json test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.cloudflare-module.json"
   },
   "devDependencies": {
     "@1password/sdk": "catalog:",

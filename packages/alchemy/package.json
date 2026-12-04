@@ -144,7 +144,11 @@
     "clear:state": "cd ../../ && bun clear:state",
     "pretest": "pnpm -w ensure:built",
     "test": "alchemy-test",
-    "nuke": "cd ../../ && bun nuke"
+    "check:test:engine": "alchemy-test test/plan.test.ts test/apply.test.ts --retry 0",
+    "check:test:cli": "alchemy-test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0",
+    "nuke": "cd ../../ && bun nuke",
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b",
+    "check:types:test": "RAYON_NUM_THREADS=2 tsrs -b tsconfig.test.json"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
