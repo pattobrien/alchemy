@@ -39,10 +39,10 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: .turbo/cache
-        key: turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        key: c3-turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
-          turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-
-          turbo-check-${{ inputs.job }}-${{ runner.os }}-
+          c3-turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-
+          c3-turbo-check-${{ inputs.job }}-${{ runner.os }}-
 
     - name: Setup pnpm, Node.js, Bun and install dependencies
       uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
