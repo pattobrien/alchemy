@@ -1,6 +1,6 @@
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
-import { bootstrap } from "./scripts/bootstrap-distilled.mjs";
+import { bootstrap } from "./scripts/bootstrap-distilled.ts";
 
 export const hooks = {
   async updateConfig(config) {
