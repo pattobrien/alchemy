@@ -22,7 +22,7 @@ const logLevel = Effect.provideService(MinimumLogLevel, process.env.DEBUG ? "Deb
 // destination address for ~15 minutes after creation
 // (`EmailAddressCreatedTooRecently`, code 2032), so create-and-destroy
 // within one test run is impossible. The provider's reconcile adopts the
-// standing address by email on every subsequent run, and `scripts/nuke.sh`
+// standing address by email on every subsequent run, and `stacks/scripts/nuke.ts`
 // excludes it from the leak census like the standing test zone.
 const testEmail = "alchemy-list-test@alchemy-test-2.us";
 
