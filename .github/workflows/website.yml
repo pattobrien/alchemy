@@ -58,6 +58,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
+  VP_REMOTE_CACHE: ${{ github.event.pull_request.head.repo.fork && 'read' || 'read-write' }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
   STAGE: ${{ github.event_name == 'pull_request' && format('pr-{0}',
     github.event.number) || (inputs.prod ||
     startsWith(github.event.head_commit.message, 'chore(release):')) && 'prod' ||
@@ -88,6 +92,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
