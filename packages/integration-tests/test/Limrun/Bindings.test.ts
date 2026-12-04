@@ -2,7 +2,9 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Limrun from "@alchemy.run/limrun";
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import * as LimrunSdk from "@distilled.cloud/limrun";
 import * as limrun from "@distilled.cloud/limrun/limrun";
+import * as macos from "@distilled.cloud/limrun/macos";
 import * as Alchemy from "alchemy";
 import { localState } from "alchemy/State";
 import * as Effect from "effect/Effect";
@@ -99,12 +101,32 @@ const PortBody = Schema.Struct({
   fetched: Schema.String,
 });
 
+const SnapshotBody = Schema.Struct({ sandboxId: Schema.String, readOnly: Schema.String });
+
+const limrunServices = Layer.mergeAll(
+  Limrun.LimrunAuth,
+  Limrun.fromAuthProvider(),
+  FetchHttpClient.layer,
+);
+
 const observedState = (id: string) =>
   limrun.getMacosInstance({ id }).pipe(
     Effect.map((instance): string => instance.status.state),
     Effect.catchTag("InstanceNotFound", () => Effect.succeed("gone")),
-    Effect.provide(
-      Layer.mergeAll(Limrun.LimrunAuth, Limrun.fromAuthProvider(), FetchHttpClient.layer),
+    Effect.provide(limrunServices),
+  );
+
+const isEnded = (state: string) => ["terminating", "terminated", "gone"].includes(state);
+
+const snapshotAssets = (key: string) =>
+  limrun
+    .listAssets({ nameFilter: key, kindFilter: "MacOSSnapshot" })
+    .pipe(Effect.map((assets) => assets.filter((asset) => asset.name === key)));
+
+const deleteSnapshotAssets = (key: string) =>
+  snapshotAssets(key).pipe(
+    Effect.flatMap((assets) =>
+      Effect.forEach(assets, (asset) => limrun.deleteAsset({ assetId: asset.id })),
     ),
   );
 
@@ -144,6 +166,71 @@ describe("CreateSandbox", () => {
       expect(body.madeDirs).toEqual(["directory", "directory", "directory"]);
       const state = yield* observedState(body.sandboxId);
       expect(["terminating", "terminated", "gone"]).toContain(state);
+    }),
+    { tags, timeout: 120_000 },
+  );
+});
+
+describe("CreateSandbox with a snapshot", () => {
+  test(
+    "creates a named sandbox with a role that restores its snapshot, and refuses a read-only role",
+    Effect.gen(function* () {
+      const slug = Test.defaultStage()
+        .toLowerCase()
+        .replaceAll(/[^a-z0-9-]/g, "-");
+      const key = `alchemy-test/${slug}/create-sandbox`;
+      const name = `alchemy-test/${slug}/create-sandbox`;
+      yield* deleteSnapshotAssets(key).pipe(Effect.provide(limrunServices));
+      const body = yield* get(
+        `/sandbox/snapshot?key=${encodeURIComponent(key)}&name=${encodeURIComponent(name)}`,
+        Schema.decodeUnknownEffect(SnapshotBody),
+      );
+      expect(body.readOnly).toBe("Limrun.SnapshotPermissionsMissing");
+      yield* Effect.gen(function* () {
+        const instance = yield* limrun.getMacosInstance({ id: body.sandboxId });
+        expect(instance.metadata.name).toBe(name);
+        expect(instance.spec.role?.permissions).toEqual(
+          ["read", "create", "upload", "update"].map((verb) => `asset:name/${key}:${verb}`),
+        );
+        const status = yield* macos
+          .getSnapshotStatus({})
+          .pipe(Effect.provide(LimrunSdk.instanceConnectionFor(instance)));
+        expect(status.restore.phase).toBe("skipped");
+        expect(status.restore.reason).toBe("no_match");
+
+        yield* limrun.deleteMacosInstance({ id: body.sandboxId });
+        const state = yield* observedState(body.sandboxId).pipe(
+          Effect.repeat({ schedule: Schedule.spaced("1 second"), until: isEnded, times: 15 }),
+        );
+        expect(isEnded(state)).toBe(true);
+        const saved = yield* snapshotAssets(key).pipe(
+          Effect.map((assets) =>
+            assets.find((asset) => asset.metadata?.sourceInstanceId === body.sandboxId),
+          ),
+          Effect.repeat({
+            schedule: Schedule.spaced("2 seconds"),
+            until: (asset) => asset?.publishedAt !== undefined,
+            times: 25,
+          }),
+        );
+        expect(saved?.publishedAt).toBeDefined();
+        yield* deleteSnapshotAssets(key);
+        const remaining = yield* snapshotAssets(key).pipe(
+          Effect.repeat({
+            schedule: Schedule.spaced("1 second"),
+            until: (assets) => assets.length === 0,
+            times: 10,
+          }),
+        );
+        expect(remaining).toEqual([]);
+      }).pipe(
+        Effect.ensuring(
+          limrun
+            .deleteMacosInstance({ id: body.sandboxId })
+            .pipe(Effect.andThen(deleteSnapshotAssets(key)), Effect.ignore),
+        ),
+        Effect.provide(limrunServices),
+      );
     }),
     { tags, timeout: 120_000 },
   );

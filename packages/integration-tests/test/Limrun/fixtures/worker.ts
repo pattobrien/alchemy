@@ -126,6 +126,34 @@ export default class LimrunWorker extends Cloudflare.Worker<LimrunWorker>()(
         };
       });
 
+    const snapshotRoute = (query: URLSearchParams) =>
+      Effect.gen(function* () {
+        const key = query.get("key") ?? "none";
+        const name = query.get("name") ?? "none";
+        const lifetime = { inactivityTimeout: "2 minutes", hardTimeout: "10 minutes" } as const;
+        const readOnly = yield* sandboxes
+          .create({
+            ...lifetime,
+            role: { permissions: [`asset:name/${key}:read`] },
+            snapshot: { key },
+          })
+          .pipe(
+            Effect.flip,
+            Effect.map((error) => error._tag),
+          );
+        const sandbox = yield* sandboxes.create({
+          ...lifetime,
+          name,
+          role: {
+            permissions: ["read", "create", "upload", "update"].map(
+              (verb) => `asset:name/${key}:${verb}`,
+            ),
+          },
+          snapshot: { key },
+        });
+        return { sandboxId: sandbox.sandboxId, readOnly };
+      });
+
     const boxRoute = Effect.gen(function* () {
       yield* box.files.write("visits.txt", "1");
       const ran = yield* box.exec("cat visits.txt; echo; whoami");
@@ -184,6 +212,8 @@ export default class LimrunWorker extends Cloudflare.Worker<LimrunWorker>()(
             return HttpServerResponse.text("ok");
           case "/sandbox":
             return yield* respond(sandboxRoute(url.searchParams));
+          case "/sandbox/snapshot":
+            return yield* respond(snapshotRoute(url.searchParams));
           case "/box":
             return yield* respond(boxRoute);
           case "/box/port":

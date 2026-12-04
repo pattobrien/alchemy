@@ -1,10 +1,17 @@
 import type * as limrun from "@distilled.cloud/limrun/limrun";
+import type * as macos from "@distilled.cloud/limrun/macos";
 import * as Binding from "alchemy/Binding";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import type * as Duration from "effect/Duration";
 import type * as Effect from "effect/Effect";
 import type * as Schema from "effect/Schema";
-import type { SandboxTerminated, SandboxWaitTimedOut } from "./Errors.ts";
+import type {
+  SandboxTerminated,
+  SandboxWaitTimedOut,
+  SnapshotPermissionsMissing,
+  SnapshotRestoreFailed,
+} from "./Errors.ts";
+import type { SandboxRole, SandboxSnapshot } from "./Sandbox.ts";
 import type { LimrunError, LimrunSandbox } from "./SandboxClient.ts";
 
 /** Options for a macOS sandbox created at run time. */
@@ -13,6 +20,26 @@ export interface CreateSandboxOptions {
   readonly labels?: Readonly<Record<string, string>>;
   /** A human-readable name shown in the Limrun console. */
   readonly displayName?: string;
+  /**
+   * The folder-style name Limrun files the sandbox under.
+   * @default `users/<user>/<id>`
+   */
+  readonly name?: string;
+  /**
+   * The asset permissions the sandbox's token carries.
+   * @default the organization's default role
+   */
+  readonly role?: SandboxRole;
+  /**
+   * A disk snapshot the sandbox restores once it is ready, before `create`
+   * returns, and saves to `key` when it ends. A key with no snapshot yet
+   * starts from a clean disk. A `role` you set must grant
+   * `asset:name/<key>:read`, `:create`, `:upload` and `:update` (and `read`
+   * on each of `restoreKeys`), or `create` fails with
+   * `Limrun.SnapshotPermissionsMissing` before anything is created. A failed
+   * restore fails with `Limrun.SnapshotRestoreFailed` and deletes the sandbox.
+   */
+  readonly snapshot?: SandboxSnapshot;
   /** The virtual machine's size, named for its vCPUs and GiB of memory. @default "4c15g" */
   readonly size?: limrun.MacOSInstanceSize;
   /** The jurisdiction Limrun places the sandbox in. */
@@ -42,7 +69,14 @@ export interface SandboxesClient {
     options?: CreateSandboxOptions,
   ): Effect.Effect<
     LimrunSandbox,
-    LimrunError | SandboxTerminated | SandboxWaitTimedOut | Schema.SchemaError,
+    | LimrunError
+    | SandboxTerminated
+    | SandboxWaitTimedOut
+    | SnapshotPermissionsMissing
+    | SnapshotRestoreFailed
+    | macos.InvalidSnapshotRequest
+    | macos.SnapshotKeyConflict
+    | Schema.SchemaError,
     RuntimeContext
   >;
   /** A handle to an existing sandbox. */
@@ -98,6 +132,20 @@ export interface SandboxesClient {
  * const sandbox = existing
  *   ? yield* sandboxes.connect(existing.metadata.id)
  *   : yield* sandboxes.create({ labels: { task } });
+ * ```
+ *
+ * **Example:** A sandbox per task that resumes its disk from a snapshot
+ * ```typescript
+ * const key = `tasks/${task}`;
+ * const sandbox = yield* sandboxes.create({
+ *   name: `tasks/${task}`,
+ *   role: {
+ *     permissions: ["read", "create", "upload", "update"].map(
+ *       (verb) => `asset:name/${key}:${verb}`,
+ *     ),
+ *   },
+ *   snapshot: { key, excludePaths: ["~/Library/Caches"] },
+ * });
  * ```
  *
  * ### Running commands

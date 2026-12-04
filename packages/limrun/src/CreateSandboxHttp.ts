@@ -1,12 +1,15 @@
+import { instanceConnectionFor } from "@distilled.cloud/limrun";
 import * as limrun from "@distilled.cloud/limrun/limrun";
 import * as LimrunRetry from "@distilled.cloud/limrun/Retry";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
 import { CreateSandbox, type SandboxesClient } from "./CreateSandbox.ts";
 import { toGoDuration, waitUntilReady } from "./internal/Instance.ts";
 import { labelSelector } from "./internal/Ownership.ts";
 import { makeSandboxHandle } from "./internal/SandboxHandle.ts";
+import { checkSnapshotPermissions, restoreSnapshot } from "./internal/Snapshot.ts";
 import { bindLimrun, bindOwnerLabels } from "./LimrunBindings.ts";
 
 /**
@@ -35,6 +38,9 @@ export const CreateSandboxHttp = Layer.succeed(
 
     const client: SandboxesClient = {
       create: Effect.fn("Limrun.CreateSandbox.create")(function* (options = {}) {
+        if (options.snapshot !== undefined && options.role !== undefined) {
+          yield* checkSnapshotPermissions(options.snapshot, options.role.permissions);
+        }
         const ownerLabels = yield* owner;
         const created = yield* auth.authorize(
           limrun
@@ -43,6 +49,7 @@ export const CreateSandboxHttp = Layer.succeed(
               metadata: {
                 labels: { ...options.labels, ...ownerLabels },
                 ...(options.displayName === undefined ? {} : { displayName: options.displayName }),
+                ...(options.name === undefined ? {} : { name: options.name }),
               },
               spec: {
                 ...(options.size === undefined ? {} : { size: options.size }),
@@ -55,14 +62,27 @@ export const CreateSandboxHttp = Layer.succeed(
                 ...(options.hardTimeout === undefined
                   ? {}
                   : { hardTimeout: toGoDuration(options.hardTimeout) }),
+                ...(options.role === undefined
+                  ? {}
+                  : { role: { permissions: options.role.permissions } }),
               },
             })
             .pipe(LimrunRetry.none),
         );
-        const ready = yield* waitUntilReady(
-          (id) => auth.authorize(limrun.getMacosInstance({ id })),
-          created,
-        ).pipe(
+        const ready = yield* Effect.gen(function* () {
+          const ready = yield* waitUntilReady(
+            (id) => auth.authorize(limrun.getMacosInstance({ id })),
+            created,
+          );
+          if (options.snapshot !== undefined) {
+            yield* restoreSnapshot(ready.metadata.id, options.snapshot, (message) =>
+              Effect.logInfo(message),
+            ).pipe(
+              Effect.provide(Layer.mergeAll(instanceConnectionFor(ready), FetchHttpClient.layer)),
+            );
+          }
+          return ready;
+        }).pipe(
           Effect.onError(() =>
             auth
               .authorize(limrun.deleteMacosInstance({ id: created.metadata.id }))

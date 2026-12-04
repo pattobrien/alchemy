@@ -109,7 +109,7 @@ const sandbox = yield* Effect.acquireRelease(
 const result = yield* sandbox.exec("sw_vers -productVersion");
 ```
 
-Provide `Limrun.CreateSandboxHttp`. `create` takes `labels`, `displayName`, `size`, `jurisdiction`, `inactivityTimeout` and `hardTimeout`, and waits until the sandbox is ready.
+Provide `Limrun.CreateSandboxHttp`. `create` takes `labels`, `displayName`, `name`, `size`, `jurisdiction`, `inactivityTimeout`, `hardTimeout`, `role` and `snapshot`, and waits until the sandbox is ready.
 
 ## Find a sandbox again by its labels
 
