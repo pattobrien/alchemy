@@ -59,7 +59,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
+    "check": "vp check",
     "build": "vp pack",
     "dev": "vp pack --watch"
   },
