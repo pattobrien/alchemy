@@ -1,6 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts", "src/**/*.tsx", "package.json", "test", "scripts", "vite.config.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "package.json",
+    "test",
+    "scripts",
+    "oxlint.config.ts",
+    "vite.config.ts"
+  ],
   "exclude": [
     "test/Cli/fixtures/shutdown-feedback-fixture.ts",
     "test/Local/fixtures/rpc-server-entry.ts",
