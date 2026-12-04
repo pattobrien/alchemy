@@ -8,13 +8,15 @@ export interface Measurement {
   readonly side: "main" | "vp";
   readonly label: string;
   readonly wallSeconds: number;
-  readonly peakRssGb: number;
+  readonly commandPeakGb: number;
+  readonly largestProcessGb: number;
   readonly exitCode: number;
   readonly oomKills: number;
   readonly cacheHit?: string;
 }
 
 const TIMEOUT_MINUTES = 45;
+const SAMPLE_MILLISECONDS = 250;
 
 const required = (name: string) => {
   const value = process.env[name];
@@ -39,7 +41,22 @@ const oomKills = () => {
   return Number(line.slice("oom_kill ".length));
 };
 
+const containerMemoryGb = () => {
+  const stat = readFileSync("/sys/fs/cgroup/memory.stat", "utf8").split("\n");
+  const bytes = (name: string) => {
+    const line = stat.find((entry) => entry.startsWith(`${name} `));
+    if (line === undefined) throw new Error(`${name} is missing from memory.stat`);
+    return Number(line.slice(name.length + 1));
+  };
+  return (bytes("anon") + bytes("shmem")) / 1024 ** 3;
+};
+
 const oomKillsBefore = oomKills();
+const memoryAtStart = containerMemoryGb();
+let memoryPeak = memoryAtStart;
+const sampler = setInterval(() => {
+  memoryPeak = Math.max(memoryPeak, containerMemoryGb());
+}, SAMPLE_MILLISECONDS);
 const report = join(mkdtempSync(join(tmpdir(), "measure-")), "time.txt");
 const started = performance.now();
 const child = spawn(
@@ -63,12 +80,14 @@ const exitCode = await new Promise<number>((resolve, reject) => {
   child.on("close", (code) => resolve(code ?? 1));
 });
 const wallSeconds = (performance.now() - started) / 1000;
+clearInterval(sampler);
+const commandPeakGb = Math.max(memoryPeak, containerMemoryGb()) - memoryAtStart;
 
 const peakLine = readFileSync(report, "utf8")
   .split("\n")
   .find((entry) => entry.includes("Maximum resident set size"));
 if (peakLine === undefined) throw new Error(`Maximum resident set size is missing from ${report}`);
-const peakRssGb = Number(peakLine.slice(peakLine.lastIndexOf(": ") + 2)) / 1024 / 1024;
+const largestProcessGb = Number(peakLine.slice(peakLine.lastIndexOf(": ") + 2)) / 1024 / 1024;
 
 const cacheHit = /vp run: (\d+\/\d+ cache hit \([^)]*\))/.exec(tail)?.[1];
 const measurement: Measurement = {
@@ -76,7 +95,8 @@ const measurement: Measurement = {
   side,
   label,
   wallSeconds,
-  peakRssGb,
+  commandPeakGb,
+  largestProcessGb,
   exitCode,
   oomKills: oomKills() - oomKillsBefore,
   ...(cacheHit === undefined ? {} : { cacheHit }),
@@ -84,6 +104,6 @@ const measurement: Measurement = {
 appendFileSync(records, `${JSON.stringify(measurement)}\n`);
 appendFileSync(
   summary,
-  `- **${side}, ${label}**: ${wallSeconds.toFixed(1)}s wall, ${peakRssGb.toFixed(2)} GB peak RSS of the largest process, exit ${exitCode}, ${measurement.oomKills} processes killed for memory\n`,
+  `- **${side}, ${label}**: ${wallSeconds.toFixed(1)}s wall, ${commandPeakGb.toFixed(2)} GB peak for the whole command (sampled), ${largestProcessGb.toFixed(2)} GB largest process, exit ${exitCode}, ${measurement.oomKills} processes killed for memory\n`,
 );
 process.exit(exitCode);
