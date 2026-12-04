@@ -14,9 +14,5 @@
     "target": "ESNext",
     "lib": ["ES2023"],
     "types": ["@cloudflare/workers-types"]
-  },
-  "references": [
-    { "path": "../../../../../../alchemy/tsconfig.json" },
-    { "path": "../../../../../../cloudflare/tsconfig.json" }
-  ]
+  }
 }
