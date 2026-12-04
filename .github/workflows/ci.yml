@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
+  VP_REMOTE_CACHE: ${{ github.event_name == 'push' && 'read-write' || 'read' }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
+  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
+
+jobs:
+  lint:
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vpr lint
+      - run: pnpm change check
+
+  typecheck:
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vpr typecheck
+
+  test:
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup
+      - run: vpr --filter "{packages/*}..." build
+      - run: vpr --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
+      - run: vpr @alchemy.run/integration-tests#test test/Domain --retry 0
+
+  verify:
+    if: always()
+    needs: [lint, typecheck, test]
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
+    timeout-minutes: 2
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') ||
+          contains(needs.*.result, 'skipped')
+        run: exit 1
