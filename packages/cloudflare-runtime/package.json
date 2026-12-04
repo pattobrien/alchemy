@@ -749,7 +749,8 @@
     "test:vite": "vitest run --project vite",
     "test:workers-shared": "vitest run --project 'workers-shared-*'",
     "test:workflows-shared": "vitest run --project workflows-shared",
-    "typecheck": "tsrs --noEmit"
+    "typecheck": "tsrs --noEmit",
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",

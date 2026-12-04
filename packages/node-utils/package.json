@@ -68,7 +68,9 @@
   "scripts": {
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
-    "test": "bun test ./test"
+    "test": "bun test ./test",
+    "check:test": "bun test ./test",
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b"
   },
   "dependencies": {
     "chokidar": "catalog:",

@@ -1,0 +1,52 @@
+name: Check setup
+description: Checks out distilled, restores the job's turbo cache and installs dependencies.
+
+inputs:
+  job:
+    description: Name of the Check job, which scopes its turbo cache.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve distilled revision
+      id: distilled
+      shell: bash
+      run: echo "sha=$(git rev-parse HEAD:submodules/distilled)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore distilled git directory
+      id: distilled-git
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .git/modules/distilled
+        key: distilled-git-${{ steps.distilled.outputs.sha }}
+        restore-keys: |
+          distilled-git-
+
+    - name: Checkout distilled
+      shell: bash
+      run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+
+    # Only the static job saves, so the jobs of one run never race on this key.
+    - name: Save distilled git directory
+      if: ${{ inputs.job == 'static' && steps.distilled-git.outputs.cache-hit != 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .git/modules/distilled
+        key: distilled-git-${{ steps.distilled.outputs.sha }}
+
+    - name: Restore turbo cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-
+          turbo-check-${{ inputs.job }}-${{ runner.os }}-
+
+    - name: Setup pnpm, Node.js, Bun and install dependencies
+      uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+      with:
+        cache: true
+        install: true
+        require-lockfile: true

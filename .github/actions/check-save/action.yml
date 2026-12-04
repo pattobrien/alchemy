@@ -1,0 +1,23 @@
+name: Check save
+description: Prunes the job's turbo cache to what this run used and saves it when something new was produced.
+
+inputs:
+  job:
+    description: Name of the Check job, which scopes its turbo cache.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Prune turbo cache
+      id: turbo
+      if: ${{ !cancelled() && hashFiles('.turbo/runs/*.json') != '' }}
+      shell: bash
+      run: node scripts/prune-turbo-cache.ts
+
+    - name: Save turbo cache
+      if: ${{ !cancelled() && steps.turbo.outputs.changed == 'true' }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .turbo/cache
+        key: turbo-check-${{ inputs.job }}-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
