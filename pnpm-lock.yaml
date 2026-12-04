@@ -544,9 +544,6 @@ catalogs:
     http-cache-semantics:
       specifier: ^4.3.0
       version: 4.3.0
-    husky:
-      specifier: ^9.1.7
-      version: 9.1.7
     inngest:
       specifier: ^4.21.1
       version: 4.27.0
@@ -824,7 +821,7 @@ overrides:
   rolldown: 1.3.4
   glob@<11: ^13.0.6
 
-pnpmfileChecksum: sha256-hOUOGIkOdaSznqpGW2l2edqwXa8aByua1z6Sm0LAu2M=
+pnpmfileChecksum: sha256-tQsrCLzJ/+s7/1Ar9mkN6wi2YvpMcsgzZnrHmUtyndE=
 
 patchedDependencies:
   '@astrojs/starlight@0.42.0': 3ea8686c3055e8d097b5afa93dcf9e16ebfbebbf006e7493ad5df38e6edbfd19
@@ -856,9 +853,6 @@ importers:
       alchemy:
         specifier: workspace:*
         version: link:packages/alchemy
-      husky:
-        specifier: 'catalog:'
-        version: 9.1.7
       oxfmt:
         specifier: 'catalog:'
         version: 0.82.0(@astrojs/compiler-rs@0.5.1)(svelte@5.57.3)(vite-plus@1.9.0(@astrojs/compiler-rs@0.5.1)(@opentelemetry/api@1.10.0)(@types/node@26.6.5)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.28(typescript@7.1.0-beta))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(oxlint-tsgolint@7.0.2002)(playwright@1.64.0)(svelte@5.57.3)(terser@5.50.0)(tsx@4.23.15)(typescript@7.1.0-beta)(vue-tsc@3.3.13(typescript@7.1.0-beta))(yaml@2.9.1))
@@ -28638,11 +28632,6 @@ packages:
   humanize-ms@1.2.1:
     resolution: {integrity: sha512-Fl70vYtsAFb/C06PTS9dZBo7ihau+Tu/DNCk/OyHhea07S+aeMWpFFkUaXRa8fI+ScZbEI8dfSxwY7gxZ9SAVQ==}
 
-  husky@9.1.7:
-    resolution: {integrity: sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA==}
-    engines: {node: '>=18'}
-    hasBin: true
-
   i18next@26.3.6:
     resolution: {integrity: sha512-Bu5Z2nAXgfVyM8xvW3jk9EKRIuX37PudsrBViThNFx7CR7aaYTpP01cxNB/E4c4UUzTDiAZRstEhsRfPOL/8xA==}
     peerDependencies:
@@ -53049,8 +53038,6 @@ snapshots:
   humanize-ms@1.2.1:
     dependencies:
       ms: 2.1.3
-
-  husky@9.1.7: {}
 
   i18next@26.3.6(typescript@7.1.0-beta):
     optionalDependencies:
