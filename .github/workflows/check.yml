@@ -19,7 +19,7 @@ concurrency:
 jobs:
   check:
     name: Check
-    runs-on: nscloud-ubuntu-24.04-amd64-8x16
+    runs-on: nscloud-ubuntu-24.04-amd64-16x32
     timeout-minutes: 15
     env:
       TURBO_RUN_SUMMARY: true
@@ -54,10 +54,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: c16-turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            turbo-check-${{ runner.os }}-${{ github.sha }}-
-            turbo-check-${{ runner.os }}-
+            c16-turbo-check-${{ runner.os }}-${{ github.sha }}-
+            c16-turbo-check-${{ runner.os }}-
 
       - name: Restore Astro build cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -80,7 +80,7 @@ jobs:
         run: |
           vmstat 5 > "$RUNNER_TEMP/vmstat.log" &
           head -1 /proc/stat > "$RUNNER_TEMP/stat.start"
-          time pnpm check:generate
+          time pnpm exec turbo run --concurrency=16 --continue=always --output-logs=new-only build:reference build:llms
 
       # An internal PR carrying `deploy-website` gets a full Astro build in
       # website.yml via StaticSite. That build runs the same output validators,
@@ -89,7 +89,7 @@ jobs:
       - name: Run checks
         run: |
           head -1 /proc/stat > "$RUNNER_TEMP/stat.check"
-          time pnpm ${{ github.event.pull_request.head.repo.full_name == github.repository && contains(github.event.pull_request.labels.*.name, 'deploy-website') && 'check:code' || 'check' }}
+          time pnpm exec turbo run --concurrency=16 --continue=always --output-logs=new-only check:types check:types:test check:types:examples check:lint check:lint:aws check:lint:gcp lint:providers lint:tests format:check validate:publish-packages docs:check-jsdoc exports:check:maps exports:check:imports tasks:check check:test check:test:engine check:test:cli check:test:domain docs:check:site
 
       - name: Report evaluation
         if: ${{ !cancelled() }}
@@ -108,7 +108,7 @@ jobs:
             const a = stat(from);
             const b = stat(to);
             const total = b.total - a.total;
-            return `${(100 * (1 - (b.idle - a.idle) / total)).toFixed(0)}% busy over ${(total / 100 / 8).toFixed(0)}s`;
+            return `${(100 * (1 - (b.idle - a.idle) / total)).toFixed(0)}% busy over ${(total / 100 / 16).toFixed(0)}s`;
           };
           console.log(`EVAL cpu generate: ${busy("start", "check")}`);
           console.log(`EVAL cpu check: ${busy("check", "end")}`);
@@ -179,7 +179,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo/cache
-          key: turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: c16-turbo-check-${{ runner.os }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Save Astro build cache
         if: ${{ !cancelled() && hashFiles('website/node_modules/.astro/**') != '' }}
