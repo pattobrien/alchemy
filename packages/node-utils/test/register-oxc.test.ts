@@ -202,7 +202,7 @@ describe("registerOxc", () => {
       const result = runNode(root, script, { ALCHEMY_TRANSFORM_CACHE: cache }, ["--inspect=0"]);
       expect(result.status, result.stderr).toBe(0);
       const sourceMapUrl = result.stdout.trim();
-      expect(sourceMapUrl).toStartWith("data:application/json;base64,");
+      expect(sourceMapUrl).toMatch(/^data:application\/json;base64,/);
       const map = JSON.parse(Buffer.from(sourceMapUrl.split(",")[1]!, "base64").toString("utf8"));
       expect(map.sources).toEqual([pathToFileURL(path.join(root, "src/sub.ts")).href]);
       expect(map.sourcesContent).toEqual([readFileSync(path.join(root, "src/sub.ts"), "utf8")]);
