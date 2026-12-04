@@ -749,7 +749,9 @@
     "test:vite": "vitest run --project vite",
     "test:workers-shared": "vitest run --project 'workers-shared-*'",
     "test:workflows-shared": "vitest run --project workflows-shared",
-    "typecheck": "tsrs --noEmit"
+    "typecheck": "tsrs --noEmit",
+    "check:types": "tsrs -b",
+    "check:lint": "oxlint -c ../../oxlint.config.ts"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",

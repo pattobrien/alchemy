@@ -1166,9 +1166,16 @@ const command = Command.make(
         Effect.gen(function* () {
           const syntax = yield* createSyntaxProject(entries.map((entry) => entry.absolutePath));
 
-          for (const entry of entries) {
-            const sourceFile = yield* syntax.getSourceFile(entry.absolutePath);
+          const parsed = yield* Effect.forEach(
+            entries,
+            (entry) =>
+              syntax
+                .getSourceFile(entry.absolutePath)
+                .pipe(Effect.map((sourceFile) => ({ entry, sourceFile }))),
+            { concurrency: 16 },
+          );
 
+          for (const { entry, sourceFile } of parsed) {
             const primary = findTaggedPrimary(
               sourceFile,
               config.copyMarkers

@@ -765,7 +765,10 @@
   "scripts": {
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
-    "sync:permission-groups": "bun scripts/sync-permission-groups.ts"
+    "sync:permission-groups": "bun scripts/sync-permission-groups.ts",
+    "check:types": "tsrs -b",
+    "check:lint": "oxlint -c ../../oxlint.config.ts",
+    "lint:providers": "node ../../scripts/lint-providers.ts ."
   },
   "dependencies": {
     "@alchemy.run/acme": "workspace:*",

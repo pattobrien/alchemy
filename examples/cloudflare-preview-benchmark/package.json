@@ -16,7 +16,8 @@
     "logs": "alchemy logs",
     "tail": "alchemy logs --tail",
     "test": "bun test",
-    "bench": "bash scripts/bench.sh"
+    "bench": "bash scripts/bench.sh",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

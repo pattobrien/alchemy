@@ -530,7 +530,9 @@
     "test:vinext": "vitest run src/vinext/test",
     "test:waku": "vitest run src/waku/test",
     "test:vocs": "vitest run src/vocs/test",
-    "typecheck": "tsrs -b tsconfig.json && tsrs --noEmit -p tsconfig.test.json"
+    "typecheck": "tsrs -b tsconfig.json && tsrs --noEmit -p tsconfig.test.json",
+    "check:types": "tsrs -b && tsrs --noEmit -p tsconfig.test.json",
+    "check:lint": "oxlint -c ../../oxlint.config.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",

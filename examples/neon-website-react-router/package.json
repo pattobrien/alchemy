@@ -13,7 +13,8 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test": "bun test",
-    "build": "react-router build"
+    "build": "react-router build",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/neon": "workspace:*",

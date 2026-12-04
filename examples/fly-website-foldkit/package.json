@@ -12,7 +12,8 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test": "bun test",
+    "check:types": "tsrs -b"
   },
   "dependencies": {
     "effect": "catalog:",

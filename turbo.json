@@ -1,0 +1,507 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "stream",
+  "globalPassThroughEnv": ["RAYON_NUM_THREADS"],
+  "tasks": {
+    "//#distilled:emit": {
+      "inputs": [
+        "scripts/distilled.ts",
+        "scripts/emit-distilled.ts",
+        "scripts/package-build.ts",
+        "submodules/distilled/tsconfig.base.json",
+        "submodules/distilled/packages/*/package.json",
+        "submodules/distilled/packages/*/tsconfig.json",
+        "submodules/distilled/packages/*/src/**"
+      ],
+      "outputs": [
+        "submodules/distilled/packages/*/tsconfig.tsbuildinfo",
+        "submodules/distilled/packages/*/lib/**/*.d.ts",
+        "submodules/distilled/packages/*/lib/**/*.d.ts.map",
+        "submodules/distilled/packages/aws4signer/lib/**",
+        "submodules/distilled/packages/dev/lib/**",
+        "submodules/distilled/packages/linear/lib/**",
+        "submodules/distilled/packages/railway/lib/**"
+      ],
+      "outputLogs": "new-only"
+    },
+    "//#distilled:bundle": {
+      "dependsOn": ["//#distilled:emit"],
+      "inputs": [
+        "scripts/bundle-distilled.ts",
+        "submodules/distilled/scripts/bundle-lib.ts",
+        "submodules/distilled/scripts/bundle-lib-memory.ts",
+        "submodules/distilled/scripts/lazy-services.ts",
+        "submodules/distilled/packages/dev/src/codegen/datafy.ts"
+      ],
+      "outputs": [
+        "submodules/distilled/packages/*/lib/**/*.js",
+        "submodules/distilled/packages/*/lib/**/*.js.map",
+        "submodules/distilled/packages/*/lib/**/*.json"
+      ],
+      "outputLogs": "new-only"
+    },
+    "transit": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/test/**", "!**/*.test.*"]
+    },
+    "@alchemy.run/cloudflare-runtime#build:package": {
+      "dependsOn": ["^transit", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/test/**",
+        "!**/*.test.*",
+        "$TURBO_ROOT$/scripts/package-build.ts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json"
+      ],
+      "outputs": ["dist/**"],
+      "outputLogs": "new-only"
+    },
+    "@alchemy.run/frontend-frameworks#build:package": {
+      "dependsOn": [
+        "^transit",
+        "alchemy#transit",
+        "@alchemy.run/cloudflare-runtime#build:package",
+        "//#distilled:emit"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/test/**",
+        "!**/*.test.*",
+        "$TURBO_ROOT$/scripts/package-build.ts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json"
+      ],
+      "outputs": ["dist/**", ".cache/*.tsbuildinfo"],
+      "outputLogs": "new-only"
+    },
+    "check:types": {
+      "dependsOn": ["^check:types", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json",
+        "$TURBO_ROOT$/examples/monorepo-multi-stack/tsconfig.base.json",
+        "$TURBO_ROOT$/examples/monorepo-single-stack/tsconfig.base.json"
+      ],
+      "outputs": [
+        "lib/**",
+        "*.tsbuildinfo",
+        ".cache/*.tsbuildinfo",
+        ".cache/types/**",
+        "test/**/*.tsbuildinfo"
+      ]
+    },
+    "check:lint": {
+      "dependsOn": ["^check:types", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/oxlint.config.ts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json",
+        "$TURBO_ROOT$/scripts/package-build.ts"
+      ],
+      "outputs": []
+    },
+    "lint:providers": {
+      "dependsOn": ["^check:types", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/scripts/lint-providers.ts",
+        "$TURBO_ROOT$/scripts/provider-packages.ts",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": []
+    },
+    "//#lint:root": {
+      "dependsOn": ["alchemy#transit", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!pnpm-lock.yaml",
+        "!**/*.md",
+        "!benchmark/**",
+        "!packages/**",
+        "!scripts/**",
+        "!stacks/**",
+        "!website/**",
+        "!examples/**",
+        "!demos/**",
+        "!submodules/**"
+      ],
+      "outputs": []
+    },
+    "@alchemy.run/cloudflare-runtime#check:types": {
+      "dependsOn": ["build:package", "^check:types"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json"
+      ],
+      "outputs": [".cache/*.tsbuildinfo", ".cache/types/**"]
+    },
+    "@alchemy.run/cloudflare-runtime#check:lint": {
+      "dependsOn": ["build:package", "^check:types", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/oxlint.config.ts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json",
+        "$TURBO_ROOT$/scripts/package-build.ts"
+      ],
+      "outputs": []
+    },
+    "@alchemy.run/frontend-frameworks#check:types": {
+      "dependsOn": ["build:package", "^check:types", "alchemy#transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json"
+      ],
+      "outputs": [".cache/*.tsbuildinfo"]
+    },
+    "@alchemy.run/frontend-frameworks#check:lint": {
+      "dependsOn": ["^check:types", "alchemy#transit", "//#distilled:emit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/oxlint.config.ts",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/tsconfig.cloudflare.json",
+        "$TURBO_ROOT$/scripts/package-build.ts"
+      ],
+      "outputs": []
+    },
+    "alchemy#check:types": {
+      "dependsOn": ["^check:types", "//#distilled:emit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "outputs": ["lib/**", "*.tsbuildinfo", "!lib/tsconfig.test.tsbuildinfo"]
+    },
+    "alchemy#check:types:test": {
+      "dependsOn": ["check:types", "^check:types", "@alchemy.run/test#check:types"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "outputs": ["lib/tsconfig.test.tsbuildinfo"]
+    },
+    "@alchemy.run/pkg#check:types": {
+      "dependsOn": ["^check:types", "//#distilled:emit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "outputs": ["dist/**", "*.tsbuildinfo"]
+    },
+    "prisma-tanstack-start#prepare": {
+      "inputs": ["prisma.config.ts", "src/prisma/contract.prisma"],
+      "outputs": ["src/prisma/contract.d.ts", "src/prisma/contract.json"]
+    },
+    "prisma-tanstack-start#check:types": {
+      "dependsOn": ["prepare", "^check:types"],
+      "inputs": ["$TURBO_DEFAULT$"],
+      "outputs": ["*.tsbuildinfo"]
+    },
+    "@alchemy.run/node-utils#check:test": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "outputs": [],
+      "env": [
+        "CI",
+        "GITHUB_ACTIONS",
+        "NODE_ENV",
+        "FAST",
+        "NO_DESTROY",
+        "ALCHEMY_TEST_DEV",
+        "ALCHEMY_FAST_DISTILLED"
+      ],
+      "passThroughEnv": [
+        "USER",
+        "HOME",
+        "PATH",
+        "ALCHEMY_TEST_STAGE",
+        "ALCHEMY_PROFILE",
+        "ALCHEMY_TRANSFORM_CACHE",
+        "AWS_*",
+        "BUN_OPTIONS",
+        "DOCKER_HOST",
+        "GIT_CONFIG_GLOBAL",
+        "GITHUB_*",
+        "NODE_COMPILE_CACHE",
+        "PKG_REGISTRY",
+        "XDG_CONFIG_HOME",
+        "npm_config_user_agent",
+        "npm_execpath"
+      ]
+    },
+    "@alchemy.run/pkg#check:test": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.base.json"],
+      "outputs": [],
+      "env": [
+        "CI",
+        "GITHUB_ACTIONS",
+        "NODE_ENV",
+        "FAST",
+        "NO_DESTROY",
+        "ALCHEMY_TEST_DEV",
+        "ALCHEMY_FAST_DISTILLED"
+      ],
+      "passThroughEnv": [
+        "USER",
+        "HOME",
+        "PATH",
+        "ALCHEMY_TEST_STAGE",
+        "ALCHEMY_PROFILE",
+        "ALCHEMY_TRANSFORM_CACHE",
+        "AWS_*",
+        "BUN_OPTIONS",
+        "DOCKER_HOST",
+        "GIT_CONFIG_GLOBAL",
+        "GITHUB_*",
+        "NODE_COMPILE_CACHE",
+        "PKG_REGISTRY",
+        "XDG_CONFIG_HOME",
+        "npm_config_user_agent",
+        "npm_execpath"
+      ]
+    },
+    "alchemy#check:test:engine": {
+      "dependsOn": ["@alchemy.run/test#transit"],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "test/plan.test.ts",
+        "test/apply.test.ts",
+        "test/test.resources.ts",
+        "$TURBO_ROOT$/tsconfig.base.json"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "GITHUB_ACTIONS",
+        "NODE_ENV",
+        "FAST",
+        "NO_DESTROY",
+        "ALCHEMY_TEST_DEV",
+        "ALCHEMY_FAST_DISTILLED"
+      ],
+      "passThroughEnv": [
+        "USER",
+        "HOME",
+        "PATH",
+        "ALCHEMY_TEST_STAGE",
+        "ALCHEMY_PROFILE",
+        "ALCHEMY_TRANSFORM_CACHE",
+        "AWS_*",
+        "BUN_OPTIONS",
+        "DOCKER_HOST",
+        "GIT_CONFIG_GLOBAL",
+        "GITHUB_*",
+        "NODE_COMPILE_CACHE",
+        "PKG_REGISTRY",
+        "XDG_CONFIG_HOME",
+        "npm_config_user_agent",
+        "npm_execpath"
+      ]
+    },
+    "alchemy#check:test:cli": {
+      "dependsOn": ["@alchemy.run/test#transit"],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "bin/**",
+        "test/Cli/**",
+        "test/nodeProbe.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/submodules/distilled/packages/*/package.json",
+        "$TURBO_ROOT$/submodules/distilled/packages/*/src/**",
+        "$TURBO_ROOT$/.node-version"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "GITHUB_ACTIONS",
+        "NODE_ENV",
+        "FAST",
+        "NO_DESTROY",
+        "ALCHEMY_TEST_DEV",
+        "ALCHEMY_FAST_DISTILLED"
+      ],
+      "passThroughEnv": [
+        "USER",
+        "HOME",
+        "PATH",
+        "ALCHEMY_TEST_STAGE",
+        "ALCHEMY_PROFILE",
+        "ALCHEMY_TRANSFORM_CACHE",
+        "AWS_*",
+        "BUN_OPTIONS",
+        "DOCKER_HOST",
+        "GIT_CONFIG_GLOBAL",
+        "GITHUB_*",
+        "NODE_COMPILE_CACHE",
+        "PKG_REGISTRY",
+        "XDG_CONFIG_HOME",
+        "npm_config_user_agent",
+        "npm_execpath"
+      ]
+    },
+    "@alchemy.run/integration-tests#check:test:domain": {
+      "dependsOn": ["@alchemy.run/test#transit"],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "test/Domain/**",
+        "test/AI/fixtures/recording.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/ai/package.json",
+        "$TURBO_ROOT$/packages/ai/src/**",
+        "$TURBO_ROOT$/packages/docker/package.json",
+        "$TURBO_ROOT$/packages/docker/src/**",
+        "$TURBO_ROOT$/packages/domain/package.json",
+        "$TURBO_ROOT$/packages/domain/src/**",
+        "$TURBO_ROOT$/packages/effect-cluster/package.json",
+        "$TURBO_ROOT$/packages/effect-cluster/src/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "GITHUB_ACTIONS",
+        "NODE_ENV",
+        "FAST",
+        "NO_DESTROY",
+        "ALCHEMY_TEST_DEV",
+        "ALCHEMY_FAST_DISTILLED"
+      ],
+      "passThroughEnv": [
+        "USER",
+        "HOME",
+        "PATH",
+        "ALCHEMY_TEST_STAGE",
+        "ALCHEMY_PROFILE",
+        "ALCHEMY_TRANSFORM_CACHE",
+        "AWS_*",
+        "BUN_OPTIONS",
+        "DOCKER_HOST",
+        "GIT_CONFIG_GLOBAL",
+        "GITHUB_*",
+        "NODE_COMPILE_CACHE",
+        "PKG_REGISTRY",
+        "XDG_CONFIG_HOME",
+        "npm_config_user_agent",
+        "npm_execpath"
+      ]
+    },
+    "@alchemy.run/integration-tests#check:test:cli": {
+      "dependsOn": ["@alchemy.run/test#transit"],
+      "inputs": [
+        "package.json",
+        "tsconfig.json",
+        "test/Cli/ProviderCheckEnv.test.ts",
+        "$TURBO_ROOT$/pnpm-lock.yaml",
+        "$TURBO_ROOT$/tsconfig.base.json",
+        "$TURBO_ROOT$/packages/*/package.json",
+        "$TURBO_ROOT$/packages/*/src/**",
+        "$TURBO_ROOT$/submodules/distilled/packages/*/package.json",
+        "$TURBO_ROOT$/submodules/distilled/packages/*/src/**",
+        "$TURBO_ROOT$/.node-version"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "GITHUB_ACTIONS",
+        "NODE_ENV",
+        "FAST",
+        "NO_DESTROY",
+        "ALCHEMY_TEST_DEV",
+        "ALCHEMY_FAST_DISTILLED"
+      ],
+      "passThroughEnv": [
+        "USER",
+        "HOME",
+        "PATH",
+        "ALCHEMY_TEST_STAGE",
+        "ALCHEMY_PROFILE",
+        "ALCHEMY_TRANSFORM_CACHE",
+        "AWS_*",
+        "BUN_OPTIONS",
+        "DOCKER_HOST",
+        "GIT_CONFIG_GLOBAL",
+        "GITHUB_*",
+        "NODE_COMPILE_CACHE",
+        "PKG_REGISTRY",
+        "XDG_CONFIG_HOME",
+        "npm_config_user_agent",
+        "npm_execpath"
+      ]
+    },
+    "website#build:reference": {
+      "inputs": [
+        "$TURBO_ROOT$/scripts/generate-api-reference.ts",
+        "$TURBO_ROOT$/scripts/jsdoc-blocks.ts",
+        "$TURBO_ROOT$/scripts/typescript-source.ts",
+        "$TURBO_ROOT$/packages/*/src/**/*.ts",
+        "$TURBO_ROOT$/packages/*/src/**/*.tsx"
+      ],
+      "outputs": ["src/content/docs/providers/**", "src/generated/**"],
+      "env": ["API_REFERENCE_COPY_MARKERS"],
+      "outputLogs": "new-only"
+    },
+    "website#build:llms": {
+      "dependsOn": ["build:reference"],
+      "inputs": [
+        "scripts/generate-llms-txt.ts",
+        "src/content/docs/**/*.md",
+        "src/content/docs/**/*.mdx",
+        "!src/content/docs/providers/**"
+      ],
+      "outputs": ["public/llms.txt", "public/llms-full.txt"],
+      "outputLogs": "new-only"
+    },
+    "website#docs:check:site": {
+      "inputs": [
+        "astro.config.ts",
+        "ec.config.mjs",
+        "tsconfig.json",
+        "package.json",
+        "plugins/**",
+        "src/**",
+        "public/**",
+        "$TURBO_ROOT$/scripts/jsdoc-blocks.ts",
+        "$TURBO_ROOT$/packages/alchemy/package.json",
+        "$TURBO_ROOT$/patches/**"
+      ],
+      "outputs": [],
+      "env": ["DOCS_FAST", "PREVIEW_PACKAGE_TAG", "PUBLIC_*"]
+    },
+    "//#format:check": {
+      "cache": false
+    },
+    "//#tasks:check": {
+      "cache": false
+    },
+    "//#exports:check": {
+      "cache": false
+    },
+    "//#validate:publish-packages": {
+      "inputs": [
+        "scripts/validate-publish-packages.ts",
+        "scripts/package-manifest.ts",
+        "packages/*/package.json",
+        "submodules/distilled/packages/*/package.json"
+      ],
+      "outputs": []
+    },
+    "//#lint:tests": {
+      "inputs": [
+        "oxlint.tests.config.ts",
+        "scripts/oxlint/test-tags.ts",
+        "packages/alchemy/test/**",
+        "packages/integration-tests/test/**",
+        "packages/better-auth/test/**",
+        "!packages/integration-tests/test/**/*.tsbuildinfo"
+      ],
+      "outputs": []
+    },
+    "//#docs:check-jsdoc": {
+      "inputs": ["scripts/fix-api-jsdocs.ts", "packages/*/src/**"],
+      "outputs": []
+    }
+  }
+}
