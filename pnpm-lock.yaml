@@ -1093,7 +1093,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/alchemy-test
 
-  examples/agent37-sandbox:
+  examples/agent37-program:
     dependencies:
       '@alchemy.run/agent37':
         specifier: workspace:*
@@ -1115,7 +1115,7 @@ importers:
         specifier: workspace:*
         version: link:../../packages/alchemy-test
 
-  examples/agent37-sandbox-async:
+  examples/agent37-program-async:
     dependencies:
       '@alchemy.run/agent37':
         specifier: workspace:*
