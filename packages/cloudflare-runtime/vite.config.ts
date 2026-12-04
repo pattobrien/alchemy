@@ -371,7 +371,7 @@ export default defineConfig({
         cache: { input: [{ auto: true }, "!dist/**"] },
       },
       test: {
-        command: "vp test",
+        command: "vitest run",
         cache: false,
         dependsOn: ["build"],
       },
