@@ -53,8 +53,8 @@ pnpm --filter @cluster-bank/server test   # the HTTP Api, in memory
 `test/integ.test.ts` deploys the stack, drives its HTTP Api end to end, and destroys it. `BANK_TARGET` picks the target, as it does for a deploy:
 
 ```sh
-pnpm test:integ              # Docker
-pnpm test:integ:cloudflare   # Cloudflare
+pnpm test:live               # Docker
+pnpm test:live:cloudflare    # Cloudflare
 ```
 
 ## Deploy to Docker

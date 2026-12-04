@@ -98,7 +98,7 @@ See the [migration guide](https://alchemy.run/sql/drizzle/migrations#durable-obj
 Uses real Cloudflare resources and destroys the test deployment afterward.
 
 ```sh
-pnpm test
+pnpm test:live
 ```
 
 ## Clean up

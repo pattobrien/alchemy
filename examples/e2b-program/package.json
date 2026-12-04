@@ -12,7 +12,7 @@
   "scripts": {
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test"
   },
   "dependencies": {
     "@alchemy.run/e2b": "workspace:*",
