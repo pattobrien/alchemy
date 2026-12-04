@@ -122,9 +122,9 @@ const duration = (seconds: number) =>
     ? `${seconds.toFixed(1)}s`
     : `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
 
-const change = (before: number | undefined, after: number | undefined) => {
-  if (before === undefined || after === undefined || before === 0) return "";
-  const percent = ((after - before) / before) * 100;
+const change = (main: Cell | undefined, vp: Cell | undefined, value: (cell: Cell) => number) => {
+  if (main?.outcome !== "passed" || vp?.outcome !== "passed") return "";
+  const percent = ((value(vp) - value(main)) / value(main)) * 100;
   return `${percent > 0 ? "+" : ""}${percent.toFixed(0)}%`;
 };
 
@@ -144,7 +144,7 @@ const table = [
   ...rows.map((row) => {
     const main = cell(row.main, "main");
     const vp = cell(row.vp, "vp");
-    return `| ${row.title} | ${time(main)} | ${time(vp)} | ${change(main?.wallSeconds, vp?.wallSeconds)} | ${memory(main)} | ${memory(vp)} | ${change(main?.peakRssGb, vp?.peakRssGb)} | ${vp?.cacheHit ?? ""} |`;
+    return `| ${row.title} | ${time(main)} | ${time(vp)} | ${change(main, vp, (cell) => cell.wallSeconds)} | ${memory(main)} | ${memory(vp)} | ${change(main, vp, (cell) => cell.peakRssGb)} | ${vp?.cacheHit ?? ""} |`;
   }),
 ];
 
