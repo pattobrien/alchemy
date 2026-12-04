@@ -24,28 +24,30 @@ export const toTagKey = (labelName: string): string =>
 export const toLabels = (tags: Record<string, string> | undefined): Label[] =>
   Object.entries(tags ?? {}).map(([name, value]) => ({ name: toLabelName(name), value }));
 
-export const fromLabels = (labels: readonly Label[] | undefined): Record<string, string> =>
+export const fromLabels = (labels: readonly Label[]): Record<string, string> =>
   Object.fromEntries(
-    (labels ?? [])
-      .filter((label) => label.name !== undefined)
-      .map((label) => [toTagKey(label.name!), label.value ?? ""]),
+    labels.flatMap(({ name, value }) =>
+      name === undefined || value === undefined ? [] : [[toTagKey(name), value]],
+    ),
   );
 
-export const userLabels = (labels: readonly Label[] | undefined): Record<string, string> =>
+export const userLabels = (labels: readonly Label[]): Record<string, string> =>
   Object.fromEntries(
     Object.entries(fromLabels(labels)).filter(([key]) => !key.startsWith(TAG_PREFIX)),
   );
 
-export const isAlchemyLabelled = (labels: readonly Label[] | undefined): boolean =>
-  (labels ?? []).some((label) => label.name === `${ALCHEMY_LABEL_PREFIX}stack`);
+export const isAlchemyLabelled = (labels: readonly Label[]): boolean =>
+  labels.some((label) => label.name === `${ALCHEMY_LABEL_PREFIX}stack`);
 
 export const createInternalLabels = Effect.fn(function* (id: string) {
   return toLabels(yield* createInternalTags(id));
 });
 
-export const hasAlchemyLabels = Effect.fn(function* (
-  id: string,
-  labels: readonly Label[] | undefined,
-) {
+export const hasAlchemyLabels = Effect.fn(function* (id: string, labels: readonly Label[]) {
   return hasTags(yield* createInternalTags(id), fromLabels(labels));
 });
+
+export const reservedLabelKeys = (labels: Record<string, string> | undefined) =>
+  Object.keys(labels ?? {}).filter(
+    (key) => key.startsWith(TAG_PREFIX) || key.startsWith(ALCHEMY_LABEL_PREFIX),
+  );

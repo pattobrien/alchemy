@@ -9,6 +9,7 @@ export {
 export * from "./Builder.ts";
 export * from "./Credentials.ts";
 export * from "./Devbox.ts";
-export * from "./DevboxTemplate.ts";
+export * from "./DevboxBlueprint.ts";
 export * from "./Providers.ts";
+export * from "./RevokableToken.ts";
 export * from "./RunnerProfile.ts";

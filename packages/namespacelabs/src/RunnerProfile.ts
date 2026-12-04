@@ -16,6 +16,7 @@ import {
 import { Unowned } from "alchemy/AdoptPolicy";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
+import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import type { Providers } from "./Providers.ts";
 
@@ -188,6 +189,17 @@ export interface RunnerProfile extends Resource<
  */
 export const RunnerProfile = Resource<RunnerProfile>("NamespaceLabs.RunnerProfile");
 
+/** Namespace answered with no runner profile, or with one that has no tag. */
+export class RunnerProfileNotReturned extends Data.TaggedError(
+  "NamespaceLabs.RunnerProfileNotReturned",
+)<{
+  readonly tag: string;
+}> {
+  override get message() {
+    return `Namespace returned no runner profile with a tag for ${this.tag}`;
+  }
+}
+
 const runsOn = (tag: string) => `namespace-profile-${tag}`;
 
 const toSpec = (props: RunnerProfileProps): RunnerProfileSpec => ({
@@ -205,11 +217,12 @@ const toSpec = (props: RunnerProfileProps): RunnerProfileSpec => ({
   experimentalFeatures: props.experimentalFeatures,
 });
 
-const toAttributes = (profile: RunnerProfileWithStatus): RunnerProfileAttributes => {
-  const spec = profile.spec ?? {};
-  const tag = spec.tag ?? "";
+const toAttributes = (profile: RunnerProfileWithStatus): RunnerProfileAttributes | undefined => {
+  const spec = profile.spec;
+  const tag = spec?.tag;
+  if (spec === undefined || tag === undefined) return undefined;
   return {
-    profileId: profile.profileId!,
+    profileId: profile.profileId,
     tag,
     runsOn: runsOn(tag),
     version: profile.version,
@@ -230,7 +243,14 @@ const toAttributes = (profile: RunnerProfileWithStatus): RunnerProfileAttributes
   };
 };
 
-const profiles = listProfiles({}).pipe(Effect.map((response) => response.profiles ?? []));
+const returned = (tag: string) => (response: { profile?: RunnerProfileWithStatus }) => {
+  const attributes = response.profile === undefined ? undefined : toAttributes(response.profile);
+  return attributes === undefined
+    ? Effect.fail(new RunnerProfileNotReturned({ tag }))
+    : Effect.succeed(attributes);
+};
+
+const profiles = listProfiles({}).pipe(Effect.map((response) => response.profiles));
 
 const find = (match: (profile: RunnerProfileWithStatus) => boolean) =>
   profiles.pipe(Effect.map((all) => all.find(match)));
@@ -244,15 +264,22 @@ export const RunnerProfileProvider = () =>
   Provider.succeed(RunnerProfile, {
     stables: ["profileId"],
 
-    list: () => profiles.pipe(Effect.map((all) => all.filter(isUserCreated).map(toAttributes))),
+    list: () =>
+      profiles.pipe(
+        Effect.map((all) =>
+          all.flatMap((profile) => {
+            const attributes = isUserCreated(profile) ? toAttributes(profile) : undefined;
+            return attributes === undefined ? [] : [attributes];
+          }),
+        ),
+      ),
 
     read: Effect.fn(function* ({ olds, output }) {
-      if (output?.profileId !== undefined) {
-        const own = yield* byId(output.profileId);
-        if (own !== undefined) return toAttributes(own);
-      }
+      const own = output === undefined ? undefined : yield* byId(output.profileId);
+      if (own !== undefined) return yield* returned(olds.tag)({ profile: own });
       const named = yield* byTag(olds.tag);
-      return named === undefined ? undefined : Unowned(toAttributes(named));
+      const namedAttributes = named === undefined ? undefined : toAttributes(named);
+      return namedAttributes === undefined ? undefined : Unowned(namedAttributes);
     }),
 
     reconcile: Effect.fn(function* ({ news, output }) {
@@ -260,21 +287,22 @@ export const RunnerProfileProvider = () =>
       const live =
         (output?.profileId !== undefined ? yield* byId(output.profileId) : undefined) ??
         (yield* byTag(news.tag));
-      if (live === undefined) {
-        const created = yield* createProfile({ spec });
-        return toAttributes(created.profile!);
-      }
-      const updated = yield* updateProfile({
-        profileId: live.profileId,
-        spec,
-        updateVersion: live.version,
-      });
-      return toAttributes(updated.profile!);
+      const created = createProfile({ spec }).pipe(Effect.flatMap(returned(news.tag)));
+      return live === undefined
+        ? yield* created
+        : yield* updateProfile({
+            profileId: live.profileId,
+            spec,
+            updateVersion: live.version,
+          }).pipe(
+            Effect.flatMap(returned(news.tag)),
+            Effect.catchTag("RunnerProfileNotFound", () => created),
+          );
     }),
 
     delete: ({ output }) =>
       deleteProfile({ profileId: output.profileId }).pipe(
         Effect.asVoid,
-        Effect.catchTag("NotFound", () => Effect.void),
+        Effect.catchTag("RunnerProfileNotFound", () => Effect.void),
       ),
   });
