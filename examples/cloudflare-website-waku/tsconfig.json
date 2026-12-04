@@ -12,9 +12,5 @@
     "skipLibCheck": true,
     "strict": true
   },
-  "include": ["alchemy.run.ts", "src", "test"],
-  "references": [
-    { "path": "../../packages/alchemy" },
-    { "path": "../../packages/alchemy-test/tsconfig.json" }
-  ]
+  "include": ["alchemy.run.ts", "src", "test"]
 }
