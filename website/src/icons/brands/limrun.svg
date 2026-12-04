@@ -1,3 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <!-- Official Limrun mark (https://limrun.com/brand/limrun-mark.svg, from limrun.com/brand), paths verbatim: its 124.25×136.3 bounds are scaled uniformly to the 24-tall box and centred horizontally, and its #FF5100 fill is replaced with currentColor. -->
   <g transform="translate(1.0609 0) scale(0.176082)"><path fill="currentColor" d="M0 136.3V0H40.6V16.675H18.125V119.625H40.6V136.3H0Z"/><path fill="currentColor" d="M83.65 136.3V119.625H106.125V16.675H83.65V0H124.25V136.3H83.65Z"/></g>
 </svg>
