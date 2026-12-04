@@ -37,6 +37,62 @@ packages:
   - packages/frontend-frameworks/fixtures/*
   - packages/frontend-frameworks/src/nextjs/wrangler-stub
 
+versioning:
+  fixed:
+    - [
+        "@alchemy.run/1password",
+        "@alchemy.run/acme",
+        "@alchemy.run/agent37",
+        "@alchemy.run/ai",
+        "@alchemy.run/archil",
+        "@alchemy.run/aws",
+        "@alchemy.run/axiom",
+        "@alchemy.run/better-auth",
+        "@alchemy.run/boat",
+        "@alchemy.run/cloudflare",
+        "@alchemy.run/cloudflare-runtime",
+        "@alchemy.run/convex",
+        "@alchemy.run/daytona",
+        "@alchemy.run/digitalocean",
+        "@alchemy.run/docker",
+        "@alchemy.run/domain",
+        "@alchemy.run/doppler",
+        "@alchemy.run/drizzle",
+        "@alchemy.run/e2b",
+        "@alchemy.run/effect-cluster",
+        "@alchemy.run/executor",
+        "@alchemy.run/fly",
+        "@alchemy.run/frontend-frameworks",
+        "@alchemy.run/gcp",
+        "@alchemy.run/git",
+        "@alchemy.run/github",
+        "@alchemy.run/hetzner",
+        "@alchemy.run/infisical",
+        "@alchemy.run/inngest",
+        "@alchemy.run/kubernetes",
+        "@alchemy.run/limrun",
+        "@alchemy.run/linear",
+        "@alchemy.run/modal",
+        "@alchemy.run/namespacelabs",
+        "@alchemy.run/neon",
+        "@alchemy.run/node-utils",
+        "@alchemy.run/opencode",
+        "@alchemy.run/pi",
+        "@alchemy.run/pkg",
+        "@alchemy.run/planetscale",
+        "@alchemy.run/prisma",
+        "@alchemy.run/railway",
+        "@alchemy.run/redis",
+        "@alchemy.run/rivet",
+        "@alchemy.run/sql",
+        "@alchemy.run/stripe",
+        "@alchemy.run/tailscale",
+        "@alchemy.run/test",
+        "@alchemy.run/turso",
+        "@alchemy.run/vercel",
+        "alchemy",
+      ]
+
 catalog:
   "@1password/sdk": "0.6.0"
   "@alchemy.run/sigil": "0.1.0-alpha.5"
