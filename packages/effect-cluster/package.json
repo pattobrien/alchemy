@@ -103,7 +103,7 @@
     "access": "public"
   },
   "scripts": {
-    "check": "vp check",
+    "check": "vp fmt --check && vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
     "build": "vp pack",
     "dev": "vp pack --watch"
   },
@@ -119,8 +119,10 @@
     "@alchemy.run/gcp": "workspace:*",
     "@alchemy.run/hetzner": "workspace:*",
     "@alchemy.run/kubernetes": "workspace:*",
+    "@distilled.cloud/core": "workspace:*",
     "alchemy": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/aws": "workspace:*",
