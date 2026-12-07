@@ -12,7 +12,8 @@
     "./miniflare-module": "./src/miniflare/miniflare-module.ts"
   },
   "scripts": {
-    "check": "vp check"
+    "check": "vp check",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",

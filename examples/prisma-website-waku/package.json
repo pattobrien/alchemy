@@ -13,7 +13,8 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test",
-    "build": "waku build"
+    "build": "waku build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/prisma": "workspace:*",

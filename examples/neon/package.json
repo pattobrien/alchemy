@@ -14,7 +14,8 @@
     "preview:destroy": "alchemy destroy --config alchemy.preview.ts",
     "test": "bun test test/policy.test.ts test/EffectApi.test.ts test/composition.test.ts",
     "test:live": "bun test test/integ.test.ts",
-    "test:preview": "bun test test/preview.test.ts"
+    "test:preview": "bun test test/preview.test.ts",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
