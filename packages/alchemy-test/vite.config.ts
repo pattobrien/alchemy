@@ -1,5 +1,5 @@
 import { defineConfig } from "vite-plus";
-import { libraryPack } from "../../scripts/pack-config.ts";
+import { libraryBuild, libraryPack } from "../../scripts/pack-config.ts";
 
 const project = (hooks: "stack" | "list") => ({
   extends: true as const,
@@ -17,6 +17,7 @@ export default defineConfig({
   },
   run: {
     tasks: {
+      build: libraryBuild(),
       test: {
         command: "vp test",
         dependsOn: [
