@@ -14,8 +14,17 @@ interface Row {
 
 const rows: ReadonlyArray<Row> = [
   { title: "Install", main: ["install"], vp: ["install"] },
-  { title: "Format and lint", main: ["lint"], vp: ["lint"] },
+  { title: "Format", main: ["fmt"], vp: ["fmt"] },
+  { title: "Lint, type-aware", main: ["lint"], vp: ["lint"] },
+  { title: "Lint, JS-plugin rules", main: ["lint-js"], vp: ["lint-js"] },
+  { title: "Provider type tests", main: ["lint-providers"], vp: [] },
   { title: "Type-check", main: ["typecheck"], vp: ["build-cold", "typecheck"] },
+  {
+    title: "Lint task, built packages",
+    main: ["fmt", "lint-providers", "lint", "lint-js"],
+    vp: ["lint-task"],
+  },
+  { title: "Type-check task, built packages", main: ["typecheck"], vp: ["typecheck-task"] },
   { title: "Package build, cold", main: ["build-cold"], vp: ["build-cold"] },
   { title: "Package build, second run", main: ["build-second"], vp: ["build-second"] },
   {
@@ -26,16 +35,10 @@ const rows: ReadonlyArray<Row> = [
   { title: "Package tests", main: ["test"], vp: ["test"] },
   { title: "Website build", main: ["website"], vp: ["website"] },
   { title: "Distilled aws build", main: ["distilled-aws"], vp: ["distilled-aws"] },
-  { title: "Distilled aws build, no declarations", main: [], vp: ["distilled-aws-no-dts"] },
   {
     title: "Distilled cloudflare build",
     main: ["distilled-cloudflare"],
     vp: ["distilled-cloudflare"],
-  },
-  {
-    title: "Distilled cloudflare build, no declarations",
-    main: [],
-    vp: ["distilled-cloudflare-no-dts"],
   },
 ];
 
