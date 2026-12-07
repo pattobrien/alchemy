@@ -1,0 +1,11 @@
+{
+  "extends": ["./tsconfig.json", "../../tsconfig.lib.json"],
+  "compilerOptions": {
+    "outDir": "${configDir}/dist"
+  },
+  "references": [
+    {
+      "path": "../../submodules/distilled/packages/github/tsconfig.json"
+    }
+  ]
+}
