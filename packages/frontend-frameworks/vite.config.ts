@@ -209,7 +209,7 @@ export default defineConfig({
       },
       test: {
         command: "vp test",
-        dependsOn: ["build"],
+        dependsOn: ["build", "alchemy#build"],
       },
     },
   },
