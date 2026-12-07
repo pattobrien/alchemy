@@ -28,48 +28,40 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Bootstrap": "./src/Bootstrap.ts",
-    "./ORM": "./src/ORM/index.ts",
-    "./Website": "./src/Website/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./Bootstrap": {
+      "types": "./src/Bootstrap.ts",
+      "bun": "./src/Bootstrap.ts",
+      "default": "./src/Bootstrap.ts"
+    },
+    "./ORM": {
+      "types": "./lib/ORM/index.d.ts",
+      "bun": "./src/ORM/index.ts",
+      "worker": "./src/ORM/index.ts",
+      "default": "./lib/ORM/index.js"
+    },
+    "./Website": {
+      "types": "./lib/Website/index.d.ts",
+      "bun": "./src/Website/index.ts",
+      "worker": "./src/Website/index.ts",
+      "default": "./lib/Website/index.js"
+    },
+    "./internal/*": null,
+    "./*/internal": null,
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./lib/index.d.ts",
-        "bun": "./src/index.ts",
-        "worker": "./src/index.ts",
-        "default": "./lib/index.js"
-      },
-      "./Bootstrap": {
-        "types": "./src/Bootstrap.ts",
-        "bun": "./src/Bootstrap.ts",
-        "default": "./src/Bootstrap.ts"
-      },
-      "./ORM": {
-        "types": "./lib/ORM/index.d.ts",
-        "bun": "./src/ORM/index.ts",
-        "worker": "./src/ORM/index.ts",
-        "default": "./lib/ORM/index.js"
-      },
-      "./Website": {
-        "types": "./lib/Website/index.d.ts",
-        "bun": "./src/Website/index.ts",
-        "worker": "./src/Website/index.ts",
-        "default": "./lib/Website/index.js"
-      },
-      "./internal/*": null,
-      "./*/internal": null,
-      "./*": {
-        "types": "./lib/*.d.ts",
-        "bun": "./src/*.ts",
-        "worker": "./src/*.ts",
-        "default": "./lib/*.js"
-      },
-      "./package.json": "./package.json"
-    },
     "access": "public"
   },
   "scripts": {

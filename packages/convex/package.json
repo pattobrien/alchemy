@@ -26,34 +26,28 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./aws": "./src/aws/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./aws": {
+      "types": "./lib/aws/index.d.ts",
+      "bun": "./src/aws/index.ts",
+      "worker": "./src/aws/index.ts",
+      "default": "./lib/aws/index.js"
+    },
+    "./internal/*": null,
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./lib/index.d.ts",
-        "bun": "./src/index.ts",
-        "worker": "./src/index.ts",
-        "default": "./lib/index.js"
-      },
-      "./aws": {
-        "types": "./lib/aws/index.d.ts",
-        "bun": "./src/aws/index.ts",
-        "worker": "./src/aws/index.ts",
-        "default": "./lib/aws/index.js"
-      },
-      "./internal/*": null,
-      "./*": {
-        "types": "./lib/*.d.ts",
-        "bun": "./src/*.ts",
-        "worker": "./src/*.ts",
-        "default": "./lib/*.js"
-      },
-      "./package.json": "./package.json"
-    },
     "access": "public"
   },
   "scripts": {
