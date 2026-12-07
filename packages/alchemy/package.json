@@ -116,7 +116,6 @@
     "./bin/exec.js": "./bin/exec.js"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
@@ -200,7 +199,8 @@
       },
       "./bin/alchemy.js": "./bin/alchemy.js",
       "./bin/exec.js": "./bin/exec.js"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -221,6 +221,7 @@
   },
   "devDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",

@@ -56,7 +56,6 @@
     }
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       "./ignore": {
         "types": "./lib/ignore.d.ts",
@@ -83,7 +82,8 @@
         "bun": "./src/watch/bun-import-tracker.ts",
         "default": "./lib/watch/bun-import-tracker.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -95,6 +95,7 @@
     "rolldown": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@types/bun": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:",
