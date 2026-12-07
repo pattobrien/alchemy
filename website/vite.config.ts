@@ -3,8 +3,10 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   run: {
     tasks: {
+      "generate:brand-assets": { command: "bun scripts/generate-brand-assets.ts" },
       build: {
         command: "astro build",
+        dependsOn: ["generate:brand-assets"],
         cache: {
           env: ["DOCS_FAST", "PREVIEW_PACKAGE_TAG", "PUBLIC_*"],
           input: [
@@ -19,6 +21,7 @@ export default defineConfig({
             { pattern: "packages/*/src/**/*.{ts,tsx}", base: "workspace" },
             { pattern: "scripts/**/*.ts", base: "workspace" },
             { pattern: "pnpm-lock.yaml", base: "workspace" },
+            { pattern: "packages/alchemy/package.json", base: "workspace" },
           ],
           output: ["dist/**", "src/generated/**"],
         },
