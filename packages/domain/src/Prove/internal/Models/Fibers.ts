@@ -220,8 +220,7 @@ export const make = (
    * handler has one. Code read outside one, such as a policy's, is given one
    * for as long as the effect runs.
    */
-  const timed = (name: string, body: (timeline: Timeline.Timeline) => Eval<V>, site: Site): V => {
-    void name;
+  const timed = (body: (timeline: Timeline.Timeline) => Eval<V>, site: Site): V => {
     // `Timeline.run` gives what it runs a timeline.
     const inside = Timeline.Current.pipe(
       Effect.service,
@@ -256,11 +255,7 @@ export const make = (
     ) => Eval<V>,
   ): Model => {
     const made = (self: V & { readonly _tag: "Effect" }, rest: ReadonlyArray<V>, site: Site): V =>
-      timed(
-        name,
-        (timeline) => body(timeline, Timeline.real(timeline, self.run), rest, site),
-        site,
-      );
+      timed((timeline) => body(timeline, Timeline.real(timeline, self.run), rest, site), site);
     return (args, site) => {
       const [first, ...rest] = args;
       if (args.length === extra + 1 && first?._tag === "Effect")
@@ -375,13 +370,11 @@ export const make = (
       if (!held) return wrongArguments(site, name);
       return Effect.succeed(
         timed(
-          name,
           (timeline) =>
             Timeline.back(timeline, made(held), (step) =>
               native(`${name} step`, (args, at) =>
                 Effect.map(step(args, at), (pulled) =>
                   timed(
-                    `${name} step`,
                     (inner) =>
                       Timeline.back(
                         inner,
@@ -562,7 +555,6 @@ export const make = (
       if (held === undefined) return wrongArguments(site, `${kind}.${name}`);
       return Effect.succeed(
         timed(
-          `${kind}.${name}`,
           (timeline) =>
             Effect.flatMap(body(held, rest, site, timeline), (effect) =>
               Timeline.back(
@@ -1015,14 +1007,12 @@ export const make = (
 
   /** An effect of the library that gives a value of its own, as an effect of the code. */
   const given = <A>(
-    name: string,
     effect: Effect.Effect<A, unknown>,
     give: (value: A) => V,
     site: Site,
     wait?: string,
   ): V =>
     timed(
-      name,
       (timeline) =>
         Timeline.back(
           timeline,
@@ -1044,7 +1034,6 @@ export const make = (
       effect?._tag === "Effect"
         ? Effect.succeed(
             timed(
-              name,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -1066,7 +1055,7 @@ export const make = (
     open: lazy(() => Effect.map(latch.open, bool)),
     close: lazy(() => Effect.map(latch.close, bool)),
     release: lazy(() => Effect.map(latch.release, bool)),
-    await: given("latch.await", latch.await, none, site, LATCH_WAIT),
+    await: given(latch.await, none, site, LATCH_WAIT),
     whenOpen: around("latch.whenOpen", (self) => latch.whenOpen(self), same, LATCH_WAIT),
     isOpen: () => Effect.sync(() => bool(latch.isOpen())),
     openUnsafe: () => Effect.sync(() => bool(latch.openUnsafe())),
@@ -1113,19 +1102,19 @@ export const make = (
       ),
     take: ([n], site) =>
       Effect.map(permits("semaphore.take", n, site), (found) =>
-        given("semaphore.take", semaphore.take(found), num, site, PERMITS_WAIT),
+        given(semaphore.take(found), num, site, PERMITS_WAIT),
       ),
     takeIfAvailable: ([n], site) =>
       Effect.map(permits("semaphore.takeIfAvailable", n, site), (found) =>
-        given("semaphore.takeIfAvailable", semaphore.takeIfAvailable(found), bool, site),
+        given(semaphore.takeIfAvailable(found), bool, site),
       ),
     release: ([n], site) =>
       Effect.map(permits("semaphore.release", n, site), (found) =>
-        given("semaphore.release", semaphore.release(found), num, site),
+        given(semaphore.release(found), num, site),
       ),
     resize: ([n], site) =>
       Effect.map(permits("semaphore.resize", n, site), (found) =>
-        given("semaphore.resize", semaphore.resize(found), none, site),
+        given(semaphore.resize(found), none, site),
       ),
     releaseAll: lazy(() => Effect.map(semaphore.releaseAll, num)),
   });
@@ -1256,7 +1245,6 @@ export const make = (
         effect?._tag === "Effect"
           ? Effect.succeed(
               timed(
-                "PartitionedSemaphore.withPermitsIfAvailable",
                 (timeline) =>
                   Timeline.back(
                     timeline,
@@ -1306,7 +1294,6 @@ export const make = (
       ([self], site) =>
         Effect.succeed(
           timed(
-            name,
             (timeline) =>
               Effect.map(
                 fork(Timeline.real(timeline, (self as V & { _tag: "Effect" }).run)),
@@ -1334,7 +1321,6 @@ export const make = (
       return held
         ? Effect.succeed(
             timed(
-              "Fiber.await",
               (timeline) =>
                 Effect.flatMap(
                   Timeline.waiting(timeline, FIBER_WAIT, site, Fiber.await(held)),
@@ -1354,11 +1340,11 @@ export const make = (
     ),
     "effect/Fiber:joinAll": (args, site) =>
       Effect.map(fibersOf("Fiber.joinAll", args[0], site), (held) =>
-        given("Fiber.joinAll", Fiber.joinAll(held), list, site, FIBER_WAIT),
+        given(Fiber.joinAll(held), list, site, FIBER_WAIT),
       ),
     "effect/Fiber:interruptAll": (args, site) =>
       Effect.map(fibersOf("Fiber.interruptAll", args[0], site), (held) =>
-        given("Fiber.interruptAll", Fiber.interruptAll(held), none, site),
+        given(Fiber.interruptAll(held), none, site),
       ),
   };
 
@@ -1378,7 +1364,6 @@ export const make = (
       const [first, second] = args;
       const both = (self: V, that: V): V =>
         timed(
-          name,
           (timeline) =>
             Timeline.back(
               timeline,
@@ -1409,7 +1394,6 @@ export const make = (
     ([given_], site) =>
       Effect.succeed(
         timed(
-          name,
           (timeline) =>
             Effect.flatMap(effects(name, timeline, given_, site), (all) =>
               Timeline.back(timeline, race(all), same),
@@ -1456,7 +1440,6 @@ export const make = (
     "effect/Effect:sleep": ([duration], site) =>
       Effect.succeed(
         timed(
-          "Effect.sleep",
           (timeline) =>
             Effect.flatMap(span("Effect.sleep", duration, site), (time) =>
               Effect.as(timeline.instant.sleep(time), Value.undef),
@@ -1566,7 +1549,6 @@ export const make = (
     // The random of the handler: a draw with no seed stops the prover, as Random.next does.
     "effect/Random:Random": (site) =>
       drawn(
-        "Random.Random",
         site,
         (timeline) =>
           Effect.succeed(
@@ -1590,7 +1572,6 @@ export const make = (
     // What the schedule a repeat or a retry runs on is told of the turn it is on.
     "effect/Schedule:CurrentMetadata": (site) =>
       timed(
-        "Schedule.CurrentMetadata",
         (timeline) =>
           Timeline.back(timeline, Effect.service(Schedule.CurrentMetadata), (meta) =>
             Value.obj({
@@ -1608,17 +1589,14 @@ export const make = (
         () => Effect.scope,
         (held) => wrap("Scope", held),
       ),
-    "effect/Random:next": (site) =>
-      drawn("Random.next", site, () => Effect.succeed(Random.next), num),
-    "effect/Random:nextInt": (site) =>
-      drawn("Random.nextInt", site, () => Effect.succeed(Random.nextInt), num),
+    "effect/Random:next": (site) => drawn(site, () => Effect.succeed(Random.next), num),
+    "effect/Random:nextInt": (site) => drawn(site, () => Effect.succeed(Random.nextInt), num),
     "effect/Random:nextBoolean": (site) =>
-      drawn("Random.nextBoolean", site, () => Effect.succeed(Random.nextBoolean), bool),
+      drawn(site, () => Effect.succeed(Random.nextBoolean), bool),
     "effect/Effect:undefined": () => lazy(() => Effect.succeed(Value.undef)),
     "effect/Effect:yieldNow": () => lazy(() => Effect.as(Effect.yieldNow, Value.undef)),
     "effect/Effect:never": (site) =>
       timed(
-        "Effect.never",
         (timeline) =>
           Timeline.back(
             timeline,
@@ -1756,7 +1734,6 @@ export const make = (
           Object.values(given_.fields).every((value) => value._tag === "Effect");
         return Effect.succeed(
           timed(
-            "Effect.all",
             (timeline) =>
               keyed
                 ? Timeline.back(
@@ -1785,7 +1762,6 @@ export const make = (
           const discard = flag(options, "discard");
           return Effect.succeed(
             timed(
-              "Effect.forEach",
               (timeline) =>
                 Effect.flatMap(items("Effect.forEach", given_, site), (found) =>
                   Timeline.back(
@@ -1809,7 +1785,6 @@ export const make = (
       return self?._tag === "Effect" && that?._tag === "Effect" && flag(options, "concurrent")
         ? Effect.succeed(
             timed(
-              "Effect.zip",
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -1828,7 +1803,6 @@ export const make = (
       return self?._tag === "Effect" && that?._tag === "Effect" && f && flag(options, "concurrent")
         ? Effect.succeed(
             timed(
-              "Effect.zipWith",
               (timeline) =>
                 Effect.flatMap(
                   Timeline.back(
@@ -1859,7 +1833,6 @@ export const make = (
     give: (value: A) => V,
   ): V =>
     timed(
-      name,
       (timeline) =>
         Scope.Scope.pipe(
           Effect.serviceOption,
@@ -1893,7 +1866,6 @@ export const make = (
       self?._tag === "Effect"
         ? Effect.succeed(
             timed(
-              "Effect.scoped",
               (timeline) =>
                 Timeline.back(timeline, Effect.scoped(Timeline.real(timeline, self.run)), same),
               site,
@@ -1918,7 +1890,6 @@ export const make = (
       acquire?._tag === "Effect" && use && release
         ? Effect.succeed(
             timed(
-              "Effect.acquireUseRelease",
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -2025,7 +1996,6 @@ export const make = (
       effect?._tag === "Effect"
         ? Effect.succeed(
             timed(
-              name,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -2152,7 +2122,6 @@ export const make = (
       return held && f
         ? Effect.succeed(
             timed(
-              `TxRef.${name}`,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -2318,7 +2287,6 @@ export const make = (
     keyed: boolean,
   ): V =>
     timed(
-      name,
       (timeline) =>
         Scope.Scope.pipe(
           Effect.serviceOption,
@@ -2461,7 +2429,6 @@ export const make = (
         effect?._tag === "Effect"
           ? Effect.succeed(
               timed(
-                "FiberMap.run",
                 (timeline) =>
                   Timeline.back(
                     timeline,
@@ -2539,7 +2506,6 @@ export const make = (
         return wrongArguments(site, "Cache.make");
       return Effect.succeed(
         timed(
-          "Cache.make",
           (timeline) =>
             Effect.gen(function* () {
               const size = yield* count("Cache.make", fields.capacity, site);
@@ -2693,7 +2659,6 @@ export const make = (
       effect?._tag === "Effect"
         ? Effect.succeed(
             timed(
-              label,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -2741,7 +2706,6 @@ export const make = (
       return held && f
         ? Effect.succeed(
             timed(
-              `TxSubscriptionRef.${name}`,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -2842,7 +2806,6 @@ export const make = (
       if (!lookup || !fields || !withOptions(fields)) return wrongArguments(site, "Cache.makeWith");
       return Effect.succeed(
         timed(
-          "Cache.makeWith",
           (timeline) =>
             Effect.gen(function* () {
               const size = yield* count("Cache.makeWith", fields.capacity, site);
@@ -3477,7 +3440,6 @@ export const make = (
       return ref
         ? Effect.succeed(
             timed(
-              `TxChunk.${name}`,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -3716,16 +3678,12 @@ export const make = (
       const held = heldOf<Request.Entry<Asked>>("Entry", self);
       return held
         ? Effect.succeed(
-            timed(
-              `Request.${name}`,
-              (timeline) => {
-                const made_ = answer(held, rest, timeline, site);
-                return made_
-                  ? Timeline.back(timeline, made_, none)
-                  : wrongArguments(site, `Request.${name}`);
-              },
-              site,
-            ),
+            timed((timeline) => {
+              const made_ = answer(held, rest, timeline, site);
+              return made_
+                ? Timeline.back(timeline, made_, none)
+                : wrongArguments(site, `Request.${name}`);
+            }, site),
           )
         : wrongArguments(site, `Request.${name}`);
     });
@@ -3813,7 +3771,6 @@ export const make = (
         return asked && held
           ? Effect.succeed(
               timed(
-                "Effect.request",
                 (timeline) =>
                   Timeline.back(
                     timeline,
@@ -3880,7 +3837,6 @@ export const make = (
       return store
         ? Effect.succeed(
             timed(
-              `${kind}.${name}`,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -4059,7 +4015,6 @@ export const make = (
       return store && f
         ? Effect.succeed(
             timed(
-              "TxHashMap.forEach",
               (timeline) =>
                 Effect.gen(function* () {
                   const held = yield* Timeline.back(timeline, TxRef.get(store.ref), same);
@@ -4082,7 +4037,6 @@ export const make = (
       return store && f
         ? Effect.succeed(
             timed(
-              "TxHashMap.flatMap",
               (timeline) =>
                 Effect.gen(function* () {
                   const held = yield* Timeline.back(timeline, TxRef.get(store.ref), same);
@@ -4397,7 +4351,6 @@ export const make = (
         return wrongArguments(site, "RequestResolver.asCache");
       return Effect.succeed(
         timed(
-          "RequestResolver.asCache",
           (timeline) =>
             Effect.flatMap(count("RequestResolver.asCache", fields.capacity, site), (size) => {
               const ttl = fields.timeToLive;
@@ -4591,7 +4544,6 @@ export const make = (
         return held
           ? Effect.succeed(
               timed(
-                "RequestResolver.withCache",
                 (timeline) =>
                   Effect.flatMap(
                     options<{ capacity: number; strategy?: "lru" | "fifo" }>(
@@ -4938,13 +4890,11 @@ export const make = (
 
   /** A draw: the library's own, from the seed the code gave. With no seed, no two runs give the same. */
   const drawn = <A>(
-    name: string,
     site: Site,
     draw: (timeline: Timeline.Timeline) => Eval<Effect.Effect<A, unknown>>,
     give: (value: A) => V,
   ): V =>
     timed(
-      name,
       (timeline) =>
         Effect.flatMap(draw(timeline), (effect) =>
           Effect.flatMap(
@@ -4965,7 +4915,6 @@ export const make = (
     "effect/Random:nextBetween": ([min, max], site) =>
       Effect.succeed(
         drawn(
-          "Random.nextBetween",
           site,
           () =>
             Effect.all([
@@ -4978,7 +4927,6 @@ export const make = (
     "effect/Random:nextIntBetween": ([min, max, given_], site) =>
       Effect.succeed(
         drawn(
-          "Random.nextIntBetween",
           site,
           () =>
             Effect.all([
@@ -4994,7 +4942,6 @@ export const make = (
     "effect/Random:shuffle": ([given_], site) =>
       Effect.succeed(
         drawn(
-          "Random.shuffle",
           site,
           () => Effect.map(items("Random.shuffle", given_, site), (all) => Random.shuffle(all)),
           list,
@@ -5003,7 +4950,6 @@ export const make = (
     "effect/Random:choice": ([given_], site) =>
       Effect.succeed(
         drawn(
-          "Random.choice",
           site,
           () =>
             Effect.map(items("Random.choice", given_, site), (all) =>
@@ -5252,7 +5198,6 @@ export const make = (
     "effect/Effect:firstSuccessOf": ([given], site) =>
       Effect.succeed(
         timed(
-          "Effect.firstSuccessOf",
           (timeline) =>
             Effect.flatMap(effects("Effect.firstSuccessOf", timeline, given, site), (all) =>
               all.length === 0
@@ -5328,7 +5273,6 @@ export const make = (
       f
         ? Effect.succeed(
             timed(
-              "Effect.scopedWith",
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -5587,7 +5531,6 @@ export const make = (
         ]),
         ([least, most]) =>
           timed(
-            "PubSub.takeBetween",
             (timeline) =>
               Timeline.back(
                 timeline,
@@ -5937,7 +5880,6 @@ export const make = (
       f
         ? Effect.succeed(
             timed(
-              name,
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -5960,7 +5902,6 @@ export const make = (
       self?._tag === "Effect" && f
         ? Effect.succeed(
             timed(
-              "Effect.onExitPrimitive",
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -6181,7 +6122,6 @@ export const make = (
       register
         ? Effect.succeed(
             timed(
-              "Effect.callback",
               (timeline) =>
                 Timeline.back(
                   timeline,
@@ -6234,7 +6174,6 @@ export const make = (
     "effect/Fiber:awaitAll": (args, site) =>
       Effect.map(fibersOf("Fiber.awaitAll", args[0], site), (held) =>
         timed(
-          "Fiber.awaitAll",
           (timeline) =>
             Effect.flatMap(
               Timeline.waiting(timeline, FIBER_WAIT, site, Fiber.awaitAll(held)),
@@ -6256,7 +6195,7 @@ export const make = (
     ),
     "effect/Fiber:interruptAllAs": dual("Fiber.interruptAllAs", 2, ([fibers_, by], site) =>
       Effect.map(fibersOf("Fiber.interruptAllAs", fibers_, site), (held) =>
-        given("Fiber.interruptAllAs", Fiber.interruptAllAs(held, id(by) ?? 0), none, site),
+        given(Fiber.interruptAllAs(held, id(by) ?? 0), none, site),
       ),
     ),
     // The fiber is interrupted when the scope closes: it is the fiber it was.
@@ -6435,7 +6374,7 @@ export const make = (
       return Effect.succeed(
         closing === undefined
           ? Value.undef
-          : timed("Scope.closeUnsafe", (timeline) => Timeline.back(timeline, closing, none), site),
+          : timed((timeline) => Timeline.back(timeline, closing, none), site),
       );
     },
     "effect/Queue:flushUnsafe": now<Q, void>(
@@ -6647,7 +6586,6 @@ export const make = (
       return held && f
         ? Effect.succeed(
             timed(
-              "TxSubscriptionRef.modify",
               (timeline) =>
                 Timeline.back(
                   timeline,

@@ -100,7 +100,14 @@ export const make = (
           if (chunk === undefined || !(yield* each(chunk))) return;
         }
         // What the stream opened is closed when the run ends, wherever it stops.
-      }).pipe(Effect.scoped, Effect.ensuring(Effect.sync(() => void depth--)));
+      }).pipe(
+        Effect.scoped,
+        Effect.ensuring(
+          Effect.sync(() => {
+            depth--;
+          }),
+        ),
+      );
     });
 
   /** A function of a stream, written with the stream first or last. */
@@ -1251,7 +1258,11 @@ export const make = (
                 if (depth++ === 0) pulls = 0;
                 return Effect.flatMap(self.open, (pull) => feed(pull, site)).pipe(
                   Effect.scoped,
-                  Effect.ensuring(Effect.sync(() => void depth--)),
+                  Effect.ensuring(
+                    Effect.sync(() => {
+                      depth--;
+                    }),
+                  ),
                 );
               }),
             ),
