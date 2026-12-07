@@ -741,7 +741,8 @@
   },
   "scripts": {
     "dev": "vp pack --watch",
-    "check": "vp check"
+    "check": "vp check",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
