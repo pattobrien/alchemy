@@ -26,7 +26,17 @@ export default defineConfig({
     tasks: {
       test: {
         command: "vp test",
-        cache: { env: ["MISUSE", "MISUSE_MODULES", "MISUSE_PATHS", "PROVER_PART"] },
+        cache: {
+          env: [
+            "MISUSE",
+            "MISUSE_MODULES",
+            "MISUSE_PATHS",
+            "PROVER_PART",
+            "PAGE_ONLY",
+            "KEEP_GENERATED",
+            "CONFORMANCE_DUMP",
+          ],
+        },
       },
     },
   },
