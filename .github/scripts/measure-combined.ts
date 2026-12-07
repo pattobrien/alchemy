@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "no
 import path from "node:path";
 
 const mode = process.argv[2];
-const modes = ["build", "restore", "lint"];
+const modes = ["build", "build-task", "restore", "lint"];
 if (mode === undefined || !modes.includes(mode)) {
   throw new Error(`usage: measure-combined.ts <${modes.join("|")}>`);
 }
@@ -75,7 +75,7 @@ const writeDtsConfigs = (dirs: ReadonlyArray<string>) => {
         noCheck: true,
         rootDir: "./src",
         outDir: "./lib",
-        tsBuildInfoFile: "./tsconfig.dts.tsbuildinfo",
+        tsBuildInfoFile: "./lib/tsconfig.dts.tsbuildinfo",
       },
       references: [
         ...(tsconfig.references ?? []).map((reference: { path: string }) => ({
@@ -91,17 +91,52 @@ const writeDtsConfigs = (dirs: ReadonlyArray<string>) => {
   console.log(`wrote tsconfig.dts.json for ${byName.size} packages`);
 };
 
-if (mode === "build") {
+const buildCommand = (pack: string, declarations: string) => [pack, declarations];
+const buildTaskSource = (declarations: string) =>
+  `{ command: ${JSON.stringify(buildCommand("vp pack", declarations))}, cache: { input: [{ auto: true }, "!lib/**"] } }`;
+
+const dropBuildScript = (dir: string) => {
+  const file = path.join(dir, "package.json");
+  const pkg = JSON.parse(readFileSync(file, "utf8"));
+  if (pkg.scripts?.build !== "vp pack") throw new Error(`${file}: unexpected build script`);
+  delete pkg.scripts.build;
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+  changed.push(path.relative(root, file));
+};
+
+if (mode === "build" || mode === "build-task") {
+  const asTask = mode === "build-task";
   dropDtsPlugin(path.join(distilled, "scripts/pack-config.ts"));
+  replaceOnce(
+    path.join(distilled, "tsconfig.base.json"),
+    `"declarationMap": true,`,
+    `"declarationMap": true,\n    "tsBuildInfoFile": "\${configDir}/lib/tsconfig.tsbuildinfo",`,
+  );
   const sdks = packageDirs(path.join(distilled, "packages")).filter((dir) =>
     usesConfig(dir, "pack-config"),
   );
-  for (const dir of sdks) {
+  if (asTask) {
     replaceOnce(
-      path.join(dir, "package.json"),
-      `"build": "vp pack"`,
-      `"build": "vp pack && ${tsrs} -b --emitDeclarationOnly"`,
+      path.join(distilled, "scripts/pack-config.ts"),
+      `  ...(options.generate === undefined
+    ? {}
+    : { run: { tasks: { generate: generateTask(options.generate) } } }),`,
+      `  run: {
+    tasks: {
+      build: ${buildTaskSource(`${tsrs} -b --emitDeclarationOnly`)},
+      ...(options.generate === undefined ? {} : { generate: generateTask(options.generate) }),
+    },
+  },`,
     );
+  }
+  for (const dir of sdks) {
+    if (asTask) dropBuildScript(dir);
+    else
+      replaceOnce(
+        path.join(dir, "package.json"),
+        `"build": "vp pack"`,
+        `"build": "vp pack && ${tsrs} -b --emitDeclarationOnly"`,
+      );
   }
   console.log(`distilled: ${sdks.length} build scripts rewritten`);
 
@@ -110,12 +145,45 @@ if (mode === "build") {
     usesConfig(dir, "libraryPack"),
   );
   writeDtsConfigs(libraries);
-  for (const dir of libraries) {
-    replaceOnce(
-      path.join(dir, "package.json"),
-      `"build": "vp pack"`,
-      `"build": "vp pack && ${tsrs} -b tsconfig.dts.json --emitDeclarationOnly"`,
+  if (asTask) {
+    const packConfig = path.join(root, "scripts/pack-config.ts");
+    writeFileSync(
+      packConfig,
+      `${readFileSync(packConfig, "utf8")}
+export const libraryBuild = <C extends { run?: { tasks?: Record<string, unknown> } }>(config: C): C => ({
+  ...config,
+  run: {
+    ...config.run,
+    tasks: {
+      ...config.run?.tasks,
+      build: ${buildTaskSource(`${tsrs} -b tsconfig.dts.json --emitDeclarationOnly`)},
+    },
+  },
+});
+`,
     );
+  }
+  for (const dir of libraries) {
+    if (asTask) {
+      dropBuildScript(dir);
+      const config = path.join(dir, "vite.config.ts");
+      replaceOnce(
+        config,
+        `import { libraryPack } from "../../scripts/pack-config.ts";`,
+        `import { libraryBuild, libraryPack } from "../../scripts/pack-config.ts";`,
+      );
+      const text = readFileSync(config, "utf8");
+      const end = text.lastIndexOf("});");
+      writeFileSync(
+        config,
+        `${text.slice(0, end).replace("export default defineConfig({", "export default defineConfig(libraryBuild({")}}));${text.slice(end + 3)}`,
+      );
+    } else
+      replaceOnce(
+        path.join(dir, "package.json"),
+        `"build": "vp pack"`,
+        `"build": "vp pack && ${tsrs} -b tsconfig.dts.json --emitDeclarationOnly"`,
+      );
   }
   console.log(`alchemy: ${libraries.length} build scripts rewritten`);
 }
@@ -124,9 +192,15 @@ if (mode === "restore") {
   const git = (cwd: string, args: ReadonlyArray<string>) =>
     execFileSync("git", args, { cwd, encoding: "utf8" });
   const restore = (cwd: string) => {
-    const files = git(cwd, ["diff", "--name-only", "--", "scripts/pack-config.ts", "packages"])
+    const files = git(cwd, ["diff", "--name-only", "--", "scripts/pack-config.ts", "tsconfig.base.json", "packages"])
       .split("\n")
-      .filter((file) => file === "scripts/pack-config.ts" || file.endsWith("/package.json"));
+      .filter(
+        (file) =>
+          file === "scripts/pack-config.ts" ||
+          file === "tsconfig.base.json" ||
+          file.endsWith("/package.json") ||
+          file.endsWith("/vite.config.ts"),
+      );
     if (files.length > 0) git(cwd, ["checkout", "--", ...files]);
     console.log(`${cwd}: restored ${files.length} files`);
   };
