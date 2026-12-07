@@ -13,7 +13,8 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test",
-    "build": "vocs build"
+    "build": "vocs build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/neon": "workspace:*",
