@@ -26,6 +26,7 @@ import * as RuntimeServices from "../core/RuntimeServices.ts";
 import { PlatformServices } from "../Platform.ts";
 import type { ExportTypes } from "../rolldown/export-types.ts";
 import { EXPORT_TYPES_MODULE_ID } from "../rolldown/export-types.ts";
+import { parseViteEnvironments } from "../rolldown/options.ts";
 import { MODULE_REFERENCE_REGEX } from "../rolldown/plugins/index.ts";
 const ModuleRunnerWorker = {
   worker: () =>
@@ -128,7 +129,7 @@ const closeScope = async (scope: Scope.Closeable) => {
  */
 const resolveAllowedModulePath = async (
   target: string,
-  config: vite.ResolvedConfig,
+  configs: ReadonlyArray<vite.DevEnvironment["config"]>,
 ): Promise<string | null> => {
   let real: string;
   try {
@@ -139,10 +140,10 @@ const resolveAllowedModulePath = async (
   } catch {
     return null;
   }
-  return isFileLoadingAllowed(config, real) ? real : null;
+  return configs.some((config) => isFileLoadingAllowed(config, real)) ? real : null;
 };
 
-const makeModuleFallbackService = (config: vite.ResolvedConfig) =>
+const makeModuleFallbackService = (configs: ReadonlyArray<vite.DevEnvironment["config"]>) =>
   Effect.gen(function* () {
     const server = NodeHttp.createServer(async (req, res) => {
       try {
@@ -174,7 +175,7 @@ const makeModuleFallbackService = (config: vite.ResolvedConfig) =>
         // to what Vite would itself serve, and read the exact canonical path we
         // validated, so it can't exfiltrate /etc/passwd, an SSH key, a .env, or
         // the plaintext local state under .alchemy/.
-        const allowedPath = await resolveAllowedModulePath(modulePath, config);
+        const allowedPath = await resolveAllowedModulePath(modulePath, configs);
         if (allowedPath === null) {
           res.writeHead(403, { "Content-Type": "text/plain" });
           res.end(`Module path not allowed: ${modulePath}`);
@@ -254,8 +255,10 @@ const serve = Effect.fn(function* <B extends BindingHooks = BindingHooks>(
 ) {
   const runtime = yield* Runtime.Runtime;
   // The module fallback server reads only what Vite's own file-loading policy
-  // (fs.allow + fs.deny + resolved safeModulePaths) permits.
-  const moduleFallback = yield* makeModuleFallbackService(server.config);
+  // (fs.allow + fs.deny + the Worker environments' safeModulePaths) permits.
+  const moduleFallback = yield* makeModuleFallbackService(
+    parseViteEnvironments(options).map((name) => server.environments[name].config),
+  );
 
   const name =
     options.worker?.name ??
