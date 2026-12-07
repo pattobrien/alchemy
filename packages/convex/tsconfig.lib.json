@@ -1,14 +1,3 @@
 {
-  "extends": ["./tsconfig.json", "../../tsconfig.lib.json"],
-  "references": [
-    {
-      "path": "../../submodules/distilled/packages/convex/tsconfig.json"
-    },
-    {
-      "path": "../../submodules/distilled/packages/core/tsconfig.json"
-    },
-    {
-      "path": "../../submodules/distilled/packages/aws/tsconfig.json"
-    }
-  ]
+  "extends": ["./tsconfig.json", "../../tsconfig.lib.json"]
 }
