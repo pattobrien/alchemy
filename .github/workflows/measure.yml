@@ -19,52 +19,39 @@ jobs:
   lane:
     name: lane
     runs-on: namespace-profile-linux-default
-    timeout-minutes: 120
+    timeout-minutes: 90
     env:
       MEASURE: ${{ github.workspace }}/.github/scripts/measure.ts
       MEASURE_SIDE: vp
     steps:
       - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
       - uses: ./.github/actions/setup
-      - name: Versions
-        run: |
-          nproc
-          free -g
-          echo "tsrs $(node -p "require('./node_modules/tsrs/package.json').version")"
-          vp --version
       - name: Build with the declaration scaffold
         run: |
           . .github/scripts/measure-sample.sh
+          nproc
           node .github/scripts/measure-combined.ts build
           rm -rf node_modules/.vite/task-cache
           sample build-cold build-cold 'scaffold: vp run --filter "{packages/*}..." build' vp run --filter "{packages/*}..." build
           node .github/scripts/measure-combined.ts restore
           exit "$failed"
-      - name: Lint, source exports
-        if: ${{ !cancelled() }}
-        run: |
-          . .github/scripts/measure-sample.sh
-          sample lint-plain-S0 lint 'S0 exports, no type-aware: vp lint' vp lint
-      - name: Lint and type-check, built exports (lanes A and D simulated)
+      - name: Lint, built exports (lanes A and D simulated)
         if: ${{ !cancelled() }}
         run: |
           . .github/scripts/measure-sample.sh
           node .github/scripts/measure-exports.ts packages
           node .github/scripts/measure-exports.ts submodules/distilled/packages
-          sample fmt fmt 'vp fmt --check' vp fmt --check
+          cfg=(--ignore-pattern '**/vite.config.ts' --ignore-pattern '**/oxlint.config.ts' --ignore-pattern 'vite.*.config.ts')
+          types=(--ignore-pattern 'packages/*/test/types/**')
           sample lint lint 'vp lint --type-aware' vp lint --type-aware --report-unused-disable-directives-severity=error
-          sample lint-js lint-js 'vp lint -c vite.lint-plugins.config.ts' vp lint -c vite.lint-plugins.config.ts
-          sample lint-plain lint 'no type-aware: vp lint' vp lint
-          sample lint-plain-nocfg lint 'no type-aware, config files ignored: vp lint' vp lint --ignore-pattern '**/vite.config.ts' --ignore-pattern '**/oxlint.config.ts' --ignore-pattern '**/vite.*.config.ts'
-          sample lint-nocfg lint 'config files ignored: vp lint --type-aware' vp lint --type-aware --report-unused-disable-directives-severity=error --ignore-pattern '**/vite.config.ts' --ignore-pattern '**/oxlint.config.ts' --ignore-pattern '**/vite.*.config.ts'
-          sample lint-rayon3 lint 'RAYON_NUM_THREADS=3: vp lint --type-aware' env RAYON_NUM_THREADS=3 vp lint --type-aware --report-unused-disable-directives-severity=error
-          sample lint-rayon2 lint 'RAYON_NUM_THREADS=2: vp lint --type-aware' env RAYON_NUM_THREADS=2 vp lint --type-aware --report-unused-disable-directives-severity=error
-          sample typecheck-lintscope typecheck 'lint scope: vp lint --type-check-only' vp lint --type-check-only
-          sample typecheck-walk typecheck 'walk, all but submodules and demos: vp lint --type-check-only -c vite.typecheck.config.ts' vp lint --type-check-only -c vite.typecheck.config.ts
-          sample typecheck-walk-rayon3 typecheck 'walk, RAYON_NUM_THREADS=3' env RAYON_NUM_THREADS=3 vp lint --type-check-only -c vite.typecheck.config.ts
-          sample typecheck-projects-1 typecheck "main's 236 projects, tsrs --noEmit -p, 1 at a time" bash .github/scripts/measure-projects.sh 1 .github/scripts/typecheck-projects.txt
-          sample typecheck-projects-2 typecheck "main's 236 projects, tsrs --noEmit -p, 2 at a time" bash .github/scripts/measure-projects.sh 2 .github/scripts/typecheck-projects.txt
-          sample typecheck-projects-4 typecheck "main's 236 projects, tsrs --noEmit -p, 4 at a time" bash .github/scripts/measure-projects.sh 4 .github/scripts/typecheck-projects.txt
+          sample lint-nocfg lint 'configs ignored' vp lint --type-aware --report-unused-disable-directives-severity=error "${cfg[@]}"
+          sample lint-nocfg-2 lint 'configs ignored, second sample' vp lint --type-aware --report-unused-disable-directives-severity=error "${cfg[@]}"
+          sample lint-nocfg-notypes lint 'configs and test/types ignored' vp lint --type-aware --report-unused-disable-directives-severity=error "${cfg[@]}" "${types[@]}"
+          sample lint-nocfg-rayon3 lint 'configs ignored, RAYON_NUM_THREADS=3' env RAYON_NUM_THREADS=3 vp lint --type-aware --report-unused-disable-directives-severity=error "${cfg[@]}"
+          sed -i '/^  "import",$/d' packages/lints/src/configs.ts
+          git diff --stat packages/lints/src/configs.ts
+          sample lint-nocfg-noimport lint 'configs ignored, no import plugin' vp lint --type-aware --report-unused-disable-directives-severity=error "${cfg[@]}"
+          git checkout -- packages/lints/src/configs.ts
       - if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -73,5 +60,48 @@ jobs:
             ${{ runner.temp }}/measurements.jsonl
             ${{ runner.temp }}/out-*.txt
             ${{ runner.temp }}/procs-*.txt
-            ${{ runner.temp }}/tsrs-projects-*/**
+          if-no-files-found: ignore
+
+  main:
+    name: main / ${{ matrix.ref }}
+    runs-on: namespace-profile-linux-default
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, chore/bump-tsrs9]
+    env:
+      MEASURE_SIDE: main
+    steps:
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+        with:
+          path: lane
+          sparse-checkout: .github/scripts
+      - run: mv lane/.github/scripts "$RUNNER_TEMP/measure" && rm -rf lane
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+        with:
+          ref: ${{ matrix.ref }}
+      - run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          cache: true
+          install: true
+          require-lockfile: true
+      - name: Measure
+        run: |
+          export MEASURE="$RUNNER_TEMP/measure/measure.ts"
+          . "$RUNNER_TEMP/measure/measure-sample.sh"
+          nproc
+          git log --oneline -1
+          sample typecheck typecheck 'pnpm typecheck' pnpm typecheck
+          sample lint lint 'pnpm exec oxlint -c oxlint.config.ts' pnpm exec oxlint -c oxlint.config.ts
+          sample lint-2 lint 'pnpm exec oxlint -c oxlint.config.ts, second sample' pnpm exec oxlint -c oxlint.config.ts
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: main-${{ strategy.job-index }}
+          path: |
+            ${{ runner.temp }}/measurements.jsonl
+            ${{ runner.temp }}/out-*.txt
+            ${{ runner.temp }}/procs-*.txt
           if-no-files-found: ignore
