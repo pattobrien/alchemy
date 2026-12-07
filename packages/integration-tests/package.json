@@ -5,7 +5,8 @@
   "description": "Tests that span alchemy and its provider packages, and the provider packages' live suites.",
   "type": "module",
   "scripts": {
-    "check": "vp check"
+    "check": "vp check",
+    "test": "vp run test:local"
   },
   "devDependencies": {
     "@1password/sdk": "catalog:",
