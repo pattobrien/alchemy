@@ -1,6 +1,7 @@
 import { defineConfig } from "vite-plus";
 import lint from "./oxlint.config.ts";
 
+const buildPackages = 'vp run --filter "{packages/*}..." build';
 const cache = { untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"] };
 
 export default defineConfig({
@@ -50,6 +51,7 @@ export default defineConfig({
       check: {
         command: [
           "vp fmt --check",
+          buildPackages,
           "vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
           "vp lint -c vite.lint-plugins.config.ts",
         ],
@@ -58,13 +60,14 @@ export default defineConfig({
       lint: {
         command: [
           "vp fmt --check",
+          buildPackages,
           "vp lint --type-aware --report-unused-disable-directives-severity=error",
           "vp lint -c vite.lint-plugins.config.ts",
         ],
         cache,
       },
       typecheck: {
-        command: "vp lint --type-check-only",
+        command: [buildPackages, "vp lint --type-check-only"],
         cache,
       },
     },
