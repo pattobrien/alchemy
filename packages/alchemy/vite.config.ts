@@ -3,17 +3,22 @@ import { libraryPack } from "../../scripts/pack-config.ts";
 
 export default defineConfig({
   pack: libraryPack({ generate: false, thirdPartyLicenses: true, readme: true }),
+  test: { include: [] },
   run: {
     tasks: {
-      test: {
-        command: "alchemy-test --tags 'unit || local'",
+      "test:local": {
+        command: "alchemy-test --tags '!live'",
         cache: false,
-        dependsOn: ["@alchemy.run/frontend-frameworks#build"],
+        dependsOn: [
+          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+        ],
       },
       "test:live": {
         command: "alchemy-test --tags live",
         cache: false,
-        dependsOn: ["@alchemy.run/frontend-frameworks#build"],
+        dependsOn: [
+          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+        ],
       },
     },
   },
