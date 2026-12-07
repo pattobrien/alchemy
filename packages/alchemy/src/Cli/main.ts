@@ -273,4 +273,4 @@ const mainEffect = program.pipe(
 );
 
 /** Fully wired CLI program. */
-export const main = mainEffect as Effect.Effect<void, Effect.Error<typeof mainEffect>>;
+export const main: Effect.Effect<void, Effect.Error<typeof mainEffect>> = mainEffect;
