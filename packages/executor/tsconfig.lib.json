@@ -1,0 +1,11 @@
+{
+  "extends": ["./tsconfig.json", "../../tsconfig.lib.json"],
+  "references": [
+    {
+      "path": "../../submodules/distilled/packages/executor/tsconfig.json"
+    },
+    {
+      "path": "../../submodules/distilled/packages/core/tsconfig.json"
+    }
+  ]
+}
