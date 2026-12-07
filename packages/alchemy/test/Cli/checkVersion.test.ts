@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import { _internal } from "../../src/Cli/checkVersion";
+import { _internal } from "alchemy/Cli/checkVersion";
 
 const { compareVersions } = _internal;
 

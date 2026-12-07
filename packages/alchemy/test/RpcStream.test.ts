@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import * as Rpc from "alchemy/Rpc";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Stream from "effect/Stream";
-import * as Rpc from "@/Rpc";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const jsonBytes = (b64: unknown) =>

@@ -1,7 +1,7 @@
 import { expect, it } from "@alchemy.run/test";
+import { refreshAndSave } from "alchemy/Auth/Refresh";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import { refreshAndSave } from "@/Auth/Refresh.ts";
 
 it.live(
   "an interrupt during the request still waits for the save",

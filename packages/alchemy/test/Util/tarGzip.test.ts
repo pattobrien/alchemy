@@ -1,10 +1,10 @@
 import * as zlib from "node:zlib";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { tarGzipDirectory } from "alchemy/Util/tarGzip";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { tarGzipDirectory } from "@/Util/tarGzip.ts";
 
 // Minimal ustar + GNU long-name reader: returns each entry's full path.
 const entryNames = (tar: Uint8Array): string[] => {

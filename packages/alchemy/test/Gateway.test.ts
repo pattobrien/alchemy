@@ -1,4 +1,10 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import * as Binding from "alchemy/Binding";
+import * as Gateway from "alchemy/Gateway";
+import { serve } from "alchemy/Gateway/Serve";
+import { decodeFramedResponse } from "alchemy/Rpc";
+import { createHostRuntimeContext } from "alchemy/Runtime/Process";
+import { packEnvValue, RuntimeContext } from "alchemy/RuntimeContext";
 import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
@@ -9,12 +15,6 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
-import * as Binding from "@/Binding.ts";
-import * as Gateway from "@/Gateway.ts";
-import { serve } from "@/Gateway/Serve.ts";
-import { decodeFramedResponse } from "@/Rpc.ts";
-import { createHostRuntimeContext } from "@/Runtime/Process.ts";
-import { packEnvValue, RuntimeContext } from "@/RuntimeContext.ts";
 
 // ---------------------------------------------------------------------------
 // A sandbox and its gateway in one process. The same program is constructed

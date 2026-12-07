@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { envString, envStrings, packEnvValue } from "alchemy/RuntimeContext";
+import { containerEnvFile, systemdEnvFile } from "alchemy/Util/envFile";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-import { envString, envStrings, packEnvValue } from "@/RuntimeContext.ts";
-import { containerEnvFile, systemdEnvFile } from "@/Util/envFile.ts";
 
 describe("envString", { tags: ["unit"] }, () => {
   it("keeps strings verbatim, the empty string and JSON-looking ones included", () => {

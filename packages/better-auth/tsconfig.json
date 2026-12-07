@@ -10,9 +10,6 @@
   ],
   "compilerOptions": {
     "noEmit": true,
-    "rewriteRelativeImportExtensions": false,
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+    "rewriteRelativeImportExtensions": false
   }
 }

@@ -1,18 +1,18 @@
 import { expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Cause from "effect/Cause";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Schema from "effect/Schema";
 import {
   AuthProvider,
   AuthProvidersLive,
   describeEnvironment,
   getAuthProvider,
-} from "@/Auth/AuthProvider.ts";
-import { getEnvRedactedRequired } from "@/Auth/Env.ts";
-import { Interaction, makeNonInteractive } from "@/Interaction.ts";
+} from "alchemy/Auth/AuthProvider";
+import { getEnvRedactedRequired } from "alchemy/Auth/Env";
+import { Interaction, makeNonInteractive } from "alchemy/Interaction";
+import * as Cause from "effect/Cause";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Schema from "effect/Schema";
 
 const implementation = {
   configSchema: Schema.Struct({ method: Schema.Literal("custom") }),

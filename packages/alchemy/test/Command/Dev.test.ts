@@ -1,13 +1,13 @@
 import * as NodeNet from "node:net";
 import { assert, describe, expect, it } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import * as Command from "alchemy/Command";
+import * as Provider from "alchemy/Provider";
+import { findAvailablePort } from "alchemy/Util/Node";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schedule from "effect/Schedule";
 import * as pathe from "pathe";
-import * as Command from "@/Command/index.ts";
-import * as Provider from "@/Provider.ts";
-import { findAvailablePort } from "@/Util/Node.ts";
 import { assertDead, lifecycleFixture } from "./fixture/lifecycle-support.ts";
 
 const { test } = Test.make({

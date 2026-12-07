@@ -1,13 +1,13 @@
 import { describe, expect, test } from "@alchemy.run/test";
+import { Stack } from "alchemy";
+import { Action } from "alchemy/Action";
+import * as Alchemist from "alchemy/Alchemist";
+import { inMemoryState } from "alchemy/State";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
-import { Action } from "@/Action";
-import * as Alchemist from "@/Alchemist/index.ts";
-import { Stack } from "@/index.ts";
-import { inMemoryState } from "@/State/index.ts";
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

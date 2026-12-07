@@ -1,9 +1,5 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 /**
  * Binding-diff stability: a deploy with NO changes must produce an all-noop
  * plan for resources that carry bindings — regardless of the binding data's
@@ -20,14 +16,18 @@ import * as Redacted from "effect/Redacted";
  *    S3/R2, HTTP), which serializes state through
  *    `JSON.stringify(encodeState(...))` + `reviveState`.
  */
-import { apply } from "@/Apply";
-import { provideFreshArtifactStore } from "@/Artifacts";
-import * as Output from "@/Output";
-import * as Plan from "@/Plan";
-import type { ResourceBinding } from "@/Resource";
-import * as Stack from "@/Stack";
-import { Stage } from "@/Stage";
-import { encodeState, InMemoryService, reviveState, State } from "@/State";
+import { apply } from "alchemy/Apply";
+import { provideFreshArtifactStore } from "alchemy/Artifacts";
+import * as Output from "alchemy/Output";
+import * as Plan from "alchemy/Plan";
+import type { ResourceBinding } from "alchemy/Resource";
+import * as Stack from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { encodeState, InMemoryService, reviveState, State } from "alchemy/State";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 import { BindingTarget, TestLayers, TestResource, TestResourceHooks } from "./test.resources.ts";
 
 const { test } = Test.make({

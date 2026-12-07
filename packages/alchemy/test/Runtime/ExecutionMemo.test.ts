@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -7,7 +8,6 @@ import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Scope from "effect/Scope";
 import * as TestClock from "effect/testing/TestClock";
-import { makeExecutionMemo } from "@/Runtime/ExecutionMemo";
 
 interface Pool {
   readonly id: number;
