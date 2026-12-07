@@ -1,6 +1,28 @@
-import type { OxlintConfig } from "vite-plus/lint";
+import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
+import plugin from "./index.ts";
 
 type Rules = NonNullable<OxlintConfig["rules"]>;
+
+export const jsPlugins = ["@alchemy.run/lints"];
+
+const isJsPluginRule = (rule: string) => rule.startsWith(`${plugin.meta.name}/`);
+
+const keepRules = (
+  overrides: ReadonlyArray<OxlintOverride>,
+  keep: (rule: string) => boolean,
+): OxlintOverride[] =>
+  overrides.flatMap((override) => {
+    const rules = Object.fromEntries(
+      Object.entries(override.rules ?? {}).filter(([rule]) => keep(rule)),
+    );
+    return Object.keys(rules).length === 0 ? [] : [{ ...override, rules }];
+  });
+
+export const nativeOverrides = (overrides: ReadonlyArray<OxlintOverride>) =>
+  keepRules(overrides, (rule) => !isJsPluginRule(rule));
+
+export const jsPluginOverrides = (overrides: ReadonlyArray<OxlintOverride>) =>
+  keepRules(overrides, isJsPluginRule);
 
 export const plugins = [
   "import",
