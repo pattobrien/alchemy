@@ -15,4 +15,14 @@ export default defineConfig({
     include: ["vitest/**/*.test.ts"],
     projects: [project("stack"), project("list")],
   },
+  run: {
+    tasks: {
+      test: {
+        command: "vp test",
+        dependsOn: [
+          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+        ],
+      },
+    },
+  },
 });
