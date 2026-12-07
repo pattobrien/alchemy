@@ -1,10 +1,11 @@
 import { defineConfig } from "vite-plus";
-import { libraryPack } from "../../scripts/pack-config.ts";
+import { libraryBuild, libraryPack } from "../../scripts/pack-config.ts";
 
 export default defineConfig({
   pack: libraryPack({ sourceOnly: ["./Bootstrap/*"] }),
   run: {
     tasks: {
+      build: libraryBuild(),
       generate: {
         command: "node scripts/generate-iam-actions.ts",
         cache: {

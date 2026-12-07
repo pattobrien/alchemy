@@ -1,5 +1,4 @@
 import path from "node:path";
-import { dts } from "rolldown-plugin-dts";
 import type { PackUserConfig } from "vite-plus/pack";
 
 export interface LibraryPackOptions {
@@ -78,7 +77,6 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
     sourcemap: true,
     report: false,
     dts: false,
-    plugins: [dts({ generator: "tsrs" })],
     deps: { neverBundle: true },
     inputOptions: { external: [/^virtual:/, /\/package\.json$/, /\?worker$/] },
     copy: repositoryFiles(options).map((file) => ({ from: `../../${file}`, to: "." })),
@@ -117,6 +115,18 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
           ),
         );
       },
+    },
+  };
+};
+
+export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}) => {
+  const outDir = options.outDir ?? "lib";
+  return {
+    command: ["vp pack", "tsrs -p tsconfig.lib.json"],
+    dependsOn: [{ task: "build", from: ["dependencies", "devDependencies"] }],
+    cache: {
+      input: [{ auto: true }, `!${outDir}/**`],
+      output: [{ auto: true }, `${outDir}/**/*.d.ts`, `${outDir}/**/*.d.ts.map`],
     },
   };
 };
