@@ -1,6 +1,8 @@
 import { defineConfig } from "vite-plus";
 import lint from "./oxlint.config.ts";
 
+const cache = { untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"] };
+
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
@@ -51,7 +53,7 @@ export default defineConfig({
           "vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
           "vp lint -c vite.lint-plugins.config.ts",
         ],
-        cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
+        cache,
       },
       lint: {
         command: [
@@ -59,11 +61,11 @@ export default defineConfig({
           "vp lint --type-aware --report-unused-disable-directives-severity=error",
           "vp lint -c vite.lint-plugins.config.ts",
         ],
-        cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
+        cache,
       },
       typecheck: {
         command: "vp lint --type-check-only",
-        cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
+        cache,
       },
     },
   },
