@@ -79,6 +79,7 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
     dts: false,
     deps: { neverBundle: true },
     inputOptions: { external: [/^virtual:/, /\/package\.json$/, /\?worker$/] },
+    outputOptions: { sourcemapExcludeSources: true },
     copy: repositoryFiles(options).map((file) => ({ from: `../../${file}`, to: "." })),
     exports: {
       customExports: (generated, { chunks, pkg }) => {
