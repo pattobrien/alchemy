@@ -14,7 +14,8 @@
     "destroy": "alchemy destroy",
     "logs": "alchemy logs",
     "tail": "alchemy logs --tail",
-    "bench": "bun test test/bench.test.ts"
+    "bench": "bun test test/bench.test.ts",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/aws": "workspace:*",
