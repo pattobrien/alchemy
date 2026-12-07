@@ -25,8 +25,12 @@ if (scope !== "stack") {
   const config = "oxlint.config.ts";
   const stackLine = `ignorePatterns: ["submodules/**", "examples/**", "demos/**", "**/fixtures/**"],`;
   const text = readFileSync(config, "utf8");
-  if (!text.includes(stackLine)) throw new Error(`${config} no longer has the stack's ignorePatterns`);
-  writeFileSync(config, text.replace(stackLine, `ignorePatterns: ${JSON.stringify(mainIgnorePatterns)},`));
+  if (!text.includes(stackLine))
+    throw new Error(`${config} no longer has the stack's ignorePatterns`);
+  writeFileSync(
+    config,
+    text.replace(stackLine, `ignorePatterns: ${JSON.stringify(mainIgnorePatterns)},`),
+  );
   changed.push(config);
 }
 
