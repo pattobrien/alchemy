@@ -9643,6 +9643,9 @@ importers:
       '@distilled.cloud/aws':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/aws
+      '@distilled.cloud/core':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/core
       '@distilled.cloud/s3':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/s3
@@ -9656,9 +9659,6 @@ importers:
       '@alchemy.run/frontend-frameworks':
         specifier: workspace:*
         version: link:../frontend-frameworks
-      '@distilled.cloud/core':
-        specifier: workspace:*
-        version: link:../../submodules/distilled/packages/core
       '@effect/platform-bun':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)
@@ -10113,6 +10113,9 @@ importers:
       '@distilled.cloud/aws':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/aws
+      '@distilled.cloud/aws4signer':
+        specifier: workspace:*
+        version: link:../../submodules/distilled/packages/aws4signer
       '@distilled.cloud/core':
         specifier: workspace:*
         version: link:../../submodules/distilled/packages/core
