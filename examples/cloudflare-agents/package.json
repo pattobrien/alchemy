@@ -12,7 +12,8 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test:live": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "catalog:",

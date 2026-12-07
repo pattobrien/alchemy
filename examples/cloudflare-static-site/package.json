@@ -14,7 +14,8 @@
     "serve": "zola serve",
     "deploy": "alchemy deploy",
     "dev": "alchemy dev",
-    "destroy": "alchemy destroy"
+    "destroy": "alchemy destroy",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

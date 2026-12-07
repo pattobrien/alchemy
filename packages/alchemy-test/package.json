@@ -62,7 +62,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:"
