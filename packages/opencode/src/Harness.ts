@@ -808,7 +808,7 @@ export const Harness = <
         let opening = opened.get(session);
         if (opening === undefined) {
           opening = Effect.runPromiseWith(base!)(
-            Effect.map(sandboxes.open(sandboxKey(instanceId, session)), sandboxOf),
+            sandboxes.open(sandboxKey(instanceId, session)).pipe(Effect.map(sandboxOf)),
           );
           opened.set(session, opening);
           opening.catch(() => {
