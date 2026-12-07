@@ -1,5 +1,8 @@
 import path from "node:path";
+import type { UserConfig } from "vite-plus";
 import type { PackUserConfig } from "vite-plus/pack";
+
+type TaskDefinition = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>[string];
 
 export interface LibraryPackOptions {
   readonly generate?: boolean;
@@ -120,7 +123,7 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
   };
 };
 
-export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}) => {
+export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): TaskDefinition => {
   const outDir = options.outDir ?? "lib";
   return {
     command: ["vp pack", "tsrs -p tsconfig.lib.json"],
