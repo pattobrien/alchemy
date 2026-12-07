@@ -59,9 +59,9 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
     };
   };
 
-  const publishedFrom = (workspace: ExportMap): ExportMap =>
+  const publishedFrom = (sources: ExportMap): ExportMap =>
     Object.fromEntries(
-      Object.entries(workspace).map(([subpath, source]) => {
+      Object.entries(sources).map(([subpath, source]) => {
         if (typeof source !== "string" || !source.startsWith("./src/")) return [subpath, source];
         if (sourceOnly.some((pattern) => pattern === subpath)) {
           return [subpath, { types: source, bun: source, default: source }];
@@ -83,12 +83,8 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
     inputOptions: { external: [/^virtual:/, /\/package\.json$/, /\?worker$/] },
     copy: repositoryFiles(options).map((file) => ({ from: `../../${file}`, to: "." })),
     exports: {
-      devExports: true,
-      customExports: (generated, { isPublish, chunks, pkg }) => {
-        if (options.generate === false) {
-          const workspace = pkg.exports as ExportMap;
-          return isPublish ? publishedFrom(workspace) : workspace;
-        }
+      customExports: (generated, { chunks, pkg }) => {
+        if (options.generate === false) return publishedFrom(pkg.exports as ExportMap);
 
         const packageRoot = path.dirname(pkg.packageJsonPath);
         const sources = new Map<string, string>();
@@ -107,18 +103,16 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
           .filter((key) => !sourceOnly.some((pattern) => matches(pattern, key)))
           .sort((a, b) => a.localeCompare(b));
 
-        const workspace: ExportMap = {};
+        const entries: ExportMap = {};
         const root = sources.get(".");
-        if (root) workspace["."] = root;
-        for (const subpath of sourceOnly) workspace[subpath] = `./src/${subpath.slice(2)}.ts`;
-        for (const key of indexes) workspace[key] = sources.get(key)!;
-        workspace["./*"] = "./src/*.ts";
-        workspace["./package.json"] = "./package.json";
-        if (!isPublish) return workspace;
+        if (root) entries["."] = root;
+        for (const subpath of sourceOnly) entries[subpath] = `./src/${subpath.slice(2)}.ts`;
+        for (const key of indexes) entries[key] = sources.get(key)!;
+        entries["./*"] = "./src/*.ts";
+        entries["./package.json"] = "./package.json";
 
-        const result = publishedFrom(workspace);
         return Object.fromEntries(
-          Object.entries(result).flatMap((entry) =>
+          Object.entries(publishedFrom(entries)).flatMap((entry) =>
             entry[0] === "./*" ? [...Object.entries(internalBlocks(keys)), entry] : [entry],
           ),
         );
