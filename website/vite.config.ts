@@ -25,9 +25,17 @@ export default defineConfig({
       },
       dev: { command: "astro dev", cache: false },
       preview: { command: "astro preview", cache: false },
-      "infra:plan": { command: "alchemy plan", cache: false },
-      "infra:deploy": { command: "alchemy deploy", cache: false },
-      "infra:destroy": { command: "alchemy destroy", cache: false },
+      "infra:plan": { command: "bun alchemy plan", cache: false },
+      "infra:deploy": { command: "bun alchemy deploy", cache: false },
+      "infra:deploy:prod": {
+        command: "bun alchemy deploy --stage prod --profile prod",
+        cache: false,
+      },
+      "infra:destroy": { command: "bun alchemy destroy", cache: false },
+      "infra:destroy:prod": {
+        command: "bun alchemy destroy --stage prod --profile prod",
+        cache: false,
+      },
     },
   },
 });
