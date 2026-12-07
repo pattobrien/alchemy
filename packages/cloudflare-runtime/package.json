@@ -740,7 +740,6 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vp pack",
     "dev": "vp pack --watch",
     "check": "vp check"
   },
