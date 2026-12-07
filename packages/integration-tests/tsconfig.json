@@ -91,6 +91,9 @@
     "lib": ["DOM", "DOM.Iterable", "ES2023"],
     // Never emits; fixture Workers import their siblings relatively so the
     // bundler resolves them without tsconfig paths.
-    "rewriteRelativeImportExtensions": false
+    "rewriteRelativeImportExtensions": false,
+    "plugins": [
+      { "name": "@effect/language-service", "allowedDuplicatedPackages": ["drizzle-orm"] }
+    ]
   }
 }
