@@ -10,7 +10,7 @@ const project = (hooks: "stack" | "list") => ({
 });
 
 export default defineConfig({
-  pack: { ...libraryPack(), exports: false },
+  pack: libraryPack(),
   test: {
     include: ["vitest/**/*.test.ts"],
     projects: [project("stack"), project("list")],
