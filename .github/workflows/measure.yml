@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [nscloud-ubuntu-24.04-amd64-4x16, namespace-profile-linux-default]
+        runner: [nscloud-ubuntu-24.04-amd64-4x16]
         scope: [stack, main-ignore, main-ignore-src-tsconfigs]
     steps:
       - name: Runner shape
