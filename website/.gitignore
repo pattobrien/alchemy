@@ -8,3 +8,5 @@ static/
 src/generated/
 !src/api-reference.d.ts
 .link-checker/broken-links.log
+src/content/docs/providers/*/
+public/llms-full.txt
