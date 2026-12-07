@@ -25,6 +25,7 @@ export default defineConfig({
       },
       "test:examples": { command: "node scripts/test-examples.ts", cache: false },
       "fake-profiles": { command: "node scripts/with-fake-profiles.ts", cache: false },
+      "aws:leak-sweep": { command: "node scripts/aws-leak-sweep.ts", cache: false },
       "floci:build": {
         command: "docker build -t floci:dev -f docker/Dockerfile .",
         cwd: "../../submodules/floci",
