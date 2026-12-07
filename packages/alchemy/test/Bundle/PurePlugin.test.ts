@@ -3,18 +3,18 @@ import * as os from "node:os";
 import * as nodePath from "node:path";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import { rolldown, RolldownMagicString, type RolldownLog } from "rolldown";
-import * as Bundle from "@/Bundle/Bundle";
+import * as Bundle from "alchemy/Bundle/Bundle";
 import {
   collectPureAnchors,
   packageNameFromId,
   purePlugin,
   resolvePackageInfo,
   type PackageInfo,
-} from "@/Bundle/PurePlugin";
+} from "alchemy/Bundle/PurePlugin";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import { rolldown, RolldownMagicString, type RolldownLog } from "rolldown";
 
 describe("packageNameFromId", { tags: ["unit", "local"] }, () => {
   it("extracts a top-level package name", () => {

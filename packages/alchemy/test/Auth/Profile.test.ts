@@ -1,17 +1,5 @@
 import { expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Clock from "effect/Clock";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Context from "effect/Context";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as Option from "effect/Option";
-import * as Ref from "effect/Ref";
-import * as Schema from "effect/Schema";
-import path from "pathe";
 import {
   AuthError,
   AuthProvider,
@@ -20,8 +8,8 @@ import {
   AuthProvidersLive,
   getAuthProvider,
   NeedsReauth,
-} from "@/Auth/AuthProvider.ts";
-import { inspectProvider } from "@/Auth/Inspect.ts";
+} from "alchemy/Auth/AuthProvider";
+import { inspectProvider } from "alchemy/Auth/Inspect";
 import {
   configFilePath,
   credentialsDirPath,
@@ -36,10 +24,22 @@ import {
   reloadProviderConfig,
   SuppressMissingProviderConfig,
   validateProfileName,
-} from "@/Auth/Profile.ts";
-import { resolveProfileName, resolveProviderConfig } from "@/Auth/Resolve.ts";
-import * as Interaction from "@/Interaction.ts";
-import { messageForCapabilities } from "@/Util/interactive.ts";
+} from "alchemy/Auth/Profile";
+import { resolveProfileName, resolveProviderConfig } from "alchemy/Auth/Resolve";
+import * as Interaction from "alchemy/Interaction";
+import { messageForCapabilities } from "alchemy/Util/interactive";
+import * as Clock from "effect/Clock";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
+import * as Schema from "effect/Schema";
+import path from "pathe";
 
 const FAKE_PROVIDER = "FakeAuthProvider";
 

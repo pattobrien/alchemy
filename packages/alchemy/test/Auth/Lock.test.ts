@@ -2,6 +2,9 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { assert, describe, expect, it, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { sanitizeLockKey, withLock } from "alchemy/Auth/Lock";
+import { rootDir } from "alchemy/Auth/Paths";
+import { recordOf } from "alchemy/Util/LogRecord";
 import * as Clock from "effect/Clock";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Deferred from "effect/Deferred";
@@ -14,9 +17,6 @@ import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
-import { sanitizeLockKey, withLock } from "@/Auth/Lock.ts";
-import { rootDir } from "@/Auth/Paths.ts";
-import { recordOf } from "@/Util/LogRecord.ts";
 
 describe("sanitizeLockKey", { tags: ["unit", "local"] }, () => {
   it("leaves conventional keys untouched", () => {

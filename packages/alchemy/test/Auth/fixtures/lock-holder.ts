@@ -1,7 +1,7 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { withLock } from "alchemy/Auth/Lock";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
-import { withLock } from "@/Auth/Lock.ts";
 
 const key = process.argv[2];
 if (!key) throw new Error("Missing lock key");

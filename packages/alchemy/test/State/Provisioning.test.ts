@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import * as Provisioning from "alchemy/State/Provisioning";
+import { StateStoreError } from "alchemy/State/State";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
-import * as Provisioning from "@/State/Provisioning.ts";
-import { StateStoreError } from "@/State/State.ts";
 
 /** The command a missing store's error asks CI to run first. */
 const hint = (store: Provisioning.StoreRef) =>

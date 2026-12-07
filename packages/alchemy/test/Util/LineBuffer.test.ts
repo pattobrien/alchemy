@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@alchemy.run/test";
-import { makeLineBuffer } from "@/Util/LineBuffer.ts";
+import { makeLineBuffer } from "alchemy/Util/LineBuffer";
 
 describe("makeLineBuffer", { tags: ["unit", "local"] }, () => {
   it("preserves CRLF lines at every chunk boundary", () => {

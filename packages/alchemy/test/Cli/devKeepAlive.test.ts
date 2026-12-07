@@ -1,12 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "@alchemy.run/test";
+import * as Alchemist from "alchemy/Alchemist";
+import { devKeepAlive } from "alchemy/Cli/exec";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
-import * as Alchemist from "@/Alchemist/index.ts";
-import { devKeepAlive } from "../../src/Cli/exec";
-import { PlatformServices } from "../../src/Util/PlatformServices";
 
 // The dev loop interrupts a parked run when a stack dependency changes (Node
 // reloads in-process; Bun exits for the supervisor to respawn). In both cases a

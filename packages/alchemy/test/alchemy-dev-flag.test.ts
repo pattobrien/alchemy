@@ -1,8 +1,8 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import { AlchemyContext } from "alchemy/AlchemyContext";
+import { ALCHEMY_DEV } from "alchemy/Phase";
 import * as Effect from "effect/Effect";
-import { AlchemyContext } from "@/AlchemyContext";
-import { ALCHEMY_DEV } from "@/Phase";
 import { TestLayers } from "./test.resources.ts";
 
 // A stack must read the same dev flag the providers run on (#3322).
