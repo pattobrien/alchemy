@@ -129,7 +129,7 @@ export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): 
   const outDir = options.outDir ?? "lib";
   return {
     command: ["vp pack", "tsrs -p tsconfig.lib.json"],
-    dependsOn: [{ task: "build", from: ["dependencies", "devDependencies"] }],
+    dependsOn: [{ task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] }],
     cache: {
       input: [{ auto: true }, `!${outDir}/**`],
       output: [{ auto: true }, `${outDir}/**/*.d.ts`, `${outDir}/**/*.d.ts.map`],
