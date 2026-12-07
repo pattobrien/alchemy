@@ -28,34 +28,28 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./Cloudflare": {
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "worker": "./src/Cloudflare/index.ts",
+      "default": "./lib/Cloudflare/index.js"
+    },
+    "./internal/*": null,
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./lib/index.d.ts",
-        "bun": "./src/index.ts",
-        "worker": "./src/index.ts",
-        "default": "./lib/index.js"
-      },
-      "./Cloudflare": {
-        "types": "./lib/Cloudflare/index.d.ts",
-        "bun": "./src/Cloudflare/index.ts",
-        "worker": "./src/Cloudflare/index.ts",
-        "default": "./lib/Cloudflare/index.js"
-      },
-      "./internal/*": null,
-      "./*": {
-        "types": "./lib/*.d.ts",
-        "bun": "./src/*.ts",
-        "worker": "./src/*.ts",
-        "default": "./lib/*.js"
-      },
-      "./package.json": "./package.json"
-    },
     "access": "public"
   },
   "scripts": {

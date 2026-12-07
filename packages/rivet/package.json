@@ -29,84 +29,71 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./AWS": "./src/AWS/index.ts",
-    "./Cloud": "./src/Cloud/index.ts",
-    "./Docker": "./src/Docker/index.ts",
-    "./Fly": "./src/Fly/index.ts",
-    "./GCP": "./src/GCP/index.ts",
-    "./Hetzner": "./src/Hetzner/index.ts",
-    "./Kubernetes": "./src/Kubernetes/index.ts",
-    "./Railway": "./src/Railway/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./AWS": {
+      "types": "./lib/AWS/index.d.ts",
+      "bun": "./src/AWS/index.ts",
+      "worker": "./src/AWS/index.ts",
+      "default": "./lib/AWS/index.js"
+    },
+    "./Cloud": {
+      "types": "./lib/Cloud/index.d.ts",
+      "bun": "./src/Cloud/index.ts",
+      "worker": "./src/Cloud/index.ts",
+      "default": "./lib/Cloud/index.js"
+    },
+    "./Docker": {
+      "types": "./lib/Docker/index.d.ts",
+      "bun": "./src/Docker/index.ts",
+      "worker": "./src/Docker/index.ts",
+      "default": "./lib/Docker/index.js"
+    },
+    "./Fly": {
+      "types": "./lib/Fly/index.d.ts",
+      "bun": "./src/Fly/index.ts",
+      "worker": "./src/Fly/index.ts",
+      "default": "./lib/Fly/index.js"
+    },
+    "./GCP": {
+      "types": "./lib/GCP/index.d.ts",
+      "bun": "./src/GCP/index.ts",
+      "worker": "./src/GCP/index.ts",
+      "default": "./lib/GCP/index.js"
+    },
+    "./Hetzner": {
+      "types": "./lib/Hetzner/index.d.ts",
+      "bun": "./src/Hetzner/index.ts",
+      "worker": "./src/Hetzner/index.ts",
+      "default": "./lib/Hetzner/index.js"
+    },
+    "./Kubernetes": {
+      "types": "./lib/Kubernetes/index.d.ts",
+      "bun": "./src/Kubernetes/index.ts",
+      "worker": "./src/Kubernetes/index.ts",
+      "default": "./lib/Kubernetes/index.js"
+    },
+    "./Railway": {
+      "types": "./lib/Railway/index.d.ts",
+      "bun": "./src/Railway/index.ts",
+      "worker": "./src/Railway/index.ts",
+      "default": "./lib/Railway/index.js"
+    },
+    "./AWS/internal/*": null,
+    "./internal/*": null,
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./lib/index.d.ts",
-        "bun": "./src/index.ts",
-        "worker": "./src/index.ts",
-        "default": "./lib/index.js"
-      },
-      "./AWS": {
-        "types": "./lib/AWS/index.d.ts",
-        "bun": "./src/AWS/index.ts",
-        "worker": "./src/AWS/index.ts",
-        "default": "./lib/AWS/index.js"
-      },
-      "./Cloud": {
-        "types": "./lib/Cloud/index.d.ts",
-        "bun": "./src/Cloud/index.ts",
-        "worker": "./src/Cloud/index.ts",
-        "default": "./lib/Cloud/index.js"
-      },
-      "./Docker": {
-        "types": "./lib/Docker/index.d.ts",
-        "bun": "./src/Docker/index.ts",
-        "worker": "./src/Docker/index.ts",
-        "default": "./lib/Docker/index.js"
-      },
-      "./Fly": {
-        "types": "./lib/Fly/index.d.ts",
-        "bun": "./src/Fly/index.ts",
-        "worker": "./src/Fly/index.ts",
-        "default": "./lib/Fly/index.js"
-      },
-      "./GCP": {
-        "types": "./lib/GCP/index.d.ts",
-        "bun": "./src/GCP/index.ts",
-        "worker": "./src/GCP/index.ts",
-        "default": "./lib/GCP/index.js"
-      },
-      "./Hetzner": {
-        "types": "./lib/Hetzner/index.d.ts",
-        "bun": "./src/Hetzner/index.ts",
-        "worker": "./src/Hetzner/index.ts",
-        "default": "./lib/Hetzner/index.js"
-      },
-      "./Kubernetes": {
-        "types": "./lib/Kubernetes/index.d.ts",
-        "bun": "./src/Kubernetes/index.ts",
-        "worker": "./src/Kubernetes/index.ts",
-        "default": "./lib/Kubernetes/index.js"
-      },
-      "./Railway": {
-        "types": "./lib/Railway/index.d.ts",
-        "bun": "./src/Railway/index.ts",
-        "worker": "./src/Railway/index.ts",
-        "default": "./lib/Railway/index.js"
-      },
-      "./AWS/internal/*": null,
-      "./internal/*": null,
-      "./*": {
-        "types": "./lib/*.d.ts",
-        "bun": "./src/*.ts",
-        "worker": "./src/*.ts",
-        "default": "./lib/*.js"
-      },
-      "./package.json": "./package.json"
-    },
     "access": "public"
   },
   "scripts": {
