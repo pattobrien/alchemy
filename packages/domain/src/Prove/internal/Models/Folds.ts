@@ -487,13 +487,12 @@ export const make = (
       : Effect.fail(Value.notTranslated(site, `calls ${name} without a count the prover can see`));
 
   const kept = (
-    name: string,
+    _name: string,
     items: ReadonlyArray<V>,
     test: (item: V, index: number) => Eval<V>,
     site: Site,
   ): Eval<ReadonlyArray<V>> =>
     Effect.gen(function* () {
-      void name;
       const out: Array<V> = [];
       for (const [index, item] of items.entries())
         if (yield* host.decide(yield* test(item, index), site)) out.push(item);
