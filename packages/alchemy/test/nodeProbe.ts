@@ -1,4 +1,4 @@
-import { isRegisterHooksSupported } from "@/Util/Node.ts";
+import { isRegisterHooksSupported } from "alchemy/Util/Node";
 
 /**
  * The real node binary tests spawn, and ITS version — not bun's emulated

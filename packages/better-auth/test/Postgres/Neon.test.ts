@@ -1,11 +1,11 @@
+import { BetterAuth, Database } from "@alchemy.run/better-auth";
+import { applyMigrations } from "@alchemy.run/better-auth/Migrate";
+import { Postgres } from "@alchemy.run/better-auth/Postgres";
 import * as Neon from "@alchemy.run/neon";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { RuntimeContext } from "alchemy";
 import * as Effect from "effect/Effect";
-import { BetterAuth, Database } from "@/index.ts";
-import { applyMigrations } from "@/Migrate.ts";
-import { Postgres } from "@/Postgres.ts";
 
 const { test } = Test.make({ providers: Neon.providers() });
 

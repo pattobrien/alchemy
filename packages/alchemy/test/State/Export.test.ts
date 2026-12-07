@@ -1,12 +1,12 @@
 import { describe, expect, it } from "@alchemy.run/test";
-import * as Effect from "effect/Effect";
 import {
   exportState,
   InMemoryService,
   State,
   type ResourceState,
   type StateService,
-} from "@/State";
+} from "alchemy/State";
+import * as Effect from "effect/Effect";
 
 /** The store under test is provided as the `State` service for one call. */
 const withState = <A, E, R>(state: StateService, effect: Effect.Effect<A, E, R>) =>

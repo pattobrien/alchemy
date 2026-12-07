@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { inMemoryState, InMemoryService } from "alchemy/State/InMemoryState";
+import type { ResourceState } from "alchemy/State/ResourceState";
+import { State, StateStoreError } from "alchemy/State/State";
+import { deleteState, listState, readState } from "alchemy/State/Tree";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Ref from "effect/Ref";
-import { inMemoryState, InMemoryService } from "@/State/InMemoryState.ts";
-import type { ResourceState } from "@/State/ResourceState.ts";
-import { State, StateStoreError } from "@/State/State.ts";
-import { deleteState, listState, readState } from "@/State/Tree.ts";
 
 const resource = {
   resourceType: "test:resource",

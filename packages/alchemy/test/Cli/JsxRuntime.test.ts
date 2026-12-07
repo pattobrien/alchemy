@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import { transformSync } from "rolldown/utils";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 
 // React is only a devDependency (#1636), so a CLI module that compiles to a
 // runtime `react` import crashes in consumer projects. A JSX pragma counts

@@ -1,3 +1,10 @@
+import {
+  BetterAuth,
+  BetterAuthApiError,
+  isAPIErrorLike,
+  Memory,
+  mergeAPIErrorHeaders,
+} from "@alchemy.run/better-auth";
 import { describe, expect, it } from "@alchemy.run/test";
 import { RuntimeContext } from "alchemy";
 import { APIError } from "better-auth/api";
@@ -5,13 +12,6 @@ import { anonymous } from "better-auth/plugins/anonymous";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import {
-  BetterAuth,
-  BetterAuthApiError,
-  isAPIErrorLike,
-  Memory,
-  mergeAPIErrorHeaders,
-} from "@/index.ts";
 
 const baseOptions = {
   baseURL: "http://localhost:3000",

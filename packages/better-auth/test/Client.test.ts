@@ -1,8 +1,8 @@
+import * as BetterAuthClient from "@alchemy.run/better-auth/Client";
 import { describe, expect, it } from "@alchemy.run/test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import * as Effect from "effect/Effect";
-import * as BetterAuthClient from "@/Client.ts";
 
 // A real Better Auth server, answering the client's requests in process.
 const server = betterAuth({
