@@ -27,34 +27,28 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./AWS": "./src/AWS/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./AWS": {
+      "types": "./lib/AWS/index.d.ts",
+      "bun": "./src/AWS/index.ts",
+      "worker": "./src/AWS/index.ts",
+      "default": "./lib/AWS/index.js"
+    },
+    "./internal/*": null,
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./lib/index.d.ts",
-        "bun": "./src/index.ts",
-        "worker": "./src/index.ts",
-        "default": "./lib/index.js"
-      },
-      "./AWS": {
-        "types": "./lib/AWS/index.d.ts",
-        "bun": "./src/AWS/index.ts",
-        "worker": "./src/AWS/index.ts",
-        "default": "./lib/AWS/index.js"
-      },
-      "./internal/*": null,
-      "./*": {
-        "types": "./lib/*.d.ts",
-        "bun": "./src/*.ts",
-        "worker": "./src/*.ts",
-        "default": "./lib/*.js"
-      },
-      "./package.json": "./package.json"
-    },
     "access": "public"
   },
   "scripts": {
