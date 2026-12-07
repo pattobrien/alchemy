@@ -133,7 +133,7 @@ export const make = (
 
   /** A stream made from another by changing what its pull gives. Each opening has its own state. */
   const through = (self: Stream, change: (pull: Pull) => Pull): Stream =>
-    stream(Effect.map(self.open, change));
+    self.open.pipe(Effect.map(change), stream);
 
   /** A step that works on a chunk at a time, and goes on to the next when nothing is left of one. */
   const chunked = (

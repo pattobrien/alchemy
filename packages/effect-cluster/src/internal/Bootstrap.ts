@@ -57,10 +57,11 @@ const env = (name: string) => process.env[name];
  * The runner's client to the cluster's database: `CLUSTER_DATABASE_URL`,
  * holding at most the pool's `databaseConnections`.
  */
-const clusterDatabase = Layer.unwrap(
-  Effect.map(databaseMaxConnections, (maxConnections) =>
+const clusterDatabase = databaseMaxConnections.pipe(
+  Effect.map((maxConnections) =>
     PgClient.layer({ url: Redacted.make(env("CLUSTER_DATABASE_URL")!), maxConnections }),
   ),
+  Layer.unwrap,
 );
 
 /** Whether an IPv4 address is in a CIDR range (`10.46.0.0/16`). */
@@ -183,7 +184,7 @@ export const runExternal = (
       const gateway = gatewayLayer(entities, env("CLUSTER_GATEWAY_TOKEN") ?? "").pipe(
         Layer.provide(NodeHttpServer.layer(createServer, { port: GATEWAY_PORT })),
       );
-      return yield* Effect.raceFirst(Layer.launch(gateway.pipe(Layer.provide(cluster))), exited);
+      return yield* gateway.pipe(Layer.provide(cluster), Layer.launch, Effect.raceFirst(exited));
     }).pipe(
       Effect.scoped,
       Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer)),

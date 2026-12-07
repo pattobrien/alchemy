@@ -187,14 +187,17 @@ export const devCommand = Command.make(
       });
     },
     (effect, args) =>
-      Effect.andThen(
-        Effect.flatten(VersionCheck),
-        Effect.provide(
-          RpcSpawner.layerServer({
-            profile: args.profile,
-            envFile: Option.getOrUndefined(args.envFile),
-          }),
-        )(effect),
-      ).pipe(logCommandFailure),
+      VersionCheck.pipe(
+        Effect.flatten,
+        Effect.andThen(
+          Effect.provide(
+            RpcSpawner.layerServer({
+              profile: args.profile,
+              envFile: Option.getOrUndefined(args.envFile),
+            }),
+          )(effect),
+        ),
+        logCommandFailure,
+      ),
   ),
 ).pipe(Command.withDescription("Develop a stack with live reload"));

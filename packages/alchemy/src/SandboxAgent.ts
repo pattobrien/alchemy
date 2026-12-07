@@ -489,12 +489,14 @@ export const serveSandboxAgent = Effect.fn(function* <Req = never>(
   });
   return Effect.suspend(() => {
     activity.requests++;
-    return Effect.ensuring(
-      Effect.andThen(touch, handler),
-      Effect.suspend(() => {
-        activity.requests--;
-        return touch;
-      }),
+    return touch.pipe(
+      Effect.andThen(handler),
+      Effect.ensuring(
+        Effect.suspend(() => {
+          activity.requests--;
+          return touch;
+        }),
+      ),
     );
   }) satisfies HttpEffect<Req>;
 });
