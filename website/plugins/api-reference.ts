@@ -29,6 +29,26 @@ const generate = (roots: ReadonlyArray<SourceRoot>, options?: ApiReferenceOption
 
 const docsDir = "src/content/docs";
 
+const websiteRoot = fileURLToPath(new URL("../", import.meta.url));
+
+const assertNoRetiredOutputs = async () => {
+  const providers = path.join(websiteRoot, docsDir, "providers");
+  const publicDir = path.join(websiteRoot, "public");
+  const retired = [
+    ...(await fs.readdir(providers, { withFileTypes: true }))
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join(providers, entry.name)),
+    ...(await fs.readdir(publicDir))
+      .filter((name) => name === "llms-full.txt")
+      .map((name) => path.join(publicDir, name)),
+  ];
+  if (retired.length > 0) {
+    throw new Error(
+      `These files were written by the removed docs:gen and build:llms scripts and would shadow the generated reference. Delete them:\n${retired.join("\n")}`,
+    );
+  }
+};
+
 /** `AWS/S3.md` is served at `/providers/aws/s3`. */
 const entryId = (page: ApiReferencePage) =>
   `providers/${page.path.replace(/\.md$/, "").toLowerCase()}`;
@@ -194,6 +214,7 @@ export function apiReference(options: { roots: ReadonlyArray<SourceRoot> }): Sta
     name: "alchemy-api-reference",
     hooks: {
       "config:setup": async ({ config, updateConfig, addIntegration }) => {
+        await assertNoRetiredOutputs();
         const reference = await generate(options.roots);
         await writeIfChanged(redirectsFile, `${JSON.stringify(reference.redirects, null, 2)}\n`);
         updateConfig({ sidebar: fillSidebar(config.sidebar ?? [], reference.sidebar) });
