@@ -15,7 +15,7 @@
     "logs": "alchemy logs",
     "tail": "alchemy logs --tail",
     "test:live": "bun test",
-    "typecheck": "tsrs --noEmit"
+    "typecheck": "tsrs -b"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",
