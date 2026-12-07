@@ -6,7 +6,7 @@ probes=(
   packages/alchemy/test/TypecheckProbe.ts
   packages/integration-tests/test/TypecheckProbe.test.ts
   packages/cloudflare/test/types/TypecheckProbe.ts
-  examples/aws-router/src/TypecheckProbe.ts
+  examples/aws-aurora-drizzle/src/TypecheckProbe.ts
 )
 for probe in "${probes[@]}"; do
   printf 'export const probe: number = "not a number";\n' > "$probe"
@@ -19,8 +19,8 @@ probes+=(
 )
 echo "before (main's ask): vp lint --type-check-only packages/alchemy-test/src packages/domain/test"
 vp lint --type-check-only packages/alchemy-test/src packages/domain/test 2>&1 | tail -2
-vp run --no-cache --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck > "$RUNNER_TEMP/probes.txt" 2>&1
-echo "vp run typecheck over every package: exit=$?"
+node .github/scripts/measure-typecheck-all.ts 4 packages/alchemy-test packages/domain packages/alchemy packages/integration-tests packages/cloudflare examples/aws-aurora-drizzle > "$RUNNER_TEMP/probes.txt" 2>&1
+grep -E '^(---|===)' "$RUNNER_TEMP/probes.txt" | sed 's/^--- //'
 missed=0
 for probe in "${probes[@]}"; do
   if grep -q "$(basename "$probe").*TS2322" "$RUNNER_TEMP/probes.txt"; then

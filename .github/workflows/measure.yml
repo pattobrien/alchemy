@@ -47,8 +47,11 @@ jobs:
           sample lint-4 lint '4 threads: vp lint --type-aware' vp lint --type-aware --report-unused-disable-directives-severity=error
           sample lint-js lint-js 'vp lint -c vite.lint-plugins.config.ts' vp lint -c vite.lint-plugins.config.ts
           sample typecheck-root typecheck 'tsrs --noEmit (root project)' node_modules/.bin/tsrs --noEmit
-          sample typecheck typecheck 'every package typecheck (vp default concurrency 4)' vp run --no-cache --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck
-          grep -E 'error TS' "$RUNNER_TEMP/out-typecheck.txt" | sed 's/(.*//' | sort | uniq -c | sort -rn | head -40 >> "$GITHUB_STEP_SUMMARY" || true
+          sample typecheck-vp typecheck 'vp run typecheck scope, fails fast' vp run --no-cache --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck
+          sample typecheck typecheck 'every package typecheck, 4 packages at a time, every project run' node .github/scripts/measure-typecheck-all.ts 4
+          grep -E '^(===|FAILED)' "$RUNNER_TEMP/out-typecheck.txt" | tee -a "$GITHUB_STEP_SUMMARY" || true
+          grep -E '^--- .* exit=[1-9]' "$RUNNER_TEMP/out-typecheck.txt" | while read -r _ dir _; do printf '%s ' "$dir"; done; echo
+          grep -cE 'error TS[0-9]+' "$RUNNER_TEMP/out-typecheck.txt" || true
       - name: Type-check scope probes
         if: ${{ !cancelled() }}
         run: bash .github/scripts/measure-probes.sh | tee -a "$GITHUB_STEP_SUMMARY"
