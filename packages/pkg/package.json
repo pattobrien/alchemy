@@ -73,8 +73,7 @@
   "scripts": {
     "check": "vp check",
     "build": "vp pack",
-    "dev": "vp pack --watch",
-    "test": "vp test"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",
