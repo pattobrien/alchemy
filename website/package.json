@@ -11,7 +11,6 @@
   "type": "module",
   "scripts": {
     "check": "vp check",
-    "generate:brand-assets": "bun scripts/generate-brand-assets.ts",
     "generate:readme-hero": "bun scripts/generate-readme-hero.ts",
     "generate:patterns": "bun scripts/generate-yantra-patterns.ts",
     "generate:backfill-charts": "bun scripts/generate-backfill-charts.ts"
