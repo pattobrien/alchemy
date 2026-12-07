@@ -1,0 +1,14 @@
+{
+  "extends": ["./tsconfig.json", "../../tsconfig.lib.json"],
+  "references": [
+    {
+      "path": "../../submodules/distilled/packages/aws/tsconfig.json"
+    },
+    {
+      "path": "../../submodules/distilled/packages/cloudflare/tsconfig.json"
+    },
+    {
+      "path": "../../submodules/distilled/packages/iceberg/tsconfig.json"
+    }
+  ]
+}
