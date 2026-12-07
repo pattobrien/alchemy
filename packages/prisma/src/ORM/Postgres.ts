@@ -334,10 +334,7 @@ export const Postgres = <C extends AnyPostgresContract, E = never, R = never>(
             catch: wrapPrismaError,
           }),
         ),
-      orm: client.pipe(
-        Effect.map((c) => c.orm),
-        makeOrmProxy,
-      ),
+      orm: makeOrmProxy<C, ClientError | E, R>(client.pipe(Effect.map((c) => c.orm))),
       sql: statics.sql,
       raw: statics.raw,
       prepare: makePrepare(
