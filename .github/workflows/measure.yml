@@ -27,11 +27,19 @@ jobs:
           echo "tsrs $(node -p "require('./node_modules/tsrs/package.json').version")"
           vp --version
           node -p "require('./package.json').scripts.prepare"
-      - name: vp run lint reports the Effect diagnostic on the probe
+      - name: Build with the declaration scaffold
+        run: |
+          node .github/scripts/measure-combined.ts build
+          vp run --filter "{packages/*}..." build > /dev/null
+          node .github/scripts/measure-combined.ts restore
+          node .github/scripts/measure-exports.ts packages
+          node .github/scripts/measure-exports.ts submodules/distilled/packages
+      - name: The lint task's type-aware command reports the Effect diagnostic on the probe
         run: |
           set +e
-          vp run lint > "$RUNNER_TEMP/lint.txt" 2>&1
-          echo "vp run lint exit=$?"
+          vp lint --type-aware --report-unused-disable-directives-severity=error > "$RUNNER_TEMP/lint.txt" 2>&1
+          echo "vp lint --type-aware exit=$?"
           set -e
+          tail -5 "$RUNNER_TEMP/lint.txt"
           sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/lint.txt" | grep -E ': (error|warning) |Found' | tee -a "$GITHUB_STEP_SUMMARY"
           sed 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/lint.txt" | grep 'EffectDiagnosticsProbe.ts.*effecttsgo(missed-pipeable-opportunity)'
