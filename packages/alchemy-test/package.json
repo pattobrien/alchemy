@@ -49,7 +49,6 @@
   },
   "scripts": {
     "check": "vp check",
-    "test": "vp test",
     "dev": "vp pack --watch"
   },
   "dependencies": {

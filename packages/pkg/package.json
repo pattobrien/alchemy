@@ -21,7 +21,7 @@
     "directory": "packages/pkg"
   },
   "bin": {
-    "pkg": "./src/cli/bin.ts"
+    "pkg": "./dist/cli/bin.js"
   },
   "files": [
     "dist",
@@ -66,8 +66,7 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch",
-    "test": "vp test"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

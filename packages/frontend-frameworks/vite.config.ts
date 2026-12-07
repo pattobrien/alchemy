@@ -209,7 +209,11 @@ export default defineConfig({
       },
       test: {
         command: "vp test",
-        dependsOn: ["build", "@alchemy.run/cloudflare-runtime#build"],
+        dependsOn: [
+          "build",
+          "alchemy#build",
+          { task: "build", from: ["dependencies", "devDependencies"] },
+        ],
       },
     },
   },

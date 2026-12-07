@@ -11,7 +11,15 @@ const project = (hooks: "stack" | "list") => ({
 
 export default defineConfig({
   pack: libraryPack(),
-  run: { tasks: { build: libraryBuild() } },
+  run: {
+    tasks: {
+      build: libraryBuild(),
+      test: {
+        command: "vp test",
+        dependsOn: [{ task: "build", from: ["dependencies", "devDependencies"] }],
+      },
+    },
+  },
   test: {
     include: ["vitest/**/*.test.ts"],
     projects: [project("stack"), project("list")],

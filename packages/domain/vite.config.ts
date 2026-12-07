@@ -27,6 +27,7 @@ export default defineConfig({
       build: libraryBuild(),
       test: {
         command: "vp test",
+        dependsOn: [{ task: "build", from: ["dependencies", "devDependencies"] }],
         cache: { env: ["MISUSE", "MISUSE_MODULES", "MISUSE_PATHS", "PROVER_PART"] },
       },
     },
