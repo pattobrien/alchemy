@@ -630,8 +630,8 @@ export const observeLayerBuilds = (
                 new Map(made.mapUnsafe).set(
                   key,
                   Layer.fromBuild((memoMap, scope) =>
+                    // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- a Layer of any services: the map is generic over what it builds
                     value.pipe(
-                      // oxlint-disable-next-line effecttsgo/any-unknown-in-error-context -- a Layer of any services: the map is generic over what it builds
                       Layer.buildWithMemoMap(memoMap, scope),
                       Effect.provideService(CurrentFrame, frame),
                       Effect.tap((built) =>
