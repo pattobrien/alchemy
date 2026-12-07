@@ -62,7 +62,33 @@
     "bin": {
       "pkg": "./dist/cli/bin.js"
     },
-    "access": "public"
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "bun": "./src/index.ts",
+        "worker": "./src/index.ts",
+        "default": "./dist/index.js"
+      },
+      "./Registry": {
+        "types": "./dist/Registry.d.ts",
+        "bun": "./src/Registry.ts",
+        "worker": "./src/Registry.ts",
+        "default": "./dist/Registry.js"
+      },
+      "./Manifest": {
+        "types": "./dist/Manifest.d.ts",
+        "bun": "./src/Manifest.ts",
+        "worker": "./src/Manifest.ts",
+        "default": "./dist/Manifest.js"
+      },
+      "./Protocol": {
+        "types": "./dist/Protocol.d.ts",
+        "bun": "./src/Protocol.ts",
+        "worker": "./src/Protocol.ts",
+        "default": "./dist/Protocol.js"
+      }
+    }
   },
   "scripts": {
     "check": "vp check",

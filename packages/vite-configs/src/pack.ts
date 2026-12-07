@@ -85,7 +85,8 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
     outputOptions: { sourcemapExcludeSources: true },
     copy: repositoryFiles(options).map((file) => ({ from: `../../${file}`, to: "." })),
     exports: {
-      customExports: (generated, { chunks, pkg }) => {
+      devExports: true,
+      customExports: (generated, { chunks, isPublish, pkg }) => {
         if (options.generate === false) return publishedFrom(pkg.exports as ExportMap);
 
         const packageRoot = path.dirname(pkg.packageJsonPath);
@@ -113,6 +114,7 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
         entries["./*"] = "./src/*.ts";
         entries["./package.json"] = "./package.json";
 
+        if (!isPublish) return publishedFrom(entries);
         return Object.fromEntries(
           Object.entries(publishedFrom(entries)).flatMap((entry) =>
             entry[0] === "./*" ? [...Object.entries(internalBlocks(keys)), entry] : [entry],
