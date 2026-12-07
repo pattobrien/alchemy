@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { erased, nativeOverrides, plugins, source, tooling } from "@alchemy.run/lints/configs";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 import benchmark from "./benchmark/container/oxlint.config.ts";
@@ -50,37 +52,35 @@ import vercel from "./packages/vercel/oxlint.config.ts";
 import scripts from "./scripts/oxlint.config.ts";
 import stacks from "./stacks/oxlint.config.ts";
 
-// Packages whose published export maps block everything named `internal`.
-const blocksInternal = [
-  "1password",
-  "agent37",
-  "ai",
-  "archil",
-  "aws",
-  "boat",
-  "cloudflare",
-  "convex",
-  "daytona",
-  "digitalocean",
-  "docker",
-  "domain",
-  "doppler",
-  "e2b",
-  "effect-cluster",
-  "executor",
-  "fly",
-  "gcp",
-  "kubernetes",
-  "limrun",
-  "linear",
-  "modal",
-  "namespacelabs",
-  "opencode",
-  "pi",
-  "prisma",
-  "rivet",
-  "stripe",
-];
+interface Manifest {
+  name: string;
+  publishConfig?: { exports?: Record<string, unknown> };
+}
+
+const packagesDir = join(import.meta.dirname, "packages");
+
+const blocksInternal = readdirSync(packagesDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => join(packagesDir, entry.name, "package.json"))
+  .filter((path) => existsSync(path))
+  .map((path): Manifest => JSON.parse(readFileSync(path, "utf8")))
+  .filter((manifest) => Object.values(manifest.publishConfig?.exports ?? {}).includes(null))
+  .map((manifest) => manifest.name.replaceAll(".", "\\."))
+  .sort();
+
+export const internalImports = {
+  "no-restricted-imports": [
+    "error",
+    {
+      patterns: [
+        {
+          regex: `^(${blocksInternal.join("|")})/(.*/)?internal(/|$)`,
+          message: "Package source must not import another package's internal/ or internal.ts.",
+        },
+      ],
+    },
+  ],
+} satisfies OxlintConfig["rules"];
 
 export const overrides: OxlintOverride[] = [
   { files: ["packages/*/scripts/**"], rules: tooling.rules },
@@ -152,17 +152,7 @@ const config: OxlintConfig = {
   rules: {
     ...source.rules,
     // Published packages block `internal/` and `internal.ts`, so only tests may reach into them.
-    "no-restricted-imports": [
-      "error",
-      {
-        patterns: [
-          {
-            regex: `^@alchemy\\.run/(${blocksInternal.join("|")})/(.*/)?internal(/|$)`,
-            message: "Package source must not import another package's internal/ or internal.ts.",
-          },
-        ],
-      },
-    ],
+    ...internalImports,
   },
   overrides: nativeOverrides(overrides),
 };
