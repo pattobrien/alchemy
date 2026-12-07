@@ -45,7 +45,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
@@ -64,7 +63,8 @@
         "default": "./lib/*.js"
       },
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -74,6 +74,7 @@
     "rolldown": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@distilled.cloud/core": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@types/bun": "catalog:",

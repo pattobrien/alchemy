@@ -1,5 +1,5 @@
+import { libraryBuild, libraryPack } from "@alchemy.run/vite-configs/pack";
 import { defaultExclude, defineConfig } from "vite-plus";
-import { libraryBuild, libraryPack } from "../../scripts/pack-config.ts";
 
 export default defineConfig({
   pack: libraryPack({ generate: false, thirdPartyLicenses: true }),
