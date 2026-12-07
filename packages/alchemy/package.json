@@ -141,7 +141,8 @@
   "scripts": {
     "check": "vp check",
     "build": "vp pack",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "test": "vp run test:local"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
