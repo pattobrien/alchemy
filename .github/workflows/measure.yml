@@ -173,6 +173,18 @@ jobs:
           bash "$CACHE" reference ref-core-edit
           bash "$CACHE" compare core-edit "$RUNNER_TEMP/cache/ref-core-edit.manifest"
           git -C submodules/distilled checkout packages/core/src/category.ts
+      - name: Declarations a no-op tsrs run left out of its cache entry
+        if: ${{ matrix.side == 'a' }}
+        run: |
+          perl -0pi -e 's/    return C as any;\n/    void 0;\n    return C as any;\n/' submodules/distilled/packages/core/src/category.ts
+          git -C submodules/distilled diff --stat packages/core/src
+          bash "$CACHE" build core-body
+          rm -rf packages/*/lib submodules/distilled/packages/*/lib
+          bash "$CACHE" build core-body-lib-deleted
+          bash "$CACHE" manifest core-body-lib-deleted
+          bash "$CACHE" reference ref-core-body
+          bash "$CACHE" compare core-body-lib-deleted "$RUNNER_TEMP/cache/ref-core-body.manifest"
+          git -C submodules/distilled checkout packages/core/src/category.ts
       - name: Back to A after the edits
         if: ${{ matrix.side == 'a' }}
         run: |

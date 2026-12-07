@@ -93,7 +93,7 @@ const writeDtsConfigs = (dirs: ReadonlyArray<string>) => {
 
 const buildCommand = (pack: string, declarations: string) => [pack, declarations];
 const buildTaskSource = (declarations: string) =>
-  `{ command: ${JSON.stringify(buildCommand("vp pack", declarations))}, cache: { input: [{ auto: true }, "!lib/**"] } }`;
+  `{ command: ${JSON.stringify(buildCommand("vp pack", declarations))}, cache: { input: [{ auto: true }, "!lib/**"], output: [{ auto: true }, "lib/**/*.d.ts", "lib/**/*.d.ts.map", "lib/*.tsbuildinfo"] } }`;
 
 const dropBuildScript = (dir: string) => {
   const file = path.join(dir, "package.json");

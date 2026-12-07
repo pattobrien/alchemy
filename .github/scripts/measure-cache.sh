@@ -33,7 +33,7 @@ compare() {
     echo "$1: byte-equal to the clean build" | tee -a "$GITHUB_STEP_SUMMARY"
   else
     echo "$1: $(grep -c '^[<>]' "$out/$1.diff") manifest lines differ, $(grep '^[<>]' "$out/$1.diff" | grep -vc tsbuildinfo) outside tsbuildinfo" | tee -a "$GITHUB_STEP_SUMMARY"
-    grep '^[<>]' "$out/$1.diff" | grep -v tsbuildinfo | head -10
+    { grep '^[<>]' "$out/$1.diff" | grep -v tsbuildinfo | head -10; } || true
   fi
 }
 
