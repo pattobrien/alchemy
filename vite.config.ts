@@ -43,7 +43,7 @@ export default defineConfig({
   },
   lint,
   run: {
-    cache: true,
+    cache: { scripts: false, tasks: true },
     tasks: {
       check: {
         command: [
