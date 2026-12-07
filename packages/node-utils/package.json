@@ -69,7 +69,7 @@
     "check": "vp check",
     "build": "vp pack",
     "dev": "vp pack --watch",
-    "test": "vp test"
+    "test": "vp test && bun test ./test/watch-import-bun.test.ts"
   },
   "dependencies": {
     "chokidar": "catalog:",
