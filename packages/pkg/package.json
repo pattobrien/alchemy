@@ -62,7 +62,6 @@
     "bin": {
       "pkg": "./dist/cli/bin.js"
     },
-    "access": "public",
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",
@@ -88,7 +87,8 @@
         "worker": "./src/Protocol.ts",
         "default": "./dist/Protocol.js"
       }
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -102,6 +102,7 @@
     "modern-tar": "^0.8.4"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
     "@types/bun": "catalog:",
