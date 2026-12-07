@@ -128,7 +128,7 @@ const closeScope = async (scope: Scope.Closeable) => {
  */
 const resolveAllowedModulePath = async (
   target: string,
-  config: vite.ResolvedConfig,
+  config: vite.DevEnvironment["config"],
 ): Promise<string | null> => {
   let real: string;
   try {
@@ -142,7 +142,7 @@ const resolveAllowedModulePath = async (
   return isFileLoadingAllowed(config, real) ? real : null;
 };
 
-const makeModuleFallbackService = (config: vite.ResolvedConfig) =>
+const makeModuleFallbackService = (config: vite.DevEnvironment["config"]) =>
   Effect.gen(function* () {
     const server = NodeHttp.createServer(async (req, res) => {
       try {
@@ -254,8 +254,10 @@ const serve = Effect.fn(function* <B extends BindingHooks = BindingHooks>(
 ) {
   const runtime = yield* Runtime.Runtime;
   // The module fallback server reads only what Vite's own file-loading policy
-  // (fs.allow + fs.deny + resolved safeModulePaths) permits.
-  const moduleFallback = yield* makeModuleFallbackService(server.config);
+  // (fs.allow + fs.deny + the Worker environment's safeModulePaths) permits.
+  const moduleFallback = yield* makeModuleFallbackService(
+    server.environments[entryEnvironment.environmentName].config,
+  );
 
   const name =
     options.worker?.name ??
