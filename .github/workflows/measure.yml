@@ -125,7 +125,8 @@ jobs:
           git diff --stat
           git diff -- "$config" packages/aws/package.json
       - run: rm -rf node_modules/.vite/task-cache
-      - run: node "$MEASURE" "workspace-$VARIANT" "$VARIANT: vp run --filter \"{packages/*}...\" build" vp run --filter "{packages/*}..." build
+      - run: |
+          node "$MEASURE" "workspace-$VARIANT" "$VARIANT: vp run --filter \"{packages/*}...\" build" vp run --filter "{packages/*}..." build
       - if: ${{ always() }}
         run: |
           for sdk in aws cloudflare core; do
