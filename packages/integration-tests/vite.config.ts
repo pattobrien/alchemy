@@ -1,22 +1,21 @@
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  test: { include: [] },
   run: {
     tasks: {
-      test: {
-        command: "alchemy-test --tags 'unit || local'",
+      "test:local": {
+        command: "alchemy-test --tags '!live'",
         cache: false,
         dependsOn: [
-          "@alchemy.run/cloudflare-runtime#build",
-          "@alchemy.run/frontend-frameworks#build",
+          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
         ],
       },
       "test:live": {
         command: "alchemy-test --tags live",
         cache: false,
         dependsOn: [
-          "@alchemy.run/cloudflare-runtime#build",
-          "@alchemy.run/frontend-frameworks#build",
+          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
         ],
       },
       "test:aws:floci": {
