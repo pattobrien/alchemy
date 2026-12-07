@@ -6,7 +6,10 @@ const cache = { untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"] };
 
 export default defineConfig({
   staged: {
-    "*": "vp check --fix",
+    "*": [
+      "vp check --fix",
+      "vp lint -c vite.lint-plugins.config.ts --fix --no-error-on-unmatched-pattern",
+    ],
   },
   fmt: {
     semi: true,
