@@ -121,7 +121,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
@@ -215,7 +214,8 @@
         "default": "./lib/*.js"
       },
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -237,6 +237,7 @@
     "@alchemy.run/modal": "workspace:*",
     "@alchemy.run/namespacelabs": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@effect/ai-anthropic": "catalog:",
     "@effect/ai-openai": "catalog:",
     "@types/bun": "catalog:",

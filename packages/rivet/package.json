@@ -92,7 +92,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
@@ -157,7 +156,8 @@
         "default": "./lib/*.js"
       },
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -177,6 +177,7 @@
     "@alchemy.run/hetzner": "workspace:*",
     "@alchemy.run/kubernetes": "workspace:*",
     "@alchemy.run/railway": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@types/bun": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
