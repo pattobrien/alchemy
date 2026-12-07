@@ -1,5 +1,9 @@
 import { assert, describe, expect, it, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Alchemist from "alchemy/Alchemist";
+import { providerCommand } from "alchemy/Cli/commands/provider";
+import * as Contributions from "alchemy/Contributions";
+import * as Interaction from "alchemy/Interaction";
 import * as Command from "effect/cli/Command";
 import * as Flag from "effect/cli/Flag";
 import * as Context from "effect/Context";
@@ -7,10 +11,6 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
-import * as Alchemist from "@/Alchemist/index.ts";
-import { providerCommand } from "@/Cli/commands/provider.ts";
-import * as Contributions from "@/Contributions.ts";
-import * as Interaction from "@/Interaction.ts";
 
 interface Dependency {
   /** `package.json` of the dependency; omit to leave it uninstalled. */

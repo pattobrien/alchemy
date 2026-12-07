@@ -1,9 +1,6 @@
 import { existsSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 import * as Core from "@alchemy.run/test/Core";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Scope from "effect/Scope";
 /**
  * Repro rig for the "green destroy but leaked state" race (leaked
  * rpchttpteststack-* / rpcworkerbindingstack-* workers in the 2026-08-05
@@ -21,7 +18,10 @@ import * as Scope from "effect/Scope";
  * Run from packages/alchemy:
  *   bun test/State/destroy-consistency-repro.ts [files] [iterations]
  */
-import * as Alchemy from "@/index.ts";
+import * as Alchemy from "alchemy";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Scope from "effect/Scope";
 import { Bucket, TestLayers } from "../test.resources.ts";
 
 const FILES = Number(process.argv[2] ?? 16);

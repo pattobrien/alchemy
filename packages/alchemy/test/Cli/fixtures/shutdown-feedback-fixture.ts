@@ -1,12 +1,9 @@
+import { installShutdownFeedback, suppressInterruptMessages } from "alchemy/Cli/commands/errors";
 // Relative import (not `@/` alias) so this fixture runs as a bare bun/node
 // child without a paths-aware loader. Excluded from the test project's
 // typecheck (see tsconfig.test.json) because the relative path crosses
 // composite-project boundaries.
 import * as Effect from "effect/Effect";
-import {
-  installShutdownFeedback,
-  suppressInterruptMessages,
-} from "../../../src/Cli/commands/errors.ts";
 
 if (process.env.SHUTDOWN_FIXTURE_SUPPRESS === "1") {
   Effect.runSync(suppressInterruptMessages);

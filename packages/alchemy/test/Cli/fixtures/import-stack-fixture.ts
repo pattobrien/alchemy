@@ -1,6 +1,6 @@
+import { Stack } from "alchemy/Stack";
+import * as State from "alchemy/State";
 import * as Effect from "effect/Effect";
-import { Stack } from "@/Stack.ts";
-import * as State from "@/State/index.ts";
 import { TestLayers } from "../../test.resources.ts";
 
 export default Stack(

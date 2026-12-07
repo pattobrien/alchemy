@@ -1,4 +1,7 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { runtimeConfigProvider } from "alchemy/Runtime";
+import { packEnvValue } from "alchemy/RuntimeContext";
+import * as Telemetry from "alchemy/Telemetry";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -8,9 +11,6 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Redacted from "effect/Redacted";
-import { runtimeConfigProvider } from "@/Runtime.ts";
-import { packEnvValue } from "@/RuntimeContext.ts";
-import * as Telemetry from "@/Telemetry.ts";
 
 /** The backend's own OTLP destination, as a Worker would have it bound. */
 const backend = ConfigProvider.make((path) =>

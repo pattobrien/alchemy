@@ -1,9 +1,4 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as Context from "effect/Context";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 import {
   isPlainData,
   isPlainObject,
@@ -11,7 +6,12 @@ import {
   stripNullFields,
   stripUndefinedFields,
   unwrapRedacted,
-} from "@/Util/data";
+} from "alchemy/Util/data";
+import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 describe("data utilities", { tags: ["unit", "local"] }, () => {
   test("isPlainObject accepts object literals", () => {

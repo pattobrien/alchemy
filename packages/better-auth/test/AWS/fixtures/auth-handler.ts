@@ -1,4 +1,6 @@
 import * as Lambda from "@alchemy.run/aws/Lambda";
+import { BetterAuth } from "@alchemy.run/better-auth";
+import { Neon as NeonDatabase } from "@alchemy.run/better-auth/Neon";
 import * as Neon from "@alchemy.run/neon";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -6,8 +8,6 @@ import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import path from "pathe";
-import { BetterAuth } from "../../../src/index.ts";
-import { Neon as NeonDatabase } from "../../../src/Neon.ts";
 
 const main = path.resolve(import.meta.dirname, "auth-handler.ts");
 

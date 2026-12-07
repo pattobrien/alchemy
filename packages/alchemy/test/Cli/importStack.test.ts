@@ -1,6 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "@alchemy.run/test";
 import * as TestCore from "@alchemy.run/test/Core";
+import { Secrets, Stack, inMemoryState } from "alchemy";
+import * as Alchemist from "alchemy/Alchemist";
+import { authRegistryLayer, collectAuthProviders } from "alchemy/Alchemist/AuthRegistry";
+import { DEFAULT_ENTRYPOINT, importStack, StackModuleLoader } from "alchemy/Alchemist/Entrypoint";
+import { buildProviders } from "alchemy/Alchemist/Operations";
+import { evalStack } from "alchemy/EvalStack";
+import * as Interaction from "alchemy/Interaction";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,13 +15,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import path from "pathe";
-import { authRegistryLayer, collectAuthProviders } from "@/Alchemist/AuthRegistry.ts";
-import { DEFAULT_ENTRYPOINT, importStack, StackModuleLoader } from "@/Alchemist/Entrypoint.ts";
-import * as Alchemist from "@/Alchemist/index.ts";
-import { buildProviders } from "@/Alchemist/Operations.ts";
-import { Secrets, Stack, inMemoryState } from "@/index.ts";
-import * as Interaction from "@/Interaction.ts";
-import { evalStack } from "../../src/EvalStack";
 import { TestLayers } from "../test.resources";
 
 const fixtureAbsolutePath = fileURLToPath(

@@ -1,23 +1,14 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { describe, expect, it, test } from "@alchemy.run/test";
-import * as ByteSize from "effect/ByteSize";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Path from "effect/Path";
-import * as Redacted from "effect/Redacted";
-import { apply } from "@/Apply";
-import { provideFreshArtifactStore } from "@/Artifacts";
-import * as Plan from "@/Plan";
-import { make as makeStack } from "@/Stack";
-import { Stage } from "@/Stage";
-import { makeBucketState, type BucketObjects } from "@/State/BucketState.ts";
-import { LOCAL_STORE_FORMAT_FILE, localState, makeLocalState } from "@/State/LocalState.ts";
-import { StateStoreError } from "@/State/State.ts";
-import { encodeState, reviveState } from "@/State/StateEncoding.ts";
+import { apply } from "alchemy/Apply";
+import { provideFreshArtifactStore } from "alchemy/Artifacts";
+import * as Plan from "alchemy/Plan";
+import { make as makeStack } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { makeBucketState, type BucketObjects } from "alchemy/State/BucketState";
+import { LOCAL_STORE_FORMAT_FILE, localState, makeLocalState } from "alchemy/State/LocalState";
+import { StateStoreError } from "alchemy/State/State";
+import { encodeState, reviveState } from "alchemy/State/StateEncoding";
 import {
   isSealed,
   makeSealingCodec,
@@ -28,10 +19,19 @@ import {
   StateEncryption,
   type StateEncryptionService,
   stateCodec,
-} from "@/State/StateEncryption.ts";
-import { STATE_STORE_FORMAT, STORE_FORMAT_FILE } from "@/State/StoreFormat.ts";
-import { initialCwd } from "@/Util/Node.ts";
-import { PlatformServices } from "@/Util/PlatformServices";
+} from "alchemy/State/StateEncryption";
+import { STATE_STORE_FORMAT, STORE_FORMAT_FILE } from "alchemy/State/StoreFormat";
+import { initialCwd } from "alchemy/Util/Node";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
+import * as ByteSize from "effect/ByteSize";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Path from "effect/Path";
+import * as Redacted from "effect/Redacted";
 import { TestLayers, TestResource } from "../test.resources.ts";
 
 /**

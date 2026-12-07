@@ -1,3 +1,8 @@
+import { unwrapRpcHandlers } from "alchemy/Local/RpcSerialization";
+import type { RpcProxyApi } from "alchemy/Local/RpcServer";
+import { encodeSessionEnvironment, SESSION_ENV_PARAM } from "alchemy/Local/RpcServerEnvironment";
+import { layerServer, RpcSpawner } from "alchemy/Local/RpcSpawner";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 // Test fixture: boots an RpcSpawner, starts the dev sidecar, reconciles a
 // real DevServer through its Command.Dev provider group, prints the
 // dev-server pid, then idles until the test harness kills this parent process.
@@ -12,14 +17,6 @@ import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
-import { unwrapRpcHandlers } from "../../../src/Local/RpcSerialization.ts";
-import type { RpcProxyApi } from "../../../src/Local/RpcServer.ts";
-import {
-  encodeSessionEnvironment,
-  SESSION_ENV_PARAM,
-} from "../../../src/Local/RpcServerEnvironment.ts";
-import { layerServer, RpcSpawner } from "../../../src/Local/RpcSpawner.ts";
-import { PlatformServices } from "../../../src/Util/PlatformServices.ts";
 
 const sidecarEntry = process.argv[2];
 const providersUrl = process.argv[3];

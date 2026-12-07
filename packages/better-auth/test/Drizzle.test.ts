@@ -1,11 +1,11 @@
+import { BetterAuth, Database } from "@alchemy.run/better-auth";
+import { Drizzle } from "@alchemy.run/better-auth/Drizzle";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { RuntimeContext } from "alchemy";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { Drizzle } from "@/Drizzle.ts";
-import { BetterAuth, Database } from "@/index.ts";
 import * as schema from "./fixtures/drizzle-auth-schema.ts";
 
 describe("BetterAuth (drizzle)", { tags: ["unit", "local"] }, () => {

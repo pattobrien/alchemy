@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { runWorkflowTask, withWorkflowScope } from "alchemy/Workers/WorkflowFailure";
+import { makeWorkflowFailureCodec, terminalFailureMessage } from "alchemy/Workers/WorkflowFailure";
 import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Deferred from "effect/Deferred";
@@ -6,8 +8,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Scope from "effect/Scope";
-import { runWorkflowTask, withWorkflowScope } from "@/Workers/WorkflowFailure.ts";
-import { makeWorkflowFailureCodec, terminalFailureMessage } from "@/Workers/WorkflowFailure.ts";
 
 class Busy extends Data.TaggedError("Busy")<{
   attempt: number;

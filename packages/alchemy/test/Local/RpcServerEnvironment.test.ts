@@ -1,17 +1,17 @@
 import { describe, expect, it } from "@alchemy.run/test";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { AlchemyContext } from "@/AlchemyContext.ts";
+import { AlchemyContext } from "alchemy/AlchemyContext";
 import {
   fromEnv,
   layer,
   RPC_SERVER_ENVIRONMENT_KEY,
   type RpcServerEnvironment,
-} from "@/Local/RpcServerEnvironment.ts";
-import { Stack } from "@/Stack.ts";
-import { Stage } from "@/Stage.ts";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
+} from "alchemy/Local/RpcServerEnvironment";
+import { Stack } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 
 const sessionEnv = {
   alchemyContext: {

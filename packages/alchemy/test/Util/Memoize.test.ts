@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { cachedInScope } from "alchemy/Util/Memoize";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Scope from "effect/Scope";
-import { cachedInScope } from "@/Util/Memoize.ts";
 
 // `Effect.cached` runs the computation on the first caller's fiber, so
 // interrupting that caller while others wait fails every waiter with an

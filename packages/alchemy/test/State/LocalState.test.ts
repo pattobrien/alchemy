@@ -1,12 +1,12 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { STATE_STORE_VERSION } from "alchemy/State/HttpStateApi";
+import { makeLocalState } from "alchemy/State/LocalState";
+import type { ResourceState } from "alchemy/State/ResourceState";
+import { initialCwd } from "alchemy/Util/Node";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { STATE_STORE_VERSION } from "@/State/HttpStateApi.ts";
-import { makeLocalState } from "@/State/LocalState.ts";
-import type { ResourceState } from "@/State/ResourceState.ts";
-import { initialCwd } from "@/Util/Node.ts";
-import { PlatformServices } from "@/Util/PlatformServices";
 
 const resource = (
   fqn: string,
