@@ -17,6 +17,7 @@ export default defineConfig({
             "package.json",
             "tsconfig.json",
             { pattern: "packages/*/src/**/*.{ts,tsx}", base: "workspace" },
+            { pattern: "packages/alchemy/package.json", base: "workspace" },
             { pattern: "scripts/**/*.ts", base: "workspace" },
             { pattern: "pnpm-lock.yaml", base: "workspace" },
           ],
