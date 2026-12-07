@@ -6,7 +6,7 @@ name: Domain prover
 
 on:
   push:
-    branches: [main]
+    branches: [main, "measure/check-domain"]
     paths:
       - "packages/domain/**"
       - "examples/cloudflare-domain/packages/domain/**"
@@ -25,7 +25,7 @@ permissions:
 
 env:
   VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
-  VP_REMOTE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'read' || 'read-write' }}
+  VP_REMOTE_CACHE: "off"
   VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
   VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
@@ -52,6 +52,9 @@ jobs:
       - name: Setup the toolchain and install dependencies
         uses: ./.github/actions/setup
 
+      - name: Start the memory sampler
+        run: (peak=0; while true; do used=$(free -m | awk '/^Mem:/ {print $3}'); [ "$used" -gt "$peak" ] && peak=$used && echo "$peak" > "$RUNNER_TEMP/peak"; sleep 0.5; done) &
+
       - name: Run Domain prover tests
         run: vp run @alchemy.run/domain#test --coverage --shard=${{ matrix.part }}/4 --reporter=default --reporter=blob
         env:
@@ -61,6 +64,9 @@ jobs:
       - name: Run the bank example's domain tests
         if: matrix.part == 1
         run: vp run @bank/domain#test
+
+      - if: ${{ always() }}
+        run: echo "peak used memory $(cat "$RUNNER_TEMP/peak") MB of $(free -m | awk '/^Mem:/ {print $2}') MB" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -87,5 +93,11 @@ jobs:
           path: packages/domain/.vitest/blob
           merge-multiple: true
 
+      - name: Start the memory sampler
+        run: (peak=0; while true; do used=$(free -m | awk '/^Mem:/ {print $3}'); [ "$used" -gt "$peak" ] && peak=$used && echo "$peak" > "$RUNNER_TEMP/peak"; sleep 0.5; done) &
+
       - name: Every function and branch of the prover is run
         run: vp run @alchemy.run/domain#test --merge-reports --coverage
+
+      - if: ${{ always() }}
+        run: echo "peak used memory $(cat "$RUNNER_TEMP/peak") MB of $(free -m | awk '/^Mem:/ {print $2}') MB" | tee -a "$GITHUB_STEP_SUMMARY"
