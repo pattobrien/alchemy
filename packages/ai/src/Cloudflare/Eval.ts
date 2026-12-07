@@ -47,8 +47,8 @@ export const EvalQuickJS = (
   load(async () => {
     const { createInlineCodemodeSandbox } = await import("@earendil-works/pi-codemode/cloudflare");
     return createInlineCodemodeSandbox({
-      timeoutMs: options.timeoutMs ?? 60000,
-      interruptBudget: options.interruptBudget ?? 50000,
+      timeoutMs: options.timeoutMs ?? 60_000,
+      interruptBudget: options.interruptBudget ?? 50_000,
     });
   }).pipe(quickJSEvaluator, Layer.succeed(Eval));
 
