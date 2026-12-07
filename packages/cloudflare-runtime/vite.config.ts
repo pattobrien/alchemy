@@ -190,7 +190,8 @@ const exports: NonNullable<Exclude<UserConfig["exports"], boolean>> = {
     const entries: Array<[string, Record<string, string>]> = [];
     for (const chunk of chunks.es ?? []) {
       if (chunk.type !== "chunk" || !chunk.isEntry || !chunk.facadeModuleId) continue;
-      if (/\.d\.m?ts$/.test(chunk.fileName) || /\.worker\.ts$/.test(chunk.facadeModuleId)) continue;
+      if (/\.d\.m?ts$/.test(chunk.fileName) || chunk.facadeModuleId.endsWith(".worker.ts"))
+        continue;
       const source = relative(chunk.facadeModuleId);
       const module = source.replace(/^\.\/src\//, "").replace(/\.ts$/, "");
       if (PRIVATE.some((pattern) => pattern.test(module))) continue;
