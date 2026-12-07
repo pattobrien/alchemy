@@ -27,59 +27,49 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./AWS": "./src/AWS/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./EffectCluster": "./src/EffectCluster/index.ts",
-    "./GCP": "./src/GCP/index.ts",
-    "./Rivet": "./src/Rivet/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./AWS": {
+      "types": "./lib/AWS/index.d.ts",
+      "bun": "./src/AWS/index.ts",
+      "default": "./lib/AWS/index.js"
+    },
+    "./Cloudflare": {
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "default": "./lib/Cloudflare/index.js"
+    },
+    "./EffectCluster": {
+      "types": "./lib/EffectCluster/index.d.ts",
+      "bun": "./src/EffectCluster/index.ts",
+      "default": "./lib/EffectCluster/index.js"
+    },
+    "./GCP": {
+      "types": "./lib/GCP/index.d.ts",
+      "bun": "./src/GCP/index.ts",
+      "default": "./lib/GCP/index.js"
+    },
+    "./Rivet": {
+      "types": "./lib/Rivet/index.d.ts",
+      "bun": "./src/Rivet/index.ts",
+      "default": "./lib/Rivet/index.js"
+    },
+    "./Explore/internal/*": null,
+    "./Prove/internal/*": null,
+    "./Verify/internal/*": null,
+    "./internal": null,
+    "./*/internal": null,
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "exports": {
-      ".": {
-        "types": "./lib/index.d.ts",
-        "bun": "./src/index.ts",
-        "default": "./lib/index.js"
-      },
-      "./AWS": {
-        "types": "./lib/AWS/index.d.ts",
-        "bun": "./src/AWS/index.ts",
-        "default": "./lib/AWS/index.js"
-      },
-      "./Cloudflare": {
-        "types": "./lib/Cloudflare/index.d.ts",
-        "bun": "./src/Cloudflare/index.ts",
-        "default": "./lib/Cloudflare/index.js"
-      },
-      "./EffectCluster": {
-        "types": "./lib/EffectCluster/index.d.ts",
-        "bun": "./src/EffectCluster/index.ts",
-        "default": "./lib/EffectCluster/index.js"
-      },
-      "./GCP": {
-        "types": "./lib/GCP/index.d.ts",
-        "bun": "./src/GCP/index.ts",
-        "default": "./lib/GCP/index.js"
-      },
-      "./Rivet": {
-        "types": "./lib/Rivet/index.d.ts",
-        "bun": "./src/Rivet/index.ts",
-        "default": "./lib/Rivet/index.js"
-      },
-      "./Explore/internal/*": null,
-      "./Prove/internal/*": null,
-      "./Verify/internal/*": null,
-      "./internal": null,
-      "./*/internal": null,
-      "./*": {
-        "types": "./lib/*.d.ts",
-        "bun": "./src/*.ts",
-        "default": "./lib/*.js"
-      },
-      "./package.json": "./package.json"
-    },
     "access": "public"
   },
   "scripts": {
