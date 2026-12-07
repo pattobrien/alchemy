@@ -121,8 +121,6 @@
       "worker": "./src/Website/index.ts",
       "default": "./lib/Website/index.js"
     },
-    "./internal/*": null,
-    "./*/internal": null,
     "./*": {
       "types": "./lib/*.d.ts",
       "bun": "./src/*.ts",
@@ -132,7 +130,113 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./lib/index.d.ts",
+        "bun": "./src/index.ts",
+        "worker": "./src/index.ts",
+        "default": "./lib/index.js"
+      },
+      "./Bootstrap": {
+        "types": "./src/Bootstrap.ts",
+        "bun": "./src/Bootstrap.ts",
+        "default": "./src/Bootstrap.ts"
+      },
+      "./ActionGateway": {
+        "types": "./lib/ActionGateway/index.d.ts",
+        "bun": "./src/ActionGateway/index.ts",
+        "worker": "./src/ActionGateway/index.ts",
+        "default": "./lib/ActionGateway/index.js"
+      },
+      "./Agents": {
+        "types": "./lib/Agents/index.d.ts",
+        "bun": "./src/Agents/index.ts",
+        "worker": "./src/Agents/index.ts",
+        "default": "./lib/Agents/index.js"
+      },
+      "./Databases": {
+        "types": "./lib/Databases/index.d.ts",
+        "bun": "./src/Databases/index.ts",
+        "worker": "./src/Databases/index.ts",
+        "default": "./lib/Databases/index.js"
+      },
+      "./Functions": {
+        "types": "./lib/Functions/index.d.ts",
+        "bun": "./src/Functions/index.ts",
+        "worker": "./src/Functions/index.ts",
+        "default": "./lib/Functions/index.js"
+      },
+      "./GenAI": {
+        "types": "./lib/GenAI/index.d.ts",
+        "bun": "./src/GenAI/index.ts",
+        "worker": "./src/GenAI/index.ts",
+        "default": "./lib/GenAI/index.js"
+      },
+      "./Inference": {
+        "types": "./lib/Inference/index.d.ts",
+        "bun": "./src/Inference/index.ts",
+        "worker": "./src/Inference/index.ts",
+        "default": "./lib/Inference/index.js"
+      },
+      "./Insights": {
+        "types": "./lib/Insights/index.d.ts",
+        "bun": "./src/Insights/index.ts",
+        "worker": "./src/Insights/index.ts",
+        "default": "./lib/Insights/index.js"
+      },
+      "./Kubernetes": {
+        "types": "./lib/Kubernetes/index.d.ts",
+        "bun": "./src/Kubernetes/index.ts",
+        "worker": "./src/Kubernetes/index.ts",
+        "default": "./lib/Kubernetes/index.js"
+      },
+      "./Monitoring": {
+        "types": "./lib/Monitoring/index.d.ts",
+        "bun": "./src/Monitoring/index.ts",
+        "worker": "./src/Monitoring/index.ts",
+        "default": "./lib/Monitoring/index.js"
+      },
+      "./Sandboxes": {
+        "types": "./lib/Sandboxes/index.d.ts",
+        "bun": "./src/Sandboxes/index.ts",
+        "worker": "./src/Sandboxes/index.ts",
+        "default": "./lib/Sandboxes/index.js"
+      },
+      "./Security": {
+        "types": "./lib/Security/index.d.ts",
+        "bun": "./src/Security/index.ts",
+        "worker": "./src/Security/index.ts",
+        "default": "./lib/Security/index.js"
+      },
+      "./Spaces": {
+        "types": "./lib/Spaces/index.d.ts",
+        "bun": "./src/Spaces/index.ts",
+        "worker": "./src/Spaces/index.ts",
+        "default": "./lib/Spaces/index.js"
+      },
+      "./VectorDB": {
+        "types": "./lib/VectorDB/index.d.ts",
+        "bun": "./src/VectorDB/index.ts",
+        "worker": "./src/VectorDB/index.ts",
+        "default": "./lib/VectorDB/index.js"
+      },
+      "./Website": {
+        "types": "./lib/Website/index.d.ts",
+        "bun": "./src/Website/index.ts",
+        "worker": "./src/Website/index.ts",
+        "default": "./lib/Website/index.js"
+      },
+      "./internal/*": null,
+      "./*/internal": null,
+      "./*": {
+        "types": "./lib/*.d.ts",
+        "bun": "./src/*.ts",
+        "worker": "./src/*.ts",
+        "default": "./lib/*.js"
+      },
+      "./package.json": "./package.json"
+    }
   },
   "scripts": {
     "check": "vp check",
