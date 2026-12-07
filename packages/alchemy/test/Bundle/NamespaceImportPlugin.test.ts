@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@alchemy.run/test";
-import { collectNamespaceImportEdits } from "@/Bundle/NamespaceImportPlugin";
+import { collectNamespaceImportEdits } from "alchemy/Bundle/NamespaceImportPlugin";
 
 const isAlchemy = (specifier: string) => /^(alchemy|@alchemy\.run\/[^/]+)(\/|$)/.test(specifier);
 

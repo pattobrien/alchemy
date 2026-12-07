@@ -3,19 +3,19 @@ import * as Test from "@alchemy.run/test/Alchemy";
 import type { TestApi as BunTestApi } from "@alchemy.run/test/Bun";
 import * as TestCore from "@alchemy.run/test/Core";
 import type { TestApi as VitestTestApi } from "@alchemy.run/test/Vitest";
+import * as Alchemy from "alchemy";
+import * as Deploy from "alchemy/Deploy";
+import * as Destroy from "alchemy/Destroy";
+import * as Output from "alchemy/Output";
+import * as Plan from "alchemy/Plan";
+import { Stage } from "alchemy/Stage";
+import * as State from "alchemy/State";
 import * as Cause from "effect/Cause";
 import type { ConfigError } from "effect/Config";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as EffectExit from "effect/Exit";
 import * as Layer from "effect/Layer";
-import * as Deploy from "@/Deploy.ts";
-import * as Destroy from "@/Destroy.ts";
-import * as Alchemy from "@/index.ts";
-import * as Output from "@/Output.ts";
-import * as Plan from "@/Plan.ts";
-import { Stage } from "@/Stage.ts";
-import * as State from "@/State/index.ts";
 import { TestLayers, TestResource } from "./test.resources.ts";
 
 // These tests are compile-time assertions: they verify that the

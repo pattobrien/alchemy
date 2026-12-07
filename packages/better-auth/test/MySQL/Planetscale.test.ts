@@ -1,12 +1,12 @@
+import { BetterAuth, Database } from "@alchemy.run/better-auth";
+import { applyMigrations } from "@alchemy.run/better-auth/Migrate";
+import { MySQL } from "@alchemy.run/better-auth/MySQL";
 import * as Planetscale from "@alchemy.run/planetscale";
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { RuntimeContext } from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-import { BetterAuth, Database } from "@/index.ts";
-import { applyMigrations } from "@/Migrate.ts";
-import { MySQL } from "@/MySQL.ts";
 
 const { test } = Test.make({ providers: Planetscale.providers() });
 

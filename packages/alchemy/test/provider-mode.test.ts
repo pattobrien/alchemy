@@ -1,13 +1,9 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import type { ResourceAnnotated, ResourceStatusChanged } from "@/Events.ts";
-import * as LocalProvider from "@/Local/LocalProvider.ts";
-import * as Provider from "@/Provider.ts";
-import { remote, type ProviderMode } from "@/ProviderMode.ts";
+import type { ResourceAnnotated, ResourceStatusChanged } from "alchemy/Events";
+import * as LocalProvider from "alchemy/Local/LocalProvider";
+import * as Provider from "alchemy/Provider";
+import { remote, type ProviderMode } from "alchemy/ProviderMode";
 /**
  * First-class local vs live provider modes.
  *
@@ -26,10 +22,14 @@ import { remote, type ProviderMode } from "@/ProviderMode.ts";
  * instanceId-guarded delete, invalidate, stop hook) by driving the generated
  * provider service directly.
  */
-import { Cli } from "@/Report.ts";
-import { Resource } from "@/Resource";
-import { Stack } from "@/Stack";
-import { State, type ResourceState } from "@/State";
+import { Cli } from "alchemy/Report";
+import { Resource } from "alchemy/Resource";
+import { Stack } from "alchemy/Stack";
+import { State, type ResourceState } from "alchemy/State";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import {
   Bucket,
   inDev,

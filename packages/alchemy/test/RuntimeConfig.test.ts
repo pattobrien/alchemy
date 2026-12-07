@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { runtimeConfigProvider } from "alchemy/Runtime";
+import { packEnvValue, unwrapRedactedMarker } from "alchemy/RuntimeContext";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-import { runtimeConfigProvider } from "@/Runtime.ts";
-import { packEnvValue, unwrapRedactedMarker } from "@/RuntimeContext.ts";
 
 // Strings a user can put in a Worker `env` prop, a dashboard or a host
 // environment that `JSON.parse` would turn into something else (#2269,

@@ -1,10 +1,10 @@
 /** @jsxRuntime automatic */
 /** @jsxImportSource @alchemy.run/sigil */
 import { Box } from "@alchemy.run/sigil";
+import { Status } from "alchemy/Cli/components/ui/index";
+import { makeNonInteractive } from "alchemy/Interaction";
 import { runMain } from "alchemy/Util/PlatformServices";
 import * as Effect from "effect/Effect";
-import { Status } from "../../../src/Cli/components/ui/Feedback";
-import { makeNonInteractive } from "../../../src/Interaction";
 
 Effect.gen(function* () {
   const service = makeNonInteractive({ colors: false, unicode: false });

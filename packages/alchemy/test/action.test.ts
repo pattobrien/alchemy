@@ -1,21 +1,21 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Option from "effect/Option";
-import * as Ref from "effect/Ref";
-import { Action } from "@/Action";
-import * as Plan from "@/Plan";
-import * as Stack from "@/Stack";
-import { Stage } from "@/Stage";
+import { Action } from "alchemy/Action";
+import * as Plan from "alchemy/Plan";
+import * as Stack from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
 import {
   InMemoryService,
   inMemoryState,
   State,
   type ActionState,
   type RanActionState,
-} from "@/State";
+} from "alchemy/State";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Ref from "effect/Ref";
 import { Bucket, TestLayers } from "./test.resources";
 
 const TEST_STACK = "task-test";
@@ -102,7 +102,7 @@ describe("Plan", { tags: ["unit", "local"] }, () => {
       const Sync = Action("Sync", (_: { table: string }) => Effect.succeed({ rows: 1 }));
 
       // Pre-seed a `ran` row with a hash that matches { table: "users" }.
-      const { hashInput } = yield* Effect.promise(() => import("@/Util/sha256"));
+      const { hashInput } = yield* Effect.promise(() => import("alchemy/Util/sha256"));
       const inputHash = yield* hashInput({ table: "users" });
       yield* seed({
         Sync: {
@@ -132,7 +132,7 @@ describe("Plan", { tags: ["unit", "local"] }, () => {
     Effect.gen(function* () {
       const Sync = Action("Sync", (_: { table: string }) => Effect.succeed({ rows: 1 }));
 
-      const { hashInput } = yield* Effect.promise(() => import("@/Util/sha256"));
+      const { hashInput } = yield* Effect.promise(() => import("alchemy/Util/sha256"));
       const oldHash = yield* hashInput({ table: "users" });
       yield* seed({
         Sync: {
@@ -162,7 +162,7 @@ describe("Plan", { tags: ["unit", "local"] }, () => {
     Effect.gen(function* () {
       const Sync = Action("Sync", (_: { table: string }) => Effect.succeed({ rows: 1 }));
 
-      const { hashInput } = yield* Effect.promise(() => import("@/Util/sha256"));
+      const { hashInput } = yield* Effect.promise(() => import("alchemy/Util/sha256"));
       const inputHash = yield* hashInput({ table: "users" });
       yield* seed({
         Sync: {
@@ -191,7 +191,7 @@ describe("Plan", { tags: ["unit", "local"] }, () => {
   test(
     "task removed from stack -> taskDeletions",
     Effect.gen(function* () {
-      const { hashInput } = yield* Effect.promise(() => import("@/Util/sha256"));
+      const { hashInput } = yield* Effect.promise(() => import("alchemy/Util/sha256"));
       const inputHash = yield* hashInput({ table: "users" });
       yield* seed({
         Sync: {

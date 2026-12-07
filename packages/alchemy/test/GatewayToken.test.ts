@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { originOf, originToken } from "alchemy/Gateway/Token";
 import * as Effect from "effect/Effect";
 import * as TestClock from "effect/testing/TestClock";
-import { originOf, originToken } from "@/Gateway/Token.ts";
 
 // A gateway's secret is 32 random bytes in hex; HS256 needs at least 32 bytes of key.
 const secret = "the-gateway-secret".padEnd(64, "0");

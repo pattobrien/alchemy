@@ -1,11 +1,11 @@
 import { format } from "node:util";
 import { expect, it } from "@alchemy.run/test";
+import * as Alchemist from "alchemy/Alchemist";
+import { AuthError } from "alchemy/Auth/AuthProvider";
+import { handleCliErrors } from "alchemy/Cli/commands/errors";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
-import * as Alchemist from "@/Alchemist/index.ts";
-import { AuthError } from "@/Auth/AuthProvider.ts";
-import { handleCliErrors } from "@/Cli/commands/errors.ts";
 
 it.effect(
   "renders auth failures as user-facing CLI errors",

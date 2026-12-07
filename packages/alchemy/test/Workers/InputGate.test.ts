@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { makeInputGate, type InputGateShape } from "alchemy/Workers/InputGate";
 import * as Effect from "effect/Effect";
-import { makeInputGate, type InputGateShape } from "@/Workers/InputGate.ts";
 
 // A key-value store whose every operation is an async round trip, like
 // Rivet's: each one waits a few milliseconds before it settles.

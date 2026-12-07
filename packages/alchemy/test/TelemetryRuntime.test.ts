@@ -1,4 +1,12 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { runtimeConfigProvider } from "alchemy/Runtime";
+import { packEnvValue } from "alchemy/RuntimeContext";
+import {
+  buildEventTelemetry,
+  EXPORTERS_KEY,
+  registerSigner,
+  SERVICE_NAME_KEY,
+} from "alchemy/TelemetryRuntime";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -8,14 +16,6 @@ import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Redacted from "effect/Redacted";
-import { runtimeConfigProvider } from "@/Runtime.ts";
-import { packEnvValue } from "@/RuntimeContext.ts";
-import {
-  buildEventTelemetry,
-  EXPORTERS_KEY,
-  registerSigner,
-  SERVICE_NAME_KEY,
-} from "@/TelemetryRuntime.ts";
 
 const runEvent = (
   provider: ConfigProvider.ConfigProvider,

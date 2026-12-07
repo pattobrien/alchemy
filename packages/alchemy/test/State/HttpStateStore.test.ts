@@ -1,4 +1,11 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import {
+  checkHttpStateStoreAuth,
+  describeStateStoreFailure,
+  makeHttpStateStore,
+} from "alchemy/State/HttpStateStore";
+import { passphraseEncryption } from "alchemy/State/PassphraseEncryption";
+import { stateCodec } from "alchemy/State/StateEncryption";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as HttpApiError from "effect/http-api/HttpApiError";
@@ -10,13 +17,6 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Redacted from "effect/Redacted";
 import * as TestClock from "effect/testing/TestClock";
-import {
-  checkHttpStateStoreAuth,
-  describeStateStoreFailure,
-  makeHttpStateStore,
-} from "@/State/HttpStateStore.ts";
-import { passphraseEncryption } from "@/State/PassphraseEncryption.ts";
-import { stateCodec } from "@/State/StateEncryption.ts";
 
 /**
  * Hermetic tests driven by the production failure modes observed in
