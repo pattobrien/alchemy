@@ -200,16 +200,6 @@ export const source = {
   },
 } satisfies { rules: Rules };
 
-export const testFilePatterns = ["**/test/**", "**/*.test.ts", "**/*.test.tsx"];
-
-// Tests are type-checked, but the source rules do not apply to them.
-export const tests: { rules: Rules } = {
-  rules: {
-    ...Object.fromEntries(Object.keys(source.rules).map((rule) => [rule, "off" as const])),
-    "no-restricted-imports": "off",
-  },
-};
-
 export const apiDocs: { rules: Rules } = {
   rules: { "alchemy/api-jsdoc-layout": "error" },
 };
