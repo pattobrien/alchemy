@@ -67,22 +67,34 @@ export const bindLimrun = Effect.gen(function* () {
   );
   if (!globalThis.__ALCHEMY_RUNTIME__) {
     const host = yield* Binding.Host;
-    if (host === undefined) return authorizeWith(Layer.effect(Credentials, deployer));
+    if (host === undefined) return deployer.pipe(Layer.effect(Credentials), authorizeWith);
   }
   const config = Effect.flatten(deployer).pipe(orDieCredentialsUnavailable("Limrun"));
   const apiKey = yield* Output.named(
-    Output.fromEffect(Effect.map(config, (resolved) => resolved.apiKey)),
+    config.pipe(
+      Effect.map((resolved) => resolved.apiKey),
+      Output.fromEffect,
+    ),
     "LIMRUN_API_KEY",
   ).asEffect();
   const baseUrl = yield* Output.named(
-    Output.fromEffect(Effect.map(config, (resolved) => resolved.baseUrl)),
+    config.pipe(
+      Effect.map((resolved) => resolved.baseUrl),
+      Output.fromEffect,
+    ),
     "LIMRUN_BASE_URL",
   ).asEffect();
   const stsBaseUrl = yield* Output.named(
-    Output.fromEffect(Effect.map(config, (resolved) => resolved.stsBaseUrl)),
+    config.pipe(
+      Effect.map((resolved) => resolved.stsBaseUrl),
+      Output.fromEffect,
+    ),
     "LIMRUN_STS_BASE_URL",
   ).asEffect();
-  return authorizeWith(Layer.succeed(Credentials, Effect.all({ apiKey, baseUrl, stsBaseUrl })));
+  return Effect.all({ apiKey, baseUrl, stsBaseUrl }).pipe(
+    Layer.succeed(Credentials),
+    authorizeWith,
+  );
 });
 
 const decodeOwnerLabels = Schema.decodeUnknownEffect(

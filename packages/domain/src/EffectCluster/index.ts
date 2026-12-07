@@ -93,9 +93,11 @@ const connectTo = (namespace: Namespace, key: string, subscription: Subscription
     const socket = yield* request.upgrade;
     const writer = yield* socket.writer;
     // The client closed: stop the read.
-    const closed = Effect.scoped(
-      Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull)),
-    ).pipe(Effect.ignore);
+    const closed = socket.reader.pipe(
+      Effect.flatMap(({ pull }) => Effect.forever(pull)),
+      Effect.scoped,
+      Effect.ignore,
+    );
     yield* Effect.raceFirst(
       frames.pipe(
         Stream.runForEach((frame) =>

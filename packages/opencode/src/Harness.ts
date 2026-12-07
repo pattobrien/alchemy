@@ -490,10 +490,13 @@ export const Harness = <
     // Resolve every model and tool implementation here, where their Layers
     // (and the bindings those declare) are provided.
     const models = yield* Effect.forEach(options.models, (model) =>
-      Effect.map(Effect.service(model as Context.Key<unknown, ModelService>), (service) => ({
-        model,
-        service,
-      })),
+      (model as Context.Key<unknown, ModelService>).pipe(
+        Effect.service,
+        Effect.map((service) => ({
+          model,
+          service,
+        })),
+      ),
     );
     // A tool is reached directly or from a program, by where it is listed.
     const every: ReadonlyArray<Listed> = options.tools ?? [];
@@ -531,23 +534,31 @@ export const Harness = <
     // A tool tag is whatever its Layer provided: one of OpenCode's own
     // tools, or a tool of yours.
     const tags = yield* Effect.forEach(refs.filter(isToolTag), (tool) =>
-      Effect.flatMap(
-        Effect.service(tool as unknown as Context.Key<unknown, ToolTagService>),
-        (impl): Effect.Effect<{ key: string; native?: string; own?: Resolved }> => {
-          if (impl.kind === "tool") {
-            return Effect.succeed({
-              key: tool.key,
-              own: { tool: { toolName: tool.toolName, spec: impl.spec }, handler: impl.handler },
-            });
-          }
-          return impl.engine === ENGINE
-            ? Effect.succeed({ key: tool.key, native: impl.tool as string })
-            : Effect.die(
-                new OpenCodeError({
-                  message: `AI.Tool/${tool.toolName} was given ${impl.engine}'s tool, which only runs on that harness. Provide an OpenCode Layer for it (OpenCode.CodingTools) or your own.`,
-                }),
-              );
-        },
+      (tool as unknown as Context.Key<unknown, ToolTagService>).pipe(
+        Effect.service,
+        Effect.flatMap(
+          (
+            impl,
+          ): Effect.Effect<{
+            key: string;
+            native?: string;
+            own?: Resolved;
+          }> => {
+            if (impl.kind === "tool") {
+              return Effect.succeed({
+                key: tool.key,
+                own: { tool: { toolName: tool.toolName, spec: impl.spec }, handler: impl.handler },
+              });
+            }
+            return impl.engine === ENGINE
+              ? Effect.succeed({ key: tool.key, native: impl.tool as string })
+              : Effect.die(
+                  new OpenCodeError({
+                    message: `AI.Tool/${tool.toolName} was given ${impl.engine}'s tool, which only runs on that harness. Provide an OpenCode Layer for it (OpenCode.CodingTools) or your own.`,
+                  }),
+                );
+          },
+        ),
       ),
     );
     const nativeOf = new Map(tags.flatMap((tag) => (tag.native ? [[tag.key, tag.native]] : [])));
@@ -571,9 +582,9 @@ export const Harness = <
         (server) => server.serverName,
       ),
       (server) =>
-        Effect.map(
-          Effect.service(server as Context.Key<unknown, McpServerService>),
-          ({ client }) => ({ server, client }),
+        (server as Context.Key<unknown, McpServerService>).pipe(
+          Effect.service,
+          Effect.map(({ client }) => ({ server, client })),
         ),
     );
     const captured = yield* Effect.context<never>();
@@ -1407,29 +1418,31 @@ export const Harness = <
             last = key;
             return [next];
           });
-          return Stream.concat(
-            Stream.fromIterableEffect(status),
-            Stream.fromAsyncIterable(
-              client.experimental.session.log({ sessionID, follow: true }),
-              (cause) => failureOf("log", cause),
-            ).pipe(
-              Stream.mapEffect((event) =>
-                Effect.gen(function* () {
-                  // Everything stored has been read: what follows is live.
-                  if ((event as LogEvent).type === "log.synced") {
-                    live = true;
-                    return yield* status;
-                  }
-                  const folded = fold(event as LogEvent);
-                  const events: Array<SessionEvent> = [];
-                  if (folded?.entry !== undefined && folded.entry.seq > after) {
-                    events.push({ type: "item", ...folded.entry });
-                  }
-                  if (live && folded?.status === true) events.push(...(yield* status));
-                  return events;
-                }),
+          return status.pipe(
+            Stream.fromIterableEffect,
+            Stream.concat(
+              Stream.fromAsyncIterable(
+                client.experimental.session.log({ sessionID, follow: true }),
+                (cause) => failureOf("log", cause),
+              ).pipe(
+                Stream.mapEffect((event) =>
+                  Effect.gen(function* () {
+                    // Everything stored has been read: what follows is live.
+                    if ((event as LogEvent).type === "log.synced") {
+                      live = true;
+                      return yield* status;
+                    }
+                    const folded = fold(event as LogEvent);
+                    const events: Array<SessionEvent> = [];
+                    if (folded?.entry !== undefined && folded.entry.seq > after) {
+                      events.push({ type: "item", ...folded.entry });
+                    }
+                    if (live && folded?.status === true) events.push(...(yield* status));
+                    return events;
+                  }),
+                ),
+                Stream.flatMap((events) => Stream.fromIterable(events)),
               ),
-              Stream.flatMap((events) => Stream.fromIterable(events)),
             ),
           );
         }),
@@ -1575,10 +1588,9 @@ export const Harness = <
             use((client) => client.session.inbox.cancel({ sessionID, inboxID: id }), "withdraw"),
           ),
         events: (eventOptions) =>
-          Stream.unwrap(
-            Effect.map(sessionIdOf(sessionName), (sessionID) =>
-              eventsOf(sessionID, eventOptions?.after ?? 0),
-            ),
+          sessionIdOf(sessionName).pipe(
+            Effect.map((sessionID) => eventsOf(sessionID, eventOptions?.after ?? 0)),
+            Stream.unwrap,
           ),
         history: (historyOptions = {}) =>
           Effect.gen(function* () {

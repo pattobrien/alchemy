@@ -314,10 +314,10 @@ export const serve = Effect.fnUntraced(function* (
     const response = yield* answerFramed(
       request.method === "GET"
         ? Effect.succeed(target)
-        : Effect.map(
+        : decodeFramedRequest(request).pipe(
             // Arguments that can't be read are the gateway's failure, not the binding's.
-            Effect.orDie(decodeFramedRequest(request)),
-            (args) => Reflect.apply(target, owner, args),
+            Effect.orDie,
+            Effect.map((args) => Reflect.apply(target, owner, args)),
           ),
       { early: options?.answerEarly },
     ).pipe(Effect.provideContext(services));

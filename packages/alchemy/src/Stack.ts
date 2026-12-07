@@ -320,7 +320,8 @@ export const build = <ROut = never>(options: MakeStackProps<ROut>) =>
         Layer.provideMerge(
           Option.match(stateScope, {
             onNone: () => state,
-            onSome: (stateScope) => Layer.effectContext(Layer.buildWithScope(state, stateScope)),
+            onSome: (stateScope) =>
+              state.pipe(Layer.buildWithScope(stateScope), Layer.effectContext),
           }),
         ),
         Layer.provideMerge(stackConfigLayer(options.secrets)),

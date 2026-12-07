@@ -34,13 +34,16 @@ export const processTrace: TraceParent = fromEnv() ?? {
 };
 
 /** The caller's current span, if it is in one. */
-export const currentTraceParent: Effect.Effect<TraceParent | undefined> = Effect.map(
-  Effect.option(Effect.currentParentSpan),
-  Option.match({
-    onNone: () => undefined,
-    onSome: (span) => ({ traceId: span.traceId, spanId: span.spanId }),
-  }),
-);
+export const currentTraceParent: Effect.Effect<TraceParent | undefined> =
+  Effect.currentParentSpan.pipe(
+    Effect.option,
+    Effect.map(
+      Option.match({
+        onNone: () => undefined,
+        onSome: (span) => ({ traceId: span.traceId, spanId: span.spanId }),
+      }),
+    ),
+  );
 
 /**
  * {@link TRACE_PARENT_ENV} for a child process: the current span, or this

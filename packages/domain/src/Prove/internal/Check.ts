@@ -337,7 +337,7 @@ export const rules = (aggregate: Aggregate.Any): Readonly<Record<string, Kept["h
         (moved: Moved) => {
           const { context, ...step } = moved;
           const made = holds(step);
-          return Effect.isEffect(made) ? Effect.runSync(Effect.provide(made, context)) : made;
+          return Effect.isEffect(made) ? made.pipe(Effect.provide(context), Effect.runSync) : made;
         },
       ]),
     ),
