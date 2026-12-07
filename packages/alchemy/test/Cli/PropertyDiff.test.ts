@@ -1,13 +1,13 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
 import {
   formatDeclaredPropertyYaml,
   formatDriftPropertyYaml,
   formatYamlLines,
-} from "@/Cli/PropertyDiff.ts";
-import * as Output from "@/Output.ts";
+} from "alchemy/Cli/PropertyDiff";
+import * as Output from "alchemy/Output";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
 
 describe("YAML property display", { tags: ["unit", "local"] }, () => {
   test("preserves nested create properties", () => {

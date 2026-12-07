@@ -1,7 +1,5 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 /**
  * `--force` must refresh stale bound attributes.
  *
@@ -14,12 +12,14 @@ import * as Layer from "effect/Layer";
  * stable and baked their persisted attrs into consumers' plan props, so a
  * consumer kept stale values even under `--force`.
  */
-import { apply } from "@/Apply";
-import { provideFreshArtifactStore } from "@/Artifacts";
-import * as Plan from "@/Plan";
-import * as Stack from "@/Stack";
-import { Stage } from "@/Stage";
-import { InMemoryService, State, type ResourceState } from "@/State";
+import { apply } from "alchemy/Apply";
+import { provideFreshArtifactStore } from "alchemy/Artifacts";
+import * as Plan from "alchemy/Plan";
+import * as Stack from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { InMemoryService, State, type ResourceState } from "alchemy/State";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { BindingTarget, TestLayers, TestResource } from "./test.resources.ts";
 
 const { test } = Test.make({

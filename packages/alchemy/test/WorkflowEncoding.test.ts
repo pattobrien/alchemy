@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { decodeResult, encodeResult } from "alchemy/WorkflowEncoding";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -6,7 +7,6 @@ import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import * as SchemaGetter from "effect/SchemaGetter";
 import { Workflow } from "effect/workflow";
-import { decodeResult, encodeResult } from "@/WorkflowEncoding.ts";
 
 const workflow = <Success extends Schema.Top, Error extends Schema.Top = Schema.Never>(
   success: Success,

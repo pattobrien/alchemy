@@ -1,12 +1,5 @@
 import { describe, expect, it } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Cause from "effect/Cause";
-import * as Context from "effect/Context";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Fiber from "effect/Fiber";
-import * as Layer from "effect/Layer";
-import * as Stream from "effect/Stream";
 /**
  * What each part of a runtime can reach is recorded from its build, never
  * declared (src/CapabilityGraph.ts):
@@ -17,7 +10,7 @@ import * as Stream from "effect/Stream";
  *   `serviceOption`;
  * - a runtime built at plan time stores what its terms reach on the stack.
  */
-import * as Binding from "@/Binding.ts";
+import * as Binding from "alchemy/Binding";
 import {
   calling,
   CapabilityGraph,
@@ -32,11 +25,18 @@ import {
   recordAcquisition,
   refer,
   standsFor,
-} from "@/CapabilityGraph.ts";
-import { Platform } from "@/Platform.ts";
-import * as Provider from "@/Provider.ts";
-import type { Resource } from "@/Resource.ts";
-import { InMemoryService, State } from "@/State/index.ts";
+} from "alchemy/CapabilityGraph";
+import { Platform } from "alchemy/Platform";
+import * as Provider from "alchemy/Provider";
+import type { Resource } from "alchemy/Resource";
+import { InMemoryService, State } from "alchemy/State";
+import * as Cause from "effect/Cause";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as Stream from "effect/Stream";
 import { ModalResource, ProbeBinding, ProbeBindingLive, TestLayers } from "./test.resources.ts";
 
 class Jobs extends Context.Service<Jobs, { readonly run: Effect.Effect<void> }>()("test/Jobs") {}

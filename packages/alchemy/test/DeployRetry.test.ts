@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import * as DeployRetry from "alchemy/DeployRetry";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import * as DeployRetry from "@/DeployRetry";
 
 // Errors carrying distilled's marks the way its error classes do.
 const marked = (tag: string, categories: string[], fields: object = {}) => ({

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { stateCommand, storeOptionFlags } from "alchemy/Cli/commands/state";
+import type * as Contributions from "alchemy/Contributions";
 import * as Flag from "effect/cli/Flag";
 import * as Effect from "effect/Effect";
-import { stateCommand, storeOptionFlags } from "@/Cli/commands/state.ts";
-import type * as Contributions from "@/Contributions.ts";
 
 const provider = (
   name: string,

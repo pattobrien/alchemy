@@ -1,16 +1,16 @@
 import { expect, it } from "@alchemy.run/test";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
-import { AuthError } from "@/Auth/AuthProvider.ts";
+import { AuthError } from "alchemy/Auth/AuthProvider";
 import {
   getEnv,
   getEnvRedacted,
   getEnvRedactedRequired,
   getEnvRequired,
   mapPromptCancellation,
-} from "@/Auth/Env.ts";
-import { TerminalCancelled } from "@/Interaction.ts";
+} from "alchemy/Auth/Env";
+import { TerminalCancelled } from "alchemy/Interaction";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
 
 const provideConfig = (values: Record<string, unknown>) =>
   Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromUnknown(values));

@@ -1,9 +1,9 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import * as Provider from "alchemy/Provider";
+import { Random, RandomProvider } from "alchemy/Random";
+import { inMemoryState } from "alchemy/State";
 import * as Effect from "effect/Effect";
-import * as Provider from "@/Provider";
-import { Random, RandomProvider } from "@/Random";
-import { inMemoryState } from "@/State";
 
 const { test } = Test.make({
   providers: RandomProvider(),

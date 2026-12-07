@@ -1,3 +1,6 @@
+import { BetterAuth, BetterAuthMigrationError, Database } from "@alchemy.run/better-auth";
+import { applyMigrations, schemaFingerprint } from "@alchemy.run/better-auth/Migrate";
+import { SQLite } from "@alchemy.run/better-auth/SQLite";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import { AlchemyContext, RuntimeContext } from "alchemy";
@@ -5,9 +8,6 @@ import { organization } from "better-auth/plugins/organization";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Result from "effect/Result";
-import { BetterAuth, BetterAuthMigrationError, Database } from "@/index.ts";
-import { applyMigrations, schemaFingerprint } from "@/Migrate.ts";
-import { SQLite } from "@/SQLite.ts";
 
 const baseOptions = {
   baseURL: "http://localhost:3000",

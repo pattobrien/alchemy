@@ -1,3 +1,4 @@
+import { BetterAuth, Memory } from "@alchemy.run/better-auth";
 /**
  * Compile-time probe: `yield* BetterAuth({...})` composes inside a
  * `Cloudflare.Worker` impl when the Database layer is provided on the
@@ -8,7 +9,6 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { BetterAuth, Memory } from "../../src/index.ts";
 
 export default class ProbeWorker extends Cloudflare.Worker<ProbeWorker>()(
   "ProbeWorker",

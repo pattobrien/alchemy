@@ -1,10 +1,5 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Cause from "effect/Cause";
-import * as Data from "effect/Data";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Layer from "effect/Layer";
 /**
  * Destroy robustness: a destroy (or the GC phase of a deploy) must delete
  * everything it can, aggregate every failure, and never let one bad row
@@ -19,10 +14,15 @@ import * as Layer from "effect/Layer";
  *    the provider the row cannot be deleted anyway
  *  - an attr-less row whose `read` recovery fails must not block siblings
  */
-import { onEvent, type ApplyEvent } from "@/Events.ts";
-import { MissingProviderError } from "@/Provider";
-import { Stack } from "@/Stack";
-import { State, type ResourceState } from "@/State";
+import { onEvent, type ApplyEvent } from "alchemy/Events";
+import { MissingProviderError } from "alchemy/Provider";
+import { Stack } from "alchemy/Stack";
+import { State, type ResourceState } from "alchemy/State";
+import * as Cause from "effect/Cause";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Layer from "effect/Layer";
 import { TestLayers, TestResource, TestResourceHooks } from "./test.resources.ts";
 
 class Refused extends Data.TaggedError("Refused")<{ message: string }> {}

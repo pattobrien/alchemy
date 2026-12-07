@@ -1,4 +1,12 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { Unowned, Unresolved } from "alchemy/AdoptPolicy";
+import {
+  registerRpcErrorClasses,
+  unwrapRpcHandlers,
+  wrapRpcHandlers,
+  type RpcWrapped,
+} from "alchemy/Local/RpcSerialization";
+import * as Output from "alchemy/Output";
 import * as Cause from "effect/Cause";
 import * as Data from "effect/Data";
 import * as Duration from "effect/Duration";
@@ -6,14 +14,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Redacted from "effect/Redacted";
 import * as Stream from "effect/Stream";
-import { Unowned, Unresolved } from "@/AdoptPolicy.ts";
-import {
-  registerRpcErrorClasses,
-  unwrapRpcHandlers,
-  wrapRpcHandlers,
-  type RpcWrapped,
-} from "@/Local/RpcSerialization.ts";
-import * as Output from "@/Output.ts";
 
 class RpcRegisteredError extends Data.TaggedError("RpcRegisteredError")<{
   readonly message: string;

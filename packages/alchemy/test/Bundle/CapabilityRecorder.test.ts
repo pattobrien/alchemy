@@ -1,9 +1,9 @@
 import { expect, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Bundle from "alchemy/Bundle/Bundle";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import * as Bundle from "@/Bundle/Bundle";
 
 /** What every runtime's entry pulls in: a binding, the platform that boots it, and a named term. */
 const entry = (src: string) => `

@@ -1,6 +1,6 @@
+import { makeDataApiDialect, type DataApiExecutor } from "@alchemy.run/better-auth/AuroraDataApi";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as Effect from "effect/Effect";
-import { makeDataApiDialect, type DataApiExecutor } from "@/AuroraDataApi.ts";
 
 interface Recorded {
   sql: string;
