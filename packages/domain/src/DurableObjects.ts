@@ -4293,10 +4293,9 @@ export const makePlatform = <R>(
           inInit,
           Effect.map((namespace): KeyStore["Service"] => ({
             get: (subject) =>
-              namespace
-                .getByName(subject)
-                .keyGet()
-                .pipe(unwrapDefects, Effect.map(Option.fromNullishOr)),
+              unwrapDefects<string | null>(namespace.getByName(subject).keyGet()).pipe(
+                Effect.map(Option.fromNullishOr),
+              ),
             create: (subject, key) =>
               unwrapDefects<string>(namespace.getByName(subject).keyCreate(key)),
             delete: (subject) => unwrapDefects<void>(namespace.getByName(subject).keyDelete()),
