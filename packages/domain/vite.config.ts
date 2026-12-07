@@ -1,5 +1,5 @@
 import { defineConfig } from "vite-plus";
-import { libraryPack } from "../../scripts/pack-config.ts";
+import { libraryBuild, libraryPack } from "../../scripts/pack-config.ts";
 
 export default defineConfig({
   pack: libraryPack(),
@@ -24,6 +24,7 @@ export default defineConfig({
   },
   run: {
     tasks: {
+      build: libraryBuild(),
       test: {
         command: "vp test",
         cache: { env: ["MISUSE", "MISUSE_MODULES", "MISUSE_PATHS", "PROVER_PART"] },

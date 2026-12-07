@@ -50,7 +50,6 @@
   "scripts": {
     "check": "vp check",
     "test": "vp test",
-    "build": "vp pack",
     "dev": "vp pack --watch"
   },
   "dependencies": {
