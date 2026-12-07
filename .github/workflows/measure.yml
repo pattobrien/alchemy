@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         sdk: [aws, cloudflare]
-        variant: [A, B, C, D, E, F, G, H]
+        variant: [A, E, E2, CE]
     env:
       SDK: ${{ matrix.sdk }}
       VARIANT: ${{ matrix.variant }}
@@ -37,6 +37,8 @@ jobs:
       - name: Apply the variant, warm up, then measure three runs
         run: |
           config=submodules/distilled/scripts/pack-config.ts
+          tsrs="$GITHUB_WORKSPACE/node_modules/.bin/tsrs"
+          "$tsrs" --version
           no_dts() {
             perl -ni -e 'print unless /rolldown-plugin-dts|plugins: \[dts\(/' "$config"
             if grep -n 'dts(' "$config"; then echo "dts plugin still present"; exit 1; fi
@@ -50,18 +52,20 @@ jobs:
             grep -n 'treeshake: false,' "$config"
           }
           case "$VARIANT" in
-            A) cmd=(pnpm exec tsrs -b) ;;
+            A) cmd=("$tsrs" -b) ;;
             B) cmd=(vp pack) ;;
             C) no_dts; cmd=(vp pack) ;;
             D) no_dts; no_maps; cmd=(vp pack) ;;
-            E) cmd=(pnpm exec tsrs -b --emitDeclarationOnly) ;;
+            E) cmd=("$tsrs" -b --emitDeclarationOnly) ;;
+            E2) cmd=("$tsrs" -p tsconfig.json --emitDeclarationOnly) ;;
+            CE) no_dts; cmd=(sh -c "vp pack && $tsrs -b --emitDeclarationOnly") ;;
             F) cmd=(env MIMALLOC_PURGE_DELAY=0 vp pack) ;;
             G) no_dts; no_maps; cmd=(env MIMALLOC_PURGE_DELAY=0 vp pack) ;;
             H) no_dts; no_maps; no_treeshake; cmd=(vp pack) ;;
           esac
           git -C submodules/distilled diff -- scripts/pack-config.ts
           side=vp
-          case "$VARIANT" in A|E) side=main ;; esac
+          case "$VARIANT" in A|E|E2) side=main ;; esac
 
           cd "submodules/distilled/packages/$SDK"
           census() {
@@ -102,7 +106,7 @@ jobs:
       VARIANT: ${{ matrix.variant }}
       MEASURE_SIDE: vp
     steps:
-      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
       - run: |
           nproc
@@ -115,8 +119,9 @@ jobs:
           if [ "$VARIANT" != today ]; then
             perl -ni -e 'print unless /rolldown-plugin-dts|plugins: \[dts\(/' "$config"
             if grep -n 'dts(' "$config"; then echo "dts plugin still present"; exit 1; fi
-            perl -pi -e 's/"build": "vp pack"/"build": "vp pack && tsrs -b --emitDeclarationOnly"/' packages/*/package.json
-            echo "build scripts rewritten: $(grep -l '"build": "vp pack && tsrs -b --emitDeclarationOnly"' packages/*/package.json | wc -l)"
+            perl -pi -e 's#"build": "vp pack"#"build": "vp pack && $ENV{GITHUB_WORKSPACE}/node_modules/.bin/tsrs -b --emitDeclarationOnly"#' packages/*/package.json
+            echo "build scripts rewritten: $(grep -lF "\"build\": \"vp pack && $GITHUB_WORKSPACE/node_modules/.bin/tsrs -b --emitDeclarationOnly\"" packages/*/package.json | wc -l)"
+            "$GITHUB_WORKSPACE/node_modules/.bin/tsrs" --version
           fi
           if [ "$VARIANT" = DE ]; then
             perl -pi -e 's/sourcemap: true,/sourcemap: false,/' "$config"
