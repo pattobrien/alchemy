@@ -46,10 +46,10 @@ jobs:
           measure build-cold 'vp run --filter "{packages/*}..." build' vp run --filter "{packages/*}..." build
           measure build-second 'vp run --filter "{packages/*}..." build' vp run --filter "{packages/*}..." build
           measure fmt 'vp fmt --check' vp fmt --check
-          measure lint 'vp lint --type-aware --report-unused-disable-directives-severity=error' vp lint --type-aware --report-unused-disable-directives-severity=error
+          measure lint 'RAYON_NUM_THREADS=3 vp lint --type-aware --report-unused-disable-directives-severity=error' env RAYON_NUM_THREADS=3 vp lint --type-aware --report-unused-disable-directives-severity=error
           measure lint-js 'vp lint -c vite.lint-plugins.config.ts' vp lint -c vite.lint-plugins.config.ts
           measure typecheck 'tsrs --noEmit, then every package typecheck' bash -c 'node_modules/.bin/tsrs --noEmit && vp run --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck'
-          measure lint-task 'vp run lint' vp run lint
+          measure lint-task 'RAYON_NUM_THREADS=3 vp run lint' env RAYON_NUM_THREADS=3 vp run lint
           measure typecheck-task 'vp run typecheck' vp run typecheck
           measure test 'vp run --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test' vp run --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
           measure test 'vp run @alchemy.run/integration-tests#test test/Domain --retry 0' vp run @alchemy.run/integration-tests#test test/Domain --retry 0
