@@ -53,6 +53,7 @@ jobs:
           path: ~/.cache/.wrangler/chrome
           key: browser-rendering-chrome-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/cloudflare-runtime/src/core/bindings/browser/BrowserOptions.shared.ts') }}
       - run: vpr --filter "{packages/*}..." build
+      - run: git diff --exit-code -- 'packages/*/package.json'
       - run: vpr --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
       - run: vpr @alchemy.run/integration-tests#test:local test/Domain --retry 0
       - run: vpr @alchemy.run/integration-tests#test:local test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
