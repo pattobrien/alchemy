@@ -1,13 +1,13 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as Effect from "effect/Effect";
 import {
   adapterLayer,
   resolve,
   type DnsAdapter,
   type DnsConfig,
   type DnsZone,
-} from "@/DNS/Adapter";
-import * as Output from "@/Output";
+} from "alchemy/DNS/Adapter";
+import * as Output from "alchemy/Output";
+import * as Effect from "effect/Effect";
 
 const TYPE = "Test.DNS";
 

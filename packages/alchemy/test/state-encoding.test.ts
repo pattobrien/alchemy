@@ -1,7 +1,5 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as ByteSize from "effect/ByteSize";
-import * as Duration from "effect/Duration";
-import { deepEqual } from "@/Diff";
+import { deepEqual } from "alchemy/Diff";
 import {
   BIGINT_MARKER,
   BYTES_MARKER,
@@ -11,7 +9,9 @@ import {
   encodeState,
   reviveState,
   reviveStateRecursive,
-} from "@/State/StateEncoding";
+} from "alchemy/State/StateEncoding";
+import * as ByteSize from "effect/ByteSize";
+import * as Duration from "effect/Duration";
 
 // Dates in persisted props must ROUND-TRIP: a provider's `diff`/`delete`/
 // `read` receive `olds` from the state store on a later run, and a

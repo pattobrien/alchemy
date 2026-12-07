@@ -1,11 +1,11 @@
 import { describe, expect, it, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { browserProfileDir, rootDir } from "alchemy/Auth/Paths";
+import * as Browser from "alchemy/Browser";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
-import { browserProfileDir, rootDir } from "@/Auth/Paths.ts";
-import * as Browser from "@/Browser.ts";
 
 describe("browserProfileDir", { tags: ["unit", "local"] }, () => {
   it("nests named profiles under the alchemy home browser directory", () => {

@@ -1,3 +1,19 @@
+import { Unowned } from "alchemy/AdoptPolicy";
+import { AlchemyContext } from "alchemy/AlchemyContext";
+import { Artifacts } from "alchemy/Artifacts";
+import * as Binding from "alchemy/Binding";
+import { isResolved } from "alchemy/Diff";
+import * as ProviderLayer from "alchemy/Local/ProviderLayer";
+import { Platform, type Main, type PlatformProps } from "alchemy/Platform";
+import * as Provider from "alchemy/Provider";
+import { LOCAL_ID_PREFIX, type ProviderMode } from "alchemy/ProviderMode";
+import { Resource, type ResourceBinding } from "alchemy/Resource";
+import { createHostRuntimeContext, type HostRuntimeContext } from "alchemy/Runtime/Process";
+import { type ServerHost } from "alchemy/Runtime/ServerHost";
+import { unpackEnvValue } from "alchemy/RuntimeContext";
+import { Stack } from "alchemy/Stack";
+import * as State from "alchemy/State";
+import { isUnknown } from "alchemy/Util/unknown";
 import { Data } from "effect";
 import * as ByteSize from "effect/ByteSize";
 import * as Config from "effect/Config";
@@ -9,22 +25,6 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import { Unowned } from "@/AdoptPolicy";
-import { AlchemyContext } from "@/AlchemyContext.ts";
-import { Artifacts } from "@/Artifacts";
-import * as Binding from "@/Binding.ts";
-import { isResolved } from "@/Diff.ts";
-import * as ProviderLayer from "@/Local/ProviderLayer.ts";
-import { Platform, type Main, type PlatformProps } from "@/Platform.ts";
-import * as Provider from "@/Provider.ts";
-import { LOCAL_ID_PREFIX, type ProviderMode } from "@/ProviderMode.ts";
-import { Resource, type ResourceBinding } from "@/Resource";
-import { createHostRuntimeContext, type HostRuntimeContext } from "@/Runtime/Process.ts";
-import { type ServerHost } from "@/Runtime/ServerHost.ts";
-import { unpackEnvValue } from "@/RuntimeContext.ts";
-import { Stack } from "@/Stack";
-import * as State from "@/State/index";
-import { isUnknown } from "@/Util/unknown";
 
 // Bucket
 export type BucketProps = {

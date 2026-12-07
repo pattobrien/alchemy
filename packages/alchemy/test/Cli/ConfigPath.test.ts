@@ -1,12 +1,17 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { UserInputError } from "alchemy/Cli/commands/errors";
+import {
+  resolveConfig,
+  include,
+  exclude,
+  validateSelectionOptions,
+} from "alchemy/Cli/commands/flags";
+import { DevOptions } from "alchemy/Cli/DevOptions";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { UserInputError } from "@/Cli/commands/errors.ts";
-import { resolveConfig, include, exclude, validateSelectionOptions } from "@/Cli/commands/flags.ts";
-import { DevOptions } from "@/Cli/DevOptions.ts";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 
 describe("stack command config paths", { tags: ["unit", "local"] }, () => {
   it.effect("uses the positional config path", () =>

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as S from "effect/Schema";
 import {
   getSetValueAST,
   isBooleanSchema,
@@ -12,7 +11,8 @@ import {
   isSetSchema,
   isStringSchema,
   isUndefinedSchema,
-} from "@/Schema";
+} from "alchemy/Schema";
+import * as S from "effect/Schema";
 
 describe("isStringSchema", { tags: ["unit", "local"] }, () => {
   test("string", () => {

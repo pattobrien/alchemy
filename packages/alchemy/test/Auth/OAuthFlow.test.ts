@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { makeOAuthClient } from "alchemy/Auth/OAuthFlow";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Redacted from "effect/Redacted";
 import * as Tracer from "effect/Tracer";
-import { makeOAuthClient } from "@/Auth/OAuthFlow.ts";
 
 describe("OAuthFlow tracing redaction", { tags: ["unit"] }, () => {
   // Regression: the CLI wraps every command in an OTLP tracer, and Effect's

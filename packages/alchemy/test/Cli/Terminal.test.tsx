@@ -2,15 +2,7 @@
 import { PassThrough } from "node:stream";
 import { stripVTControlCharacters } from "node:util";
 import { expect, it } from "@alchemy.run/test";
-import * as Console from "effect/Console";
-import * as Context from "effect/Context";
-import * as Data from "effect/Data";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Fiber from "effect/Fiber";
-import * as Layer from "effect/Layer";
-import * as Logger from "effect/Logger";
-import * as Alchemist from "@/Alchemist/index.ts";
+import * as Alchemist from "alchemy/Alchemist";
 import {
   AnsweredPrompt,
   Alert,
@@ -31,11 +23,11 @@ import {
   Text,
   TextField,
   useLiveStore,
-} from "@/Cli/components/ui/index.ts";
-import { Menu } from "@/Cli/components/ui/Interactive.tsx";
-import { tabsWindow } from "@/Cli/components/ui/Layout.tsx";
-import { ApprovePlan, approvePlanScreen } from "@/Cli/components/view/ApprovePlan.tsx";
-import { formatView } from "@/Cli/components/view/Format.tsx";
+} from "alchemy/Cli/components/ui/index";
+import { Menu } from "alchemy/Cli/components/ui/Interactive";
+import { tabsWindow } from "alchemy/Cli/components/ui/Layout";
+import { ApprovePlan, approvePlanScreen } from "alchemy/Cli/components/view/ApprovePlan";
+import { formatView } from "alchemy/Cli/components/view/Format";
 import {
   NukeProgress,
   NukeProgressStore,
@@ -43,30 +35,30 @@ import {
   reviewNuke,
   renderNukeDelete,
   renderNukeScan,
-} from "@/Cli/components/view/Nuke.tsx";
-import { Plan, PlanTree } from "@/Cli/components/view/PlanView.tsx";
+} from "alchemy/Cli/components/view/Nuke";
+import { Plan, PlanTree } from "alchemy/Cli/components/view/PlanView";
 import {
   ProfileDetailsBody,
   providerBlockHeight,
   type ProfileProviderDisplay,
-} from "@/Cli/components/view/Profile.tsx";
+} from "alchemy/Cli/components/view/Profile";
 import {
   Dashboard,
   DashStore,
   runProfileDashboardSession,
-} from "@/Cli/components/view/ProfileDashboard.tsx";
-import { browserLoginScreen, cycleSelectScreen } from "@/Cli/components/view/Prompts.tsx";
-import { makeRuntime } from "@/Cli/components/view/Runtime.tsx";
-import { sigilCli } from "@/Cli/components/view/SigilCli.tsx";
-import { stackOutputsView } from "@/Cli/components/view/StackOutputs.tsx";
+} from "alchemy/Cli/components/view/ProfileDashboard";
+import { browserLoginScreen, cycleSelectScreen } from "alchemy/Cli/components/view/Prompts";
+import { makeRuntime } from "alchemy/Cli/components/view/Runtime";
+import { sigilCli } from "alchemy/Cli/components/view/SigilCli";
+import { stackOutputsView } from "alchemy/Cli/components/view/StackOutputs";
 import {
   buildStageNodes,
   stateExplorerScreen,
   StateExplorerStore,
   type StateExplorerSource,
-} from "@/Cli/components/view/StateExplorer.tsx";
-import { isInProgress } from "@/Cli/components/view/statusStyle.ts";
-import { emit } from "@/Events.ts";
+} from "alchemy/Cli/components/view/StateExplorer";
+import { isInProgress } from "alchemy/Cli/components/view/statusStyle";
+import { emit } from "alchemy/Events";
 import {
   Interaction,
   NonInteractiveTerminal,
@@ -75,14 +67,22 @@ import {
   layer as interactionLayer,
   makeNonInteractive,
   type View,
-} from "@/Interaction.ts";
-import type { ProviderService } from "@/Provider.ts";
-import { renderApply } from "@/Report.ts";
-import { Cli } from "@/Report.ts";
-import { makePlainConsoleSink } from "@/Util/ConsoleSink.ts";
-import { type LogRecord, recordOf } from "@/Util/LogRecord.ts";
-import { makeResourceLogger, makeResourceOutput } from "@/Util/ResourceOutput.ts";
-import { spinnerFramesFor } from "@/Util/Theme.ts";
+} from "alchemy/Interaction";
+import type { ProviderService } from "alchemy/Provider";
+import { renderApply } from "alchemy/Report";
+import { Cli } from "alchemy/Report";
+import { makePlainConsoleSink } from "alchemy/Util/ConsoleSink";
+import { type LogRecord, recordOf } from "alchemy/Util/LogRecord";
+import { makeResourceLogger, makeResourceOutput } from "alchemy/Util/ResourceOutput";
+import { spinnerFramesFor } from "alchemy/Util/Theme";
+import * as Console from "effect/Console";
+import * as Context from "effect/Context";
+import * as Data from "effect/Data";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import { deleteNode, noopNode, planWith, updateNode } from "./PlanTestNodes.ts";
 
 class CaptureStream extends PassThrough {

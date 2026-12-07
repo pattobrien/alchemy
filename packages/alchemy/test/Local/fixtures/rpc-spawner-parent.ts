@@ -1,3 +1,5 @@
+import { layerServer, RpcSpawner } from "alchemy/Local/RpcSpawner";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 // Test fixture: boots an RpcSpawner, POSTs once with the child entry given by
 // the first CLI arg, and prints `PARENT_PID=<n>` and `CHILD_PID=<n>` lines to
 // stdout so the test harness can observe them. Then idles until killed.
@@ -11,8 +13,6 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpBody from "effect/http/HttpBody";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Layer from "effect/Layer";
-import { layerServer, RpcSpawner } from "../../../src/Local/RpcSpawner.ts";
-import { PlatformServices } from "../../../src/Util/PlatformServices.ts";
 
 const childEntry = process.argv[2];
 if (!childEntry) {

@@ -1,16 +1,16 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { makeLocalState } from "alchemy/State/LocalState";
+import { passphraseEncryption } from "alchemy/State/PassphraseEncryption";
+import { encodeState } from "alchemy/State/StateEncoding";
+import { makeSealingCodec, SEALED_PREFIX, StateEncryption } from "alchemy/State/StateEncryption";
+import { initialCwd } from "alchemy/Util/Node";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Redacted from "effect/Redacted";
-import { makeLocalState } from "@/State/LocalState.ts";
-import { passphraseEncryption } from "@/State/PassphraseEncryption.ts";
-import { encodeState } from "@/State/StateEncoding.ts";
-import { makeSealingCodec, SEALED_PREFIX, StateEncryption } from "@/State/StateEncryption.ts";
-import { initialCwd } from "@/Util/Node.ts";
-import { PlatformServices } from "@/Util/PlatformServices";
 
 const scope = { stack: "app", stage: "prod" };
 const record = { status: "created", attr: { password: Redacted.make("hunter2"), name: "db" } };

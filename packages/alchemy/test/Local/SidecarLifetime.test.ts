@@ -1,13 +1,13 @@
 import { expect, it } from "@alchemy.run/test";
 import * as Core from "@alchemy.run/test/Core";
+import { RpcProviderProxy } from "alchemy/Local/RpcProviderProxy";
+import { Stack, type StackSpec } from "alchemy/Stack";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Scope from "effect/Scope";
-import { RpcProviderProxy } from "@/Local/RpcProviderProxy";
-import { Stack, type StackSpec } from "@/Stack";
 import type { EchoClient } from "./fixtures/rpc-echo.ts";
 
 const options = { providers: Layer.empty, dev: true, sidecar: true };

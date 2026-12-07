@@ -1,10 +1,5 @@
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Cause from "effect/Cause";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
 /**
  * Destroy/state consistency: a destroy that cannot see the stack's
  * persisted state must FAIL LOUDLY — never report "no changes" and leak
@@ -25,13 +20,18 @@ import * as Layer from "effect/Layer";
  *  3. verifies after every destroy that the stage is actually empty, and
  *     fails with `StateStoreError` when rows survive.
  */
-import { apply } from "@/Apply.ts";
-import { provideFreshArtifactStore } from "@/Artifacts";
-import * as Plan from "@/Plan.ts";
-import { Stack } from "@/Stack";
-import { Stage } from "@/Stage.ts";
-import * as State from "@/State/index";
-import { makeLocalState } from "@/State/LocalState.ts";
+import { apply } from "alchemy/Apply";
+import { provideFreshArtifactStore } from "alchemy/Artifacts";
+import * as Plan from "alchemy/Plan";
+import { Stack } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import * as State from "alchemy/State";
+import { makeLocalState } from "alchemy/State/LocalState";
+import * as Cause from "effect/Cause";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
 import { TestLayers, TestResourceHooks } from "../test.resources.ts";
 
 const { test } = Test.make({ providers: TestLayers() });
