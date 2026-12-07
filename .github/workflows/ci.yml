@@ -31,6 +31,7 @@ jobs:
       - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
       - uses: ./.github/actions/setup
       - run: vpr lint
+      - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
 
   typecheck:
@@ -53,8 +54,8 @@ jobs:
           key: browser-rendering-chrome-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/cloudflare-runtime/src/core/bindings/browser/BrowserOptions.shared.ts') }}
       - run: vpr --filter "{packages/*}..." build
       - run: vpr --filter "{packages/**}" --filter "!@alchemy.run/integration-tests" test
-      - run: vpr @alchemy.run/integration-tests#test test/Domain --retry 0
-      - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
+      - run: vpr @alchemy.run/integration-tests#test:local test/Domain --retry 0
+      - run: vpr @alchemy.run/integration-tests#test:local test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
 
   docs:
     if: >-
