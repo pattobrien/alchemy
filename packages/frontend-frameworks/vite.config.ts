@@ -167,9 +167,6 @@ export default defineConfig({
     },
     {
       entry: { "nuxt/dev/plugin": "src/nuxt/dev/plugin.ts" },
-      // tsdown cleans dist/, deleting the declarations while their
-      // tsbuildinfo in .cache/ still reports them up to date.
-      onSuccess: "tsrs -b --force tsconfig.json",
       exports: false,
       outDir: "dist",
       clean: false,
@@ -202,6 +199,14 @@ export default defineConfig({
   },
   run: {
     tasks: {
+      build: {
+        command: ["vp pack", "tsrs -b --force --noCheck tsconfig.json"],
+        dependsOn: [{ task: "build", from: ["dependencies", "devDependencies"] }],
+        cache: {
+          input: [{ auto: true }, "!dist/**", "!.cache/**"],
+          output: [{ auto: true }, "dist/**/*.d.ts", "dist/**/*.d.ts.map"],
+        },
+      },
       test: {
         command: "vp test",
         dependsOn: ["build", "@alchemy.run/cloudflare-runtime#build"],
