@@ -148,6 +148,10 @@ const config: OxlintConfig = {
     "demos/**",
     "**/fixtures/**",
     "**/*.test.ts",
+    "packages/*/test/types/**",
+    "**/vite.config.ts",
+    "**/oxlint.config.ts",
+    "vite.*.config.ts",
   ],
   rules: {
     ...source.rules,
