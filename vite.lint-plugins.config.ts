@@ -11,6 +11,7 @@ export default defineConfig({
     overrides: [
       { files: ["examples/**"], rules: internalImports },
       ...jsPluginOverrides(overrides),
+      { files: ["**/*.d.ts"], rules: { "alchemy/api-jsdoc-layout": "off" } },
     ],
   },
 });
