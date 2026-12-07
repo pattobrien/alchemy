@@ -65,7 +65,6 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
-    "access": "public",
     "exports": {
       ".": {
         "types": "./lib/index.d.ts",
@@ -108,7 +107,8 @@
         "default": "./lib/*.js"
       },
       "./package.json": "./package.json"
-    }
+    },
+    "access": "public"
   },
   "scripts": {
     "check": "vp check",
@@ -124,6 +124,7 @@
     "@alchemy.run/effect-cluster": "workspace:*",
     "@alchemy.run/gcp": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@distilled.cloud/cloudflare": "workspace:*",
     "@distilled.cloud/core": "workspace:*",
     "@domain-test/rules": "workspace:*",
