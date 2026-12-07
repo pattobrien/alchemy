@@ -60,7 +60,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@distilled.cloud/core": "workspace:*",

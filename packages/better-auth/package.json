@@ -61,7 +61,8 @@
   "scripts": {
     "check": "vp check",
     "dev": "vp pack --watch",
-    "test": "vp run test:local"
+    "test": "vp run test:local",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/sql": "workspace:*"

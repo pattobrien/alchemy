@@ -58,7 +58,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "@alchemy.run/vite-configs": "workspace:*",

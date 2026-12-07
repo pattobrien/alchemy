@@ -11,7 +11,8 @@
   "type": "module",
   "scripts": {
     "deploy": "alchemy deploy",
-    "destroy": "alchemy destroy"
+    "destroy": "alchemy destroy",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/aws": "workspace:*",
