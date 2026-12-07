@@ -112,7 +112,8 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p test/tsconfig.json && tsrs --noEmit -p test/types/tsconfig.json"
   },
   "dependencies": {
     "oxc-parser": "catalog:",

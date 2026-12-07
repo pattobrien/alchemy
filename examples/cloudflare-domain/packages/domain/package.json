@@ -14,7 +14,8 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/domain": "workspace:*",

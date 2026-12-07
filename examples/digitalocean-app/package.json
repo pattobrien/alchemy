@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -b",
     "deploy": "alchemy deploy",
-    "destroy": "alchemy destroy"
+    "destroy": "alchemy destroy",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/digitalocean": "workspace:*",

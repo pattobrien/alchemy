@@ -16,7 +16,8 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test",
-    "build": "vite build"
+    "build": "vite build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/prisma": "workspace:*",
