@@ -204,7 +204,7 @@ export default defineConfig({
     tasks: {
       test: {
         command: "vp test",
-        dependsOn: ["build", "@alchemy.run/cloudflare-runtime#build"],
+        dependsOn: ["build"],
       },
     },
   },
