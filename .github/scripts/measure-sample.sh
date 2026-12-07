@@ -6,7 +6,7 @@ sample() {
   (
     set +e +o pipefail
     while :; do
-      ps -eo pid=,rss=,args= --sort=-rss | head -12
+      ps -eo pid=,rss=,args= --sort=-rss | grep -v -e --token | head -12
       echo ---
       sleep 0.25
     done
