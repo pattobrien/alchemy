@@ -1,12 +1,4 @@
-import {
-  erased,
-  nativeOverrides,
-  plugins,
-  source,
-  testFilePatterns,
-  tests,
-  tooling,
-} from "@alchemy.run/lints/configs";
+import { erased, nativeOverrides, plugins, source, tooling } from "@alchemy.run/lints/configs";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 import benchmark from "./benchmark/container/oxlint.config.ts";
 import onePassword from "./packages/1password/oxlint.config.ts";
@@ -91,7 +83,6 @@ const blocksInternal = [
 ];
 
 export const overrides: OxlintOverride[] = [
-  { files: testFilePatterns, rules: tests.rules },
   { files: ["packages/*/scripts/**"], rules: tooling.rules },
   { files: ["packages/*/src/Bootstrap.ts", "packages/*/src/Bootstrap/**"], rules: erased.rules },
   ...onePassword,
