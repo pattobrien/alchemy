@@ -1,13 +1,16 @@
 import { jsPluginOverrides, jsPlugins } from "@alchemy.run/lints/configs";
 import { defineConfig } from "vite-plus";
-import { overrides } from "./oxlint.config.ts";
+import { internalImports, overrides } from "./oxlint.config.ts";
 
 export default defineConfig({
   lint: {
     plugins: [],
     categories: { correctness: "off" },
     jsPlugins,
-    ignorePatterns: ["submodules/**", "examples/**", "demos/**", "**/fixtures/**"],
-    overrides: jsPluginOverrides(overrides),
+    ignorePatterns: ["submodules/**", "demos/**", "**/fixtures/**", "examples/**/*.test.ts"],
+    overrides: [
+      { files: ["examples/**"], rules: internalImports },
+      ...jsPluginOverrides(overrides),
+    ],
   },
 });
