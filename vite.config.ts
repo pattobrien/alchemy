@@ -49,6 +49,7 @@ export default defineConfig({
         command: [
           "vp fmt --check",
           "vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
+          "vp lint -c vite.lint-plugins.config.ts",
         ],
         cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
       },
@@ -56,6 +57,7 @@ export default defineConfig({
         command: [
           "vp fmt --check",
           "vp lint --type-aware --report-unused-disable-directives-severity=error",
+          "vp lint -c vite.lint-plugins.config.ts",
         ],
         cache: { untrackedEnv: ["GITHUB_ACTIONS"] },
       },
