@@ -69,7 +69,8 @@
     "check": "vp check",
     "build": "vp pack",
     "dev": "vp pack --watch",
-    "test": "vp test"
+    "test": "vp test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "chokidar": "catalog:",

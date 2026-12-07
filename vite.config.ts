@@ -2,6 +2,16 @@ import { defineConfig } from "vite-plus";
 import lint from "./oxlint.config.ts";
 
 const buildPackages = 'vp run --filter "{packages/*}..." build';
+const lintCommands = [
+  "vp fmt --check",
+  buildPackages,
+  "vp lint --type-aware --report-unused-disable-directives-severity=error",
+  "vp lint -c vite.lint-plugins.config.ts",
+];
+const typecheckCommands = [
+  "tsrs --noEmit",
+  'vp run --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck',
+];
 const cache = { untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"] };
 
 export default defineConfig({
@@ -48,28 +58,9 @@ export default defineConfig({
   run: {
     cache: true,
     tasks: {
-      check: {
-        command: [
-          "vp fmt --check",
-          buildPackages,
-          "vp lint --type-aware --type-check --report-unused-disable-directives-severity=error",
-          "vp lint -c vite.lint-plugins.config.ts",
-        ],
-        cache,
-      },
-      lint: {
-        command: [
-          "vp fmt --check",
-          buildPackages,
-          "vp lint --type-aware --report-unused-disable-directives-severity=error",
-          "vp lint -c vite.lint-plugins.config.ts",
-        ],
-        cache,
-      },
-      typecheck: {
-        command: [buildPackages, "vp lint --type-check-only"],
-        cache,
-      },
+      check: { command: [...lintCommands, ...typecheckCommands], cache },
+      lint: { command: lintCommands, cache },
+      typecheck: { command: [buildPackages, ...typecheckCommands], cache },
     },
   },
 });

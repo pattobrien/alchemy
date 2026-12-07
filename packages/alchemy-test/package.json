@@ -56,7 +56,8 @@
     "check": "vp check",
     "test": "vp test",
     "build": "vp pack",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:"

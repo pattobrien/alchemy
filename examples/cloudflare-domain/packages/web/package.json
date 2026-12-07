@@ -12,7 +12,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/domain": "workspace:*",

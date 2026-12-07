@@ -58,7 +58,8 @@
   "scripts": {
     "check": "vp check",
     "build": "vp pack",
-    "dev": "vp pack --watch"
+    "dev": "vp pack --watch",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/docker": "workspace:*",

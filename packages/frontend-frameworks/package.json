@@ -515,7 +515,8 @@
   "scripts": {
     "build": "vp pack",
     "dev": "vp pack --watch",
-    "check": "vp check"
+    "check": "vp check",
+    "typecheck": "tsrs --noEmit -p tsconfig.node.json && tsrs --noEmit -p tsconfig.test.json && tsrs --noEmit -p tsconfig.runtime.json"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",

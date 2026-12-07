@@ -5,7 +5,8 @@
   "description": "Tests that span alchemy and its provider packages, and the provider packages' live suites.",
   "type": "module",
   "scripts": {
-    "check": "vp check"
+    "check": "vp check",
+    "typecheck": "tsrs --noEmit && tsrs --noEmit -p test/Cloudflare/Workers/fixtures/ambient-types/tsconfig.json && tsrs --noEmit -p test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.module.json && tsrs --noEmit -p test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.ambient.json && tsrs --noEmit -p test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.cloudflare-module.json"
   },
   "devDependencies": {
     "@1password/sdk": "catalog:",
