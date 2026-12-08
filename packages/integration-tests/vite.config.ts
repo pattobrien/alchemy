@@ -4,15 +4,8 @@ export default defineConfig({
   test: { include: [] },
   run: {
     tasks: {
-      "test:local": {
-        command: "alchemy-test --tags '!live'",
-        cache: false,
-        dependsOn: [
-          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
-        ],
-      },
-      "test:live": {
-        command: "alchemy-test --tags live",
+      test: {
+        command: "alchemy-test",
         cache: false,
         dependsOn: [
           { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
