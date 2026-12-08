@@ -12,7 +12,24 @@ const typecheckCommands = [
   "tsrs --noEmit",
   'vp run --fail-if-no-match --cache --concurrency-limit 1 --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck',
 ];
-const cache = { untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"] };
+const fixtureOutputs = [
+  "dist",
+  "test-results",
+  ".astro",
+  ".nuxt",
+  ".output",
+  ".next",
+  ".open-next",
+  ".svelte-kit",
+  "app/dist",
+].flatMap((dir) => [
+  `!packages/frontend-frameworks/fixtures/*/${dir}`,
+  `!packages/frontend-frameworks/fixtures/*/${dir}/**`,
+]);
+const cache = {
+  untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"],
+  input: [{ auto: true }, "!packages/*/.alchemy/**", ...fixtureOutputs],
+};
 
 export default defineConfig({
   staged: {

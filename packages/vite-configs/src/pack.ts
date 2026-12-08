@@ -131,7 +131,7 @@ export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): 
     command: ["vp pack", `alchemy-declarations --outDir ${outDir}`],
     dependsOn: [{ task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] }],
     cache: {
-      input: [{ auto: true }, `!${outDir}/**`],
+      input: [{ auto: true }, `!${outDir}/**`, "!.alchemy/**"],
       output: [{ auto: true }, `${outDir}/**/*.d.ts`, `${outDir}/**/*.d.ts.map`],
     },
   };
@@ -143,5 +143,5 @@ export const libraryTypecheck = (projects: ReadonlyArray<string> = []): TaskDefi
     "build",
     { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
   ],
-  cache: { input: [{ auto: true }], output: [] },
+  cache: { input: [{ auto: true }, "!.alchemy/**"], output: [] },
 });
