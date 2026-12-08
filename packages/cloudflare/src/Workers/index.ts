@@ -1,6 +1,6 @@
 export * from "./AccountSetting.ts";
 export { DurableObjectCallbacks } from "./AlarmCallback.ts";
-export { UnsupportedAlarmSchemaVersion } from "./DurableObjectAlarmStorage.ts";
+export { UnsupportedAlarmSchemaVersion } from "alchemy/Workers/Workerd/DurableObjectAlarmStorage";
 export * from "./AI.ts";
 export * from "./AIBinding.ts";
 export * from "./Assets.ts";
