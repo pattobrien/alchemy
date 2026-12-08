@@ -136,7 +136,7 @@ const cards = providers.map((p) => {
   const hub = HUBS[p.label];
   return {
     label: DISPLAY_LABELS[p.label] ?? p.label,
-    icon: sidebarGroupIcon(p.label),
+    icon: sidebarGroupIcon(p.label)?.body,
     href: hub?.href ?? firstLink(p.items ?? []) ?? "/providers",
     blurb: hub?.blurb ?? BLURBS[p.label] ?? "Generated resource reference",
     count: p.items ? countLinks(p.items) : 0,
