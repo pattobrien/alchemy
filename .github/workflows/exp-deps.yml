@@ -18,30 +18,30 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: B-same
-            option: B
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-b, nscloud-cache-allow-commit-from-main]
-          - name: B-diff
-            option: B
-            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-b, nscloud-cache-allow-commit-from-main]
-          - name: C-same
-            option: C
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c, nscloud-cache-allow-commit-from-main]
-          - name: C-diff
-            option: C
-            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c, nscloud-cache-allow-commit-from-main]
-          - name: C2-seed
-            option: C2
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c2]
-          - name: D-seed-stack
+          - name: D-same
             option: D
             ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d]
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d, nscloud-cache-allow-commit-from-main]
+          - name: D-diff
+            option: D
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d, nscloud-cache-allow-commit-from-main]
+          - name: C-same-2
+            option: C
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c, nscloud-cache-allow-commit-from-main]
+          - name: clean-main-2
+            option: clean
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
+          - name: clean-stack-2
+            option: clean
+            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
+          - name: clean-main-16x32
+            option: clean
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-16x32]
     runs-on: ${{ matrix.labels }}
     timeout-minutes: 15
     steps:
