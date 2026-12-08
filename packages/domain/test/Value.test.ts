@@ -1,7 +1,7 @@
-import * as Symbolic from "@alchemy.run/domain/Prove/internal/Symbolic";
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
+import * as Symbolic from "../src/Prove/internal/Symbolic.ts";
+import * as Value from "../src/Prove/internal/Value.ts";
 
 // The prover's values, on their own: what they do where no table reaches them.
 

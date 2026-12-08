@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Prove from "../src/Prove.ts";
 
 // The modules of Effect the prover reads: by a model of its own, or by
 // running a pure function on values the code writes. Every other module is
@@ -64,7 +64,7 @@ it.effect(
       // One command for each function, whose handler calls it and uses what it gives.
       const source = [
         "// @ts-nocheck",
-        `import * as Domain from "@alchemy.run/domain";`,
+        `import * as Domain from "../../src/index.ts";`,
         `import * as Schema from "effect/Schema";`,
         ...modules
           .filter((module) => module !== "Schema")

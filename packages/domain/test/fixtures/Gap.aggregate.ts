@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class Copied extends Domain.Event("Copied", { b: Schema.Int }) {}
 

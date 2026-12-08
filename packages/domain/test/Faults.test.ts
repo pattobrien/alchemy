@@ -1,7 +1,7 @@
-import * as Explore from "@alchemy.run/domain/Explore";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Explore from "../src/Explore.ts";
 import { Booking, BookingApi } from "./fixtures/Booking.model.ts";
 import { Booth, BoothApi } from "./fixtures/Booth.model.ts";
 import { Tally, TallyApi } from "./fixtures/Tally.model.ts";
