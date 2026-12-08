@@ -61,5 +61,5 @@ imports `node:fs` and friends (guarded with try/catch at runtime).
 bun run dev      # vocs dev over workerd (port 3105)
 bun run build    # programmatic vocs build -> dist/ + dist/build.json
 bun run preview  # miniflare over dist/build.json
-bun run test     # playwright: live (built worker) + dev
+vpr @alchemy.run/cloudflare-test-tools#e2e:vocs     # playwright: live (built worker) + dev
 ```
