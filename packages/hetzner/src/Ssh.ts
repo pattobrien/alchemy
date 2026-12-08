@@ -102,7 +102,7 @@ const sshArgs = (keyPath: string): string[] => [
   "-o",
   "BatchMode=yes",
   "-o",
-  "ConnectTimeout=10",
+  "ConnectTimeout=11",
   "-o",
   "LogLevel=ERROR",
 ];
