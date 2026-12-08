@@ -49,7 +49,7 @@ jobs:
         env:
           GOMEMLIMIT: 6GiB
           GOGC: "40"
-        run: vp run --filter "{packages/*}..." build
+        run: vp run --fail-if-no-match --filter "{packages/*}..." build
 
       - name: Authenticate to GitHub Packages
         env:
