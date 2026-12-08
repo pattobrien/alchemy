@@ -69,7 +69,7 @@ jobs:
           ' | tee -a "$GITHUB_OUTPUT"
 
       - name: Build packages
-        run: vp run --filter "{packages/*}..." build
+        run: vp run --fail-if-no-match --filter "{packages/*}..." build
 
       - name: Commit and tag
         if: steps.version.outputs.channel != 'tag'
