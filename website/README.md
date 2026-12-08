@@ -17,13 +17,13 @@ allowing a modern custom UI.
 
 ## Local Commands
 
-- `pnpm build`
-- `pnpm dev:site`
-- `pnpm deploy`
-- `pnpm destroy`
+- `vp run build`
+- `vp run dev:site`
+- `vp run infra:deploy`
+- `vp run infra:destroy`
 
 The dev server makes copy editable in the browser on the home page only. Set
-`ALCHEMY_DOCS_EDIT=1` when launching it (e.g. `ALCHEMY_DOCS_EDIT=1 pnpm dev:site`)
+`ALCHEMY_DOCS_EDIT=1` when launching it (e.g. `ALCHEMY_DOCS_EDIT=1 vp run dev:site`)
 to also edit docs and reference pages in place.
 
 ## Benchmark Snapshot

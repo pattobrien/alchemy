@@ -6,7 +6,7 @@ Source baseline: Floci PR [#13](https://github.com/alchemy-run/floci/pull/13), m
 
 ## Validation procedure
 
-Use `pnpm test:aws:floci --list` to inspect automatic selection without starting tests, probing Docker images, or resetting emulator state. `--dry-run` additionally prints the command, endpoint, and reset/external choices. The wrapper defaults to four concurrent files and preserves shared state; `--reset-shared` explicitly requests a reset and conflicts with external mode or `ALCHEMY_FLOCI_NO_RESET`. These conservative defaults do not establish a full-suite memory bound.
+Use `vp run @alchemy.run/integration-tests#test:aws:floci --list` to inspect automatic selection without starting tests, probing Docker images, or resetting emulator state. `--dry-run` additionally prints the command, endpoint, and reset/external choices. The wrapper defaults to four concurrent files and preserves shared state; `--reset-shared` explicitly requests a reset and conflicts with external mode or `ALCHEMY_FLOCI_NO_RESET`. These conservative defaults do not establish a full-suite memory bound.
 
 Use the `floci:dev` script against the pinned source, not an old Docker image with the same name. The script uses Floci's Maven wrapper and requires Java 25. Limit both Maven and the forked Quarkus JVM, and supervise aggregate resident memory separately; heap limits alone are insufficient.
 
