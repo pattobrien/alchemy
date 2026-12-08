@@ -1,8 +1,11 @@
 import { libraryBuild, libraryPack } from "@alchemy.run/vite-configs/pack";
-import { defineConfig } from "vite-plus";
+import { defaultServerConditions, defineConfig } from "vite-plus";
+
+const sourceCondition = "@alchemy.run/domain/source";
 
 export default defineConfig({
-  pack: libraryPack(),
+  pack: libraryPack({ sourceCondition }),
+  ssr: { resolve: { conditions: [sourceCondition, ...defaultServerConditions] } },
   test: {
     include: ["test/**/*.test.ts"],
     testTimeout: 30_000,

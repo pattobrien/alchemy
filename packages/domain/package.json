@@ -29,36 +29,43 @@
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",
+      "@alchemy.run/domain/source": "./src/index.ts",
       "bun": "./src/index.ts",
       "default": "./lib/index.js"
     },
     "./AWS": {
       "types": "./lib/AWS/index.d.ts",
+      "@alchemy.run/domain/source": "./src/AWS/index.ts",
       "bun": "./src/AWS/index.ts",
       "default": "./lib/AWS/index.js"
     },
     "./Cloudflare": {
       "types": "./lib/Cloudflare/index.d.ts",
+      "@alchemy.run/domain/source": "./src/Cloudflare/index.ts",
       "bun": "./src/Cloudflare/index.ts",
       "default": "./lib/Cloudflare/index.js"
     },
     "./EffectCluster": {
       "types": "./lib/EffectCluster/index.d.ts",
+      "@alchemy.run/domain/source": "./src/EffectCluster/index.ts",
       "bun": "./src/EffectCluster/index.ts",
       "default": "./lib/EffectCluster/index.js"
     },
     "./GCP": {
       "types": "./lib/GCP/index.d.ts",
+      "@alchemy.run/domain/source": "./src/GCP/index.ts",
       "bun": "./src/GCP/index.ts",
       "default": "./lib/GCP/index.js"
     },
     "./Rivet": {
       "types": "./lib/Rivet/index.d.ts",
+      "@alchemy.run/domain/source": "./src/Rivet/index.ts",
       "bun": "./src/Rivet/index.ts",
       "default": "./lib/Rivet/index.js"
     },
     "./*": {
       "types": "./lib/*.d.ts",
+      "@alchemy.run/domain/source": "./src/*.ts",
       "bun": "./src/*.ts",
       "default": "./lib/*.js"
     },
