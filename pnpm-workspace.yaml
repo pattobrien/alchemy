@@ -401,8 +401,6 @@ minimumReleaseAgeExclude:
 
 catalogPrune: true
 
-virtualStoreType: global
-
 packageExtensions:
   "@effect/platform-bun":
     peerDependencies:
@@ -410,6 +408,9 @@ packageExtensions:
     peerDependenciesMeta:
       "@types/bun":
         optional: true
+  starlight-blog:
+    peerDependencies:
+      astro: "*"
   toucan-js:
     peerDependencies:
       "@cloudflare/workers-types": "*"
