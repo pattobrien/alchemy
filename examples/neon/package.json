@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "dev:web": "vite web --host 127.0.0.1 --port 43187 --strictPort",
+    "dev:web": "vp dev web --host 127.0.0.1 --port 43187 --strictPort",
     "deploy": "alchemy deploy",
     "deploy:native": "alchemy deploy --config alchemy.native.ts",
     "destroy": "alchemy destroy",
@@ -45,7 +45,8 @@
     "@vercel/nft": "catalog:",
     "neonctl": "4.21.1",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=24"
