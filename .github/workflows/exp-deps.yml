@@ -18,30 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: D-same
-            option: D
-            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d, nscloud-cache-allow-commit-from-main]
-          - name: D-diff
+          - name: D-diff-2
             option: D
             ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
             labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d, nscloud-cache-allow-commit-from-main]
-          - name: C-same-2
-            option: C
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c, nscloud-cache-allow-commit-from-main]
-          - name: clean-main-2
-            option: clean
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8]
-          - name: clean-stack-2
-            option: clean
-            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8]
-          - name: clean-main-16x32
-            option: clean
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-16x32]
     runs-on: ${{ matrix.labels }}
     timeout-minutes: 15
     steps:
@@ -138,12 +118,3 @@ jobs:
             ${{ runner.temp }}/manifest-${{ matrix.name }}.json
             ${{ runner.temp }}/mem-${{ matrix.name }}.log
 
-  probe:
-    name: P-probe
-    runs-on: namespace-profile-linux-default;overrides.cache-tag=alchemy-exp-p
-    timeout-minutes: 5
-    steps:
-      - run: |
-          df -hT /cache
-          echo "MARKERS: $(cat /cache/exp-markers 2>/dev/null | tr '\n' ' ')"
-          echo "probe-${GITHUB_RUN_ID}-${GITHUB_REF_NAME}" | sudo tee -a /cache/exp-markers
