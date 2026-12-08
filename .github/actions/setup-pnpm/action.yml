@@ -1,5 +1,5 @@
 name: Setup pnpm
-description: Install pnpm, Node.js and Bun, and install dependencies from the pnpm store and virtual store on the runner's Namespace cache volume
+description: Install pnpm, Node.js and Bun, and install dependencies
 
 runs:
   using: composite
@@ -8,12 +8,6 @@ runs:
       uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
       with:
         install: false
-
-    - name: Mount the pnpm store and virtual store from the cache volume
-      uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
-      with:
-        cache: pnpm
-        path: node_modules/.pnpm
 
     - name: Install dependencies
       shell: bash
