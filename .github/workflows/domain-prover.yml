@@ -27,6 +27,11 @@ jobs:
       - name: Setup the toolchain and install dependencies
         uses: ./.github/actions/setup
 
+      - name: Mount the task cache from the cache volume
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: node_modules/.vite/task-cache
+
       - name: Run Domain prover tests
         run: vp run @alchemy.run/domain#test --coverage
         env:
@@ -36,4 +41,4 @@ jobs:
         run: vp run --fail-if-no-match --filter "@bank/domain^..." build
 
       - name: Run the bank example's domain tests
-        run: vp run @bank/domain#test
+        run: vp run --cache @bank/domain#test --no-fsModuleCache
