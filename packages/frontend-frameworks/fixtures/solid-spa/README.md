@@ -27,5 +27,5 @@ the same behavior.
 bun run dev      # vite dev server
 bun run build    # vite build -> dist/ + dist/build.json
 bun run preview  # miniflare over dist/build.json
-bun run test     # playwright: live (built assets) + dev
+vpr @alchemy.run/cloudflare-test-tools#e2e:solid-spa     # playwright: live (built assets) + dev
 ```

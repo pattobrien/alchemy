@@ -22,7 +22,7 @@ bun --bun run build
 This project uses [Vitest](https://vitest.dev/) for testing. You can run the tests with:
 
 ```bash
-bun --bun run test
+vpr @alchemy.run/cloudflare-test-tools#e2e:tanstack-start
 ```
 
 ## Styling
