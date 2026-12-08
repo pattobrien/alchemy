@@ -109,7 +109,7 @@ catalog:
   "@cloudflare/containers": "^0.3.7"
   "@cloudflare/puppeteer": "^2.0.1"
   "@cloudflare/unenv-preset": "^2.16.2"
-  "@cloudflare/vitest-plugin": "^1.4.0"
+  "@cloudflare/vitest-plugin": "^1.10.3"
   "@cloudflare/workers-types": "5.20261117.1"
   "@effect/ai-anthropic": "~4.2.0"
   "@effect/ai-openai": "~4.2.0"
@@ -316,9 +316,6 @@ catalogs:
   # against (see packages/cloudflare-runtime/src/vite/PARITY.md).
   cloudflare-vite-plugin-v2:
     "@cloudflare/vite-plugin": "2.0.0-rc.1"
-  # Cloudflare's worker test plugin does not yet support Vitest 5.
-  cloudflare-test-compat:
-    vitest: "^4.1.8"
   # SvelteKit requires the TypeScript JavaScript compiler API.
   typescript-classic:
     typescript: "6.0.3"
