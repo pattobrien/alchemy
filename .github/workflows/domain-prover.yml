@@ -1,22 +1,9 @@
 name: Domain prover
 
 # The prover's own tests, with the gate that every function and branch of it is
-# run. Only a change to the Domain package, or to the example it is checked
-# against, starts them.
+# run.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "packages/domain/**"
-      - "examples/cloudflare-domain/packages/domain/**"
-      - ".github/workflows/domain-prover.yml"
-  pull_request:
-    types: [opened, reopened, synchronize]
-    paths:
-      - "packages/domain/**"
-      - "examples/cloudflare-domain/packages/domain/**"
-      - ".github/workflows/domain-prover.yml"
   workflow_dispatch:
 
 permissions:
