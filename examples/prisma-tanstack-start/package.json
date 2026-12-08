@@ -10,13 +10,13 @@
   },
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "vp build",
     "db:migrate": "bun run emit && prisma db migrate --no-interactive --yes && prisma db verify --no-interactive --strict",
     "db:setup": "bun run db:migrate && bun run seed",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "dev": "alchemy dev",
-    "dev:start": "vite dev --host 0.0.0.0",
+    "dev:start": "vp dev --host 0.0.0.0",
     "emit": "prisma contract emit",
     "prepare": "prisma contract emit",
     "seed": "tsx scripts/seed.ts",
@@ -47,6 +47,7 @@
     "prisma": "catalog:",
     "tsx": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

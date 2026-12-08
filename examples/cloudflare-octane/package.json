@@ -8,8 +8,8 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
+    "dev": "vp dev",
+    "build": "vp build",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test"
@@ -28,7 +28,8 @@
   "devDependencies": {
     "@alchemy.run/test": "workspace:*",
     "@tailwindcss/vite": "catalog:",
-    "tailwindcss": "catalog:"
+    "tailwindcss": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22"
