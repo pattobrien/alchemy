@@ -1,0 +1,117 @@
+name: Exp deps
+
+on:
+  push:
+    branches: ["exp/deps-**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp-deps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clean-A
+            mode: clean
+            ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
+          - name: seed-A
+            mode: seed
+            ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-gvs-a]
+          - name: seed-B
+            mode: seed
+            ref: 2a27b21e6ba30de759f0eb665c2a7b300c330df6
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-gvs-b]
+    runs-on: ${{ matrix.labels }}
+    timeout-minutes: 15
+    steps:
+      - name: Fetch experiment scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/exp
+
+      - name: Keep experiment scripts
+        run: |
+          cp -r .github/exp "$RUNNER_TEMP/exp"
+          date +%s > "$RUNNER_TEMP/job.start"
+          nohup bash "$RUNNER_TEMP/exp/mem-sampler.sh" "$RUNNER_TEMP/mem.log" >/dev/null 2>&1 &
+
+      - name: Checkout the tree under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+
+      - name: Checkout distilled
+        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+
+      - name: Volume before install
+        run: |
+          nproc; head -3 /proc/meminfo
+          df -hT /cache 2>/dev/null || echo "no /cache"
+          if [ -d /cache ]; then
+            echo "MARKERS: $(cat /cache/exp-markers 2>/dev/null | tr '\n' ' ')"
+            echo "RESULT links_before=$(ls /cache/pnpm-store/v11/links/@ 2>/dev/null | wc -l)"
+            echo "${{ matrix.name }}-${GITHUB_RUN_ID}" | sudo tee -a /cache/exp-markers
+          fi
+
+      - name: Setup and install from the cache volume
+        if: ${{ matrix.mode != 'clean' }}
+        uses: ./.github/actions/setup-pnpm
+
+      - name: Setup pnpm, Node.js and Bun
+        if: ${{ matrix.mode == 'clean' }}
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          install: false
+
+      - name: Install without a cache
+        if: ${{ matrix.mode == 'clean' }}
+        run: pnpm install --frozen-lockfile --no-runtime
+
+      - name: Report
+        if: always()
+        run: |
+          j=$(cat "$RUNNER_TEMP/job.start"); n=$(date +%s)
+          awk -v j="$j" -v n="$n" '{if($2>all)all=$2}END{printf "RESULT seconds_to_install_end=%d peak_used_mb_job=%d\n", n-j, all/1024}' "$RUNNER_TEMP/mem.log"
+          pnpm store path
+          pnpm config get virtualStoreType || true
+          node -e 'const m=JSON.parse(require("fs").readFileSync("node_modules/.modules.yaml","utf8"));console.log("RESULT modules", JSON.stringify({storeDir:m.storeDir,virtualStoreDir:m.virtualStoreDir,hoisted:Object.keys(m.hoistedDependencies??{}).length}))' || true
+          df -hT /cache 2>/dev/null || echo "no /cache"
+          if [ -d /cache ]; then sudo du -sh /cache/* 2>/dev/null || true; sudo du -sh /cache/pnpm-store/v11/* 2>/dev/null || true; fi
+          S=$(pnpm store path)
+          echo "RESULT node_modules_du=$(du -sh node_modules 2>/dev/null | cut -f1) local_virtual_store_entries=$(ls node_modules/.pnpm | wc -l) links_after=$(ls "$S/links/@" 2>/dev/null | wc -l)"
+          readlink node_modules/typescript || true
+          for f in $(find "$S/links/@tsrs" -maxdepth 8 -name 'tsrs*' -type f 2>/dev/null | head -6); do stat -c 'TSRS nlink=%h inode=%i size=%s %n' "$f"; done
+          f=$(find "$S/links/@/typescript" -maxdepth 6 -name package.json -path '*node_modules/typescript/package.json' 2>/dev/null | head -1); [ -n "$f" ] && stat -c 'PLAIN nlink=%h inode=%i %n' "$f"
+          node_modules/.bin/tsrs --version || true
+
+      - name: Prune the store
+        if: ${{ matrix.mode == 'seed' }}
+        run: |
+          s=$(date +%s.%N)
+          pnpm store prune
+          e=$(date +%s.%N)
+          awk -v s="$s" -v e="$e" 'BEGIN{printf "RESULT prune_seconds=%.1f\n", e-s}'
+          sudo du -sh /cache/pnpm-store/v11/* 2>/dev/null || true
+          node_modules/.bin/tsrs --version
+
+      - name: Tree manifest
+        if: always()
+        run: |
+          node "$RUNNER_TEMP/exp/tree-manifest.mjs" . > "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
+          node -e 'const m=require(process.argv[1]);console.log("RESULT manifest", JSON.stringify(m.counts))' "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
+
+      - name: Upload manifest
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ runner.temp }}/manifest-${{ matrix.name }}.json
