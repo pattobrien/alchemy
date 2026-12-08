@@ -6,6 +6,12 @@
  * - vendored official brand marks (fill) for providers (Cloudflare, AWS…)
  */
 import { icons as lucide } from "@iconify-json/lucide";
+import { DOCS_TABS } from "./docs-tabs";
+
+export interface DocsIcon {
+  readonly id: string;
+  readonly body: string;
+}
 
 /**
  * Brand marks, vendored from each vendor's own brand assets into
@@ -29,19 +35,21 @@ const brandMarks: Record<string, string> = Object.fromEntries(
   ]),
 );
 
-const l = (name: string): string | undefined => lucide.icons[name]?.body;
-const b = (name: string): string | undefined => brandMarks[name];
+const icon = (id: string, body: string | undefined): DocsIcon | undefined =>
+  body === undefined ? undefined : { id, body };
+const l = (name: string): DocsIcon | undefined => icon(`lucide-${name}`, lucide.icons[name]?.body);
+const b = (name: string): DocsIcon | undefined => icon(`brand-${name}`, brandMarks[name]);
 
 /**
  * An icon for a diagram node: a lucide name (`database`, `server`), or a
  * vendored brand mark as `brand:<name>` (`brand:docker`, `brand:postgresql`).
  */
 export function diagramIcon(name: string): string | undefined {
-  return name.startsWith("brand:") ? b(name.slice("brand:".length)) : l(name);
+  return (name.startsWith("brand:") ? b(name.slice("brand:".length)) : l(name))?.body;
 }
 
 /** Tab bar icons, keyed by tab label (see docs-tabs.ts). */
-export const TAB_ICONS: Record<string, string | undefined> = {
+export const TAB_ICONS: Record<string, DocsIcon | undefined> = {
   Core: l("book-open"),
   CLI: l("square-terminal"),
   Cloudflare: b("cloudflare"),
@@ -90,7 +98,7 @@ export const TAB_ICONS: Record<string, string | undefined> = {
 };
 
 /** Sidebar group-heading icons, keyed by (normalized) group label. */
-const GROUP_ICONS: Record<string, string | undefined> = {
+const GROUP_ICONS: Record<string, DocsIcon | undefined> = {
   Tutorial: l("graduation-cap"),
   Deployments: l("server"),
   Functions: l("square-function"),
@@ -207,9 +215,21 @@ const GROUP_ICONS: Record<string, string | undefined> = {
 };
 
 /**
- * Resolve a sidebar group label to an icon body. Qualified labels like
+ * Resolve a sidebar group label to an icon. Qualified labels like
  * "Compute — advanced" resolve via their base name.
  */
-export function sidebarGroupIcon(label: string): string | undefined {
+export function sidebarGroupIcon(label: string): DocsIcon | undefined {
   return GROUP_ICONS[label] ?? GROUP_ICONS[label.split("—")[0].trim()];
 }
+
+export const SPRITE_PATH = "/docs-icons.svg";
+
+export const spriteHref = (entry: DocsIcon): string => `${SPRITE_PATH}#${entry.id}`;
+
+export const SPRITE_ICONS: ReadonlyArray<DocsIcon> = [
+  ...new Map(
+    [...DOCS_TABS.map((tab) => TAB_ICONS[tab.label]), ...Object.values(GROUP_ICONS)]
+      .filter((entry) => entry !== undefined)
+      .map((entry) => [entry.id, entry]),
+  ).values(),
+].sort((left, right) => left.id.localeCompare(right.id));
