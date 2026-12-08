@@ -3,13 +3,5 @@
   "include": ["src/**/*.ts", "test", "scripts", "oxlint.config.ts", "vite.config.ts"],
   "compilerOptions": {
     "noEmit": true
-  },
-  "references": [
-    {
-      "path": "../../submodules/distilled/packages/vercel/tsconfig.json"
-    },
-    {
-      "path": "../../submodules/distilled/packages/core/tsconfig.json"
-    }
-  ]
+  }
 }
