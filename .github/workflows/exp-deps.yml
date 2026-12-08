@@ -18,29 +18,29 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: clean-main
-            option: clean
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8]
-          - name: clean-stack
-            option: clean
-            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8]
-          - name: A-seed
-            option: A
-            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8]
-          - name: B-seed
+          - name: B-same
             option: B
             ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-b]
-          - name: C-seed
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-b, nscloud-cache-allow-commit-from-main]
+          - name: B-diff
+            option: B
+            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-b, nscloud-cache-allow-commit-from-main]
+          - name: C-same
             option: C
             ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c]
-          - name: D-seed
-            option: D
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c, nscloud-cache-allow-commit-from-main]
+          - name: C-diff
+            option: C
+            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c, nscloud-cache-allow-commit-from-main]
+          - name: C2-seed
+            option: C2
             ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c2]
+          - name: D-seed-stack
+            option: D
+            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
             labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d]
     runs-on: ${{ matrix.labels }}
     timeout-minutes: 15
@@ -76,6 +76,12 @@ jobs:
         with:
           cache: pnpm
 
+      - name: Mount the virtual store only
+        if: ${{ matrix.option == 'C2' }}
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: node_modules/.pnpm
+
       - name: Mount the pnpm store and virtual store
         if: ${{ matrix.option == 'C' }}
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -93,8 +99,10 @@ jobs:
           df -hT /cache 2>/dev/null || echo "no /cache"
           findmnt -T node_modules/.pnpm 2>/dev/null || true
           pnpm store path
+          if [ -d /cache ]; then echo "MARKERS: $(cat /cache/exp-markers 2>/dev/null | tr '\n' ' ')"; echo "${{ matrix.name }}-${GITHUB_RUN_ID}" | sudo tee -a /cache/exp-markers; fi
 
       - name: Install dependencies
+        continue-on-error: true
         run: |
           date +%s.%N > "$RUNNER_TEMP/install.start"
           pnpm install --frozen-lockfile --no-runtime
@@ -114,6 +122,7 @@ jobs:
           findmnt -T node_modules/.pnpm 2>/dev/null || true
 
       - name: Tree manifest
+        if: always()
         run: |
           date +%s.%N > "$RUNNER_TEMP/m.start"
           node "$RUNNER_TEMP/exp/tree-manifest.mjs" . > "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
@@ -128,3 +137,13 @@ jobs:
           path: |
             ${{ runner.temp }}/manifest-${{ matrix.name }}.json
             ${{ runner.temp }}/mem-${{ matrix.name }}.log
+
+  probe:
+    name: P-probe
+    runs-on: namespace-profile-linux-default;overrides.cache-tag=alchemy-exp-p
+    timeout-minutes: 5
+    steps:
+      - run: |
+          df -hT /cache
+          echo "MARKERS: $(cat /cache/exp-markers 2>/dev/null | tr '\n' ' ')"
+          echo "probe-${GITHUB_RUN_ID}-${GITHUB_REF_NAME}" | sudo tee -a /cache/exp-markers
