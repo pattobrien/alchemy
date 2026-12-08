@@ -40,7 +40,7 @@ const sections = (findHub(sidebar) ?? []).filter(
 <div class="alc-hubmap not-content">
   {
     sections.map((section) => {
-      const icon = sidebarGroupIcon(section.label);
+      const icon = sidebarGroupIcon(section.label)?.body;
       return (
         <section class="alc-hubmap__card">
           <h3 class="alc-hubmap__title">

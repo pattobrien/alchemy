@@ -10,6 +10,7 @@
 import { Badge } from "@astrojs/starlight/components";
 import type { StarlightRouteData } from "@astrojs/starlight/route-data";
 import { sidebarGroupIcon } from "../../docs-icons";
+import SpriteIcon from "../SpriteIcon.astro";
 
 type SidebarEntry = StarlightRouteData["sidebar"][number];
 
@@ -63,16 +64,7 @@ const nextGroupIndex = () => {
             <sl-sidebar-restore data-index={nextGroupIndex()} />
             <summary>
               <div class="group-label">
-                {sidebarGroupIcon(entry.label) && (
-                  <svg
-                    class="group-icon"
-                    aria-hidden="true"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    set:html={sidebarGroupIcon(entry.label)}
-                  />
-                )}
+                <SpriteIcon class="group-icon" icon={sidebarGroupIcon(entry.label)} size={13} />
                 <span class="large">{entry.label}</span>
                 {entry.badge && (
                   <Badge
