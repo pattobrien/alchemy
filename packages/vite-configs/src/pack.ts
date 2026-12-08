@@ -136,3 +136,12 @@ export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): 
     },
   };
 };
+
+export const libraryTypecheck = (projects: ReadonlyArray<string> = []): TaskDefinition => ({
+  command: ["tsrs --noEmit", ...projects.map((project) => `tsrs --noEmit -p ${project}`)],
+  dependsOn: [
+    "build",
+    { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+  ],
+  cache: { input: [{ auto: true }], output: [] },
+});
