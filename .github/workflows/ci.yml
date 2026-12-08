@@ -56,6 +56,16 @@ jobs:
       - if: >-
           github.event.pull_request.head.repo.full_name != github.repository ||
           !contains(github.event.pull_request.labels.*.name, 'deploy-website')
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: website/node_modules/.astro
+          key: website-astro-fast-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-${{ github.run_attempt }}
+          restore-keys: |
+            website-astro-fast-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-
+            website-astro-fast-${{ runner.os }}-main-
+      - if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          !contains(github.event.pull_request.labels.*.name, 'deploy-website')
         run: vpr website#build
         env:
           DOCS_FAST: 1
