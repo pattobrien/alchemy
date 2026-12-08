@@ -1,8 +1,8 @@
 /**
  * Runs every example's test suite, then drives each example through the CLI
- * lifecycle (`scripts/test-example-cli.ts`).
+ * lifecycle (`test-example-cli.ts`).
  *
- * Usage: node scripts/test-examples.ts [examples...] [-t <pattern>] [--skip-cli] [--profile <name>]
+ * Usage: vp run test:examples [examples...] [-t <pattern>] [--skip-cli] [--profile <name>]
  *
  * With no examples, runs the default list below. Each argument selects examples: an example directory name (or path)
  * runs that example even when it is commented out of the default list;
@@ -176,7 +176,7 @@ const selectExamples = Effect.fn(function* (filters: readonly string[]) {
   if (filters.length === 0) return [...examples];
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const repoRoot = path.resolve(import.meta.dirname, "..");
+  const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
   const selected = new Set<string>();
   for (const filter of filters) {
     const name = path.basename(filter.replace(/\/+$/, ""));
@@ -330,7 +330,7 @@ const runTask = Effect.fn(function* (
 ) {
   const spawner = yield* ChildProcessSpawner;
   const path = yield* Path.Path;
-  const repoRoot = path.resolve(import.meta.dirname, "..");
+  const repoRoot = path.resolve(import.meta.dirname, "..", "..", "..");
 
   yield* Effect.sync(() => {
     state.status = "running";
@@ -513,7 +513,7 @@ const command = Command.make(
         .filter((example) => !withoutCliLifecycle.has(example))
         .map((example) => ({
           label: `${example} CLI lifecycle`,
-          command: ["node", "scripts/test-example-cli.ts", example],
+          command: ["node", "packages/integration-tests/scripts/test-example-cli.ts", example],
           serial: serialGroup(example),
         })),
       env,
