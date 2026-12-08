@@ -51,6 +51,7 @@ jobs:
         timeout-minutes: 4
       - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
         timeout-minutes: 2
+      - run: vpr --fail-if-no-match --concurrency-limit 1 @alchemy.run/cloudflare-test-tools#e2e:fixtures
       - if: >-
           github.event.pull_request.head.repo.full_name != github.repository ||
           !contains(github.event.pull_request.labels.*.name, 'deploy-website')
