@@ -29,10 +29,5 @@
       "alchemy": ["./src/index.ts"],
       "alchemy/*": ["./src/*"]
     }
-  },
-  "references": [
-    {
-      "path": "../../submodules/distilled/packages/core/tsconfig.json"
-    }
-  ]
+  }
 }
