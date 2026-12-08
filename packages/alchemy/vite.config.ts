@@ -1,4 +1,9 @@
-import { libraryBuild, libraryPack, libraryTypecheck } from "@alchemy.run/vite-configs/pack";
+import {
+  dependencyBuilds,
+  libraryBuild,
+  libraryPack,
+  libraryTypecheck,
+} from "@alchemy.run/vite-configs/pack";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -11,9 +16,7 @@ export default defineConfig({
       test: {
         command: "alchemy-test",
         cache: false,
-        dependsOn: [
-          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
-        ],
+        dependsOn: [dependencyBuilds],
       },
     },
   },

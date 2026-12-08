@@ -1,4 +1,9 @@
-import { libraryBuild, libraryPack, libraryTypecheck } from "@alchemy.run/vite-configs/pack";
+import {
+  dependencyBuilds,
+  libraryBuild,
+  libraryPack,
+  libraryTypecheck,
+} from "@alchemy.run/vite-configs/pack";
 import { defineConfig } from "vite-plus";
 
 const project = (hooks: "stack" | "list") => ({
@@ -21,9 +26,7 @@ export default defineConfig({
       typecheck: libraryTypecheck(),
       test: {
         command: "vp test",
-        dependsOn: [
-          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
-        ],
+        dependsOn: [dependencyBuilds],
       },
     },
   },
