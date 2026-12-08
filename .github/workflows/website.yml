@@ -135,11 +135,7 @@ jobs:
             website-astro-full-${{ runner.os }}-main-
 
       - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
-        with:
-          cache: true
-          install: true
-          require-lockfile: true
+        uses: ./.github/actions/setup-pnpm
 
       # Docs on main.alchemy.run and PR previews install this commit's preview
       # packages; production keeps npm (see website/plugins/preview-install.ts).
