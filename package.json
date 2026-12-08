@@ -9,7 +9,6 @@
   },
   "type": "module",
   "scripts": {
-    "docs:gen": "node ./scripts/generate-api-reference.ts",
     "ready": "vp run check && vp run -r test && vp run -r build",
     "test": "vp run -r test",
     "prepare": "vp config && effect-tsgo patch --tsrs --no-typescript && effect-tsgo patch --oxlint --no-typescript --skip-missing",

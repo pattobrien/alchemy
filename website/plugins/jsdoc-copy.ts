@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +21,6 @@ import {
 } from "../src/copy-editor/index.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
-const generator = path.join(repoRoot, "scripts/generate-api-reference.ts");
 
 const markdown: MarkdownOptions = {
   linePrefix: JSDOC_LINE_PREFIX,
@@ -98,61 +96,21 @@ const shape = (targets: ReturnType<typeof docTargets>) =>
 
 /**
  * Saves copy edits made on generated API reference pages back into the JSDoc
- * the page was generated from, then regenerates the reference pages.
+ * the page was generated from. The reference loader regenerates the page when
+ * the source file changes.
  *
- * Pages carry copy markup when the generator runs with
- * `API_REFERENCE_COPY_MARKERS=1` (see `dev:site`): prose regions are edited
- * as markdown, titles inline.
+ * Pages carry copy markup in dev: prose regions are edited as markdown,
+ * titles inline.
  */
 export const jsdocCopyHandler = (): CopyEditHandler => {
-  let running: Promise<void> | undefined;
-  let queued: Promise<void> | undefined;
-
-  const runGenerator = () =>
-    new Promise<void>((resolve, reject) => {
-      const child = spawn("node", [generator], {
-        cwd: repoRoot,
-        env: { ...process.env, API_REFERENCE_COPY_MARKERS: "1" },
-        stdio: ["ignore", "ignore", "pipe"],
-      });
-      let stderr = "";
-      child.stderr.on("data", (chunk) => (stderr += chunk));
-      child.on("error", reject);
-      child.on("exit", (code) =>
-        code === 0 ? resolve() : reject(new Error(`API reference generation failed:\n${stderr}`)),
-      );
-    });
-
-  // One run at a time; edits made during a run share a single follow-up run.
-  const regenerate = (): Promise<void> => {
-    if (queued) return queued;
-    if (!running) {
-      running = runGenerator().finally(() => (running = undefined));
-      return running;
-    }
-    queued = running
-      .catch(() => {})
-      .then(() => {
-        queued = undefined;
-        return regenerate();
-      });
-    return queued;
-  };
-
   const save = async (
     file: string,
     display: string,
     before: ReturnType<typeof docTargets>,
     code: string,
     commentStart: number,
-    context: Parameters<NonNullable<CopyEditHandler["edit"]>>[1],
   ) => {
     await fs.writeFile(file, code);
-    // The page already shows the edit; keep the regenerated page's reload
-    // from interrupting whatever the editor does next.
-    const work = regenerate();
-    work.catch((error: Error) => context.logger.error(error.message));
-    context.suppressReloads(work);
     const after = docTargets(docCommentLines(code, commentStart));
     return {
       file: display,
@@ -162,14 +120,14 @@ export const jsdocCopyHandler = (): CopyEditHandler => {
   };
 
   return {
-    async edit({ id, before, after }, context) {
+    async edit({ id, before, after }) {
       const { parsed, file, code, targets } = await locate(id);
       const block = "block" in parsed ? targets.inline[parsed.block!] : undefined;
       if (!block) throw gone();
       const runs = markdownRuns(code, block.start, block.end, markdown);
       const next = applyRuns(code, runs, dialect, { before, after });
       if (next === code) return { file: parsed.file, changed: false };
-      return save(file, parsed.file, targets, next, parsed.commentStart, context);
+      return save(file, parsed.file, targets, next, parsed.commentStart);
     },
 
     async readSource(id) {
@@ -179,7 +137,7 @@ export const jsdocCopyHandler = (): CopyEditHandler => {
       return regionSource(lines, region);
     },
 
-    async writeSource({ id, source, base }, context) {
+    async writeSource({ id, source, base }) {
       const { parsed, file, code, lines, targets } = await locate(id);
       const region = "region" in parsed ? targets.regions[parsed.region!] : undefined;
       if (!region?.editable) throw gone();
@@ -196,7 +154,7 @@ export const jsdocCopyHandler = (): CopyEditHandler => {
         throw new CopyEditError((error as Error).message);
       }
       if (next === code) return { file: parsed.file, changed: false };
-      return save(file, parsed.file, targets, next, parsed.commentStart, context);
+      return save(file, parsed.file, targets, next, parsed.commentStart);
     },
   };
 };

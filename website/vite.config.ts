@@ -4,9 +4,22 @@ export default defineConfig({
   run: {
     tasks: {
       "generate:brand-assets": { command: "bun scripts/generate-brand-assets.ts", cache: false },
+      "generate:api-reference": {
+        command: "node scripts/generate-api-reference.ts",
+        cache: {
+          input: [
+            "scripts/generate-api-reference.ts",
+            "plugins/reference-files.ts",
+            { pattern: "packages/*/src/**/*.{ts,tsx}", base: "workspace" },
+            { pattern: "scripts/**/*.ts", base: "workspace" },
+            { pattern: "pnpm-lock.yaml", base: "workspace" },
+          ],
+          output: ["src/generated/**"],
+        },
+      },
       build: {
         command: "astro build",
-        dependsOn: ["generate:brand-assets", "docs:generate"],
+        dependsOn: ["generate:brand-assets", "generate:api-reference"],
         cache: {
           env: ["DOCS_FAST", "PREVIEW_PACKAGE_TAG", "PUBLIC_*"],
           input: [
@@ -25,6 +38,7 @@ export default defineConfig({
         },
       },
       dev: { command: "alchemy dev", cache: false },
+      "dev:site": { command: "astro dev", cache: false },
       preview: { command: "astro preview", cache: false },
       "infra:plan": { command: "bun alchemy plan", cache: false },
       "infra:deploy": { command: "bun alchemy deploy", cache: false },
