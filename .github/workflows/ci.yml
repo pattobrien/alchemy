@@ -37,11 +37,11 @@ jobs:
             ~/.cache/.wrangler/chrome
       - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
+      - run: vpr build:packages
+      - run: git diff --exit-code -- 'packages/*/package.json'
       - run: vpr lint
         env:
           RAYON_NUM_THREADS: 3
-      - run: vpr --fail-if-no-match --filter "{packages/*}..." build
-      - run: git diff --exit-code -- 'packages/*/package.json'
       - run: vpr typecheck
       - run: >-
           vpr --fail-if-no-match --filter "{packages/**}" --filter "!alchemy"

@@ -1,10 +1,8 @@
 import { defineConfig } from "vite-plus";
 import lint from "./oxlint.config.ts";
 
-const buildPackages = 'vp run --fail-if-no-match --filter "{packages/*}..." build';
 const lintCommands = [
   "vp fmt --check",
-  buildPackages,
   "vp lint --type-aware --report-unused-disable-directives-severity=error",
   "vp lint -c vite.lint-plugins.config.ts",
 ];
@@ -78,9 +76,14 @@ export default defineConfig({
   run: {
     cache: { scripts: false, tasks: true },
     tasks: {
-      check: { command: [...lintCommands, ...typecheckCommands], cache },
-      lint: { command: lintCommands, cache },
-      typecheck: { command: [buildPackages, ...typecheckCommands], cache },
+      "build:packages": 'vp run --fail-if-no-match --filter "{packages/*}..." build',
+      check: {
+        command: [...lintCommands, ...typecheckCommands],
+        dependsOn: ["build:packages"],
+        cache,
+      },
+      lint: { command: lintCommands, dependsOn: ["build:packages"], cache },
+      typecheck: { command: typecheckCommands, dependsOn: ["build:packages"], cache },
     },
   },
 });
