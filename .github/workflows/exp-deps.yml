@@ -1,0 +1,130 @@
+name: Exp deps
+
+on:
+  push:
+    branches: ["exp/deps-**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp-deps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clean-main
+            option: clean
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
+          - name: clean-stack
+            option: clean
+            ref: 6bb1fb4def6ab3887836eede630dcde6b65c6cd1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
+          - name: A-seed
+            option: A
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
+          - name: B-seed
+            option: B
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-b]
+          - name: C-seed
+            option: C
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-c]
+          - name: D-seed
+            option: D
+            ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
+            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d]
+    runs-on: ${{ matrix.labels }}
+    timeout-minutes: 15
+    steps:
+      - name: Fetch experiment scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/exp
+
+      - name: Start memory sampler
+        run: |
+          cp -r .github/exp "$RUNNER_TEMP/exp"
+          date +%s > "$RUNNER_TEMP/job.start"
+          nohup bash "$RUNNER_TEMP/exp/mem-sampler.sh" "$RUNNER_TEMP/mem.log" >/dev/null 2>&1 &
+
+      - name: Checkout the tree under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ matrix.ref }}
+
+      - name: Checkout distilled
+        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+
+      - name: Setup pnpm, Node.js and Bun
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          cache: ${{ matrix.option == 'A' }}
+          install: false
+
+      - name: Mount the pnpm store
+        if: ${{ matrix.option == 'B' || matrix.option == 'D' }}
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          cache: pnpm
+
+      - name: Mount the pnpm store and virtual store
+        if: ${{ matrix.option == 'C' }}
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          cache: pnpm
+          path: node_modules/.pnpm
+
+      - name: Use the global virtual store
+        if: ${{ matrix.option == 'D' }}
+        run: echo "PNPM_CONFIG_VIRTUAL_STORE_TYPE=global" >> "$GITHUB_ENV"
+
+      - name: Volume before install
+        run: |
+          nproc; head -3 /proc/meminfo
+          df -hT /cache 2>/dev/null || echo "no /cache"
+          findmnt -T node_modules/.pnpm 2>/dev/null || true
+          pnpm store path
+
+      - name: Install dependencies
+        run: |
+          date +%s.%N > "$RUNNER_TEMP/install.start"
+          pnpm install --frozen-lockfile --no-runtime
+          date +%s.%N > "$RUNNER_TEMP/install.end"
+
+      - name: Report
+        if: always()
+        run: |
+          s=$(cat "$RUNNER_TEMP/install.start"); e=$(cat "$RUNNER_TEMP/install.end" 2>/dev/null || date +%s.%N); j=$(cat "$RUNNER_TEMP/job.start")
+          awk -v s="$s" -v e="$e" -v j="$j" 'BEGIN{printf "RESULT install_seconds=%.1f setup_seconds_to_install_end=%.1f\n", e-s, e-j}'
+          awk -v s="${s%.*}" -v e="${e%.*}" '{if($2>all)all=$2; if($1>=s && $1<=e+1 && $2>ins)ins=$2}END{printf "RESULT peak_used_mb_install=%d peak_used_mb_job=%d\n", ins/1024, all/1024}' "$RUNNER_TEMP/mem.log"
+          df -hT /cache 2>/dev/null || echo "no /cache"
+          if [ -d /cache ]; then sudo du -sh /cache/* 2>/dev/null || true; sudo du -sh /cache/pnpm-store/v11/* 2>/dev/null || true; fi
+          echo "RESULT node_modules_du=$(du -sh node_modules 2>/dev/null | cut -f1) virtual_store_entries=$(ls node_modules/.pnpm | wc -l)"
+          readlink node_modules/typescript || true
+          for f in $(find -L node_modules/@tsrs /cache/pnpm-store/v11/links/@tsrs -maxdepth 8 -name tsrs -type f 2>/dev/null | head -4); do stat -L -c 'TSRS nlink=%h inode=%i size=%s %n' "$f"; done
+          findmnt -T node_modules/.pnpm 2>/dev/null || true
+
+      - name: Tree manifest
+        run: |
+          date +%s.%N > "$RUNNER_TEMP/m.start"
+          node "$RUNNER_TEMP/exp/tree-manifest.mjs" . > "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
+          node -e 'const m=require(process.argv[1]);console.log("RESULT manifest", JSON.stringify(m.counts))' "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
+          cp "$RUNNER_TEMP/mem.log" "$RUNNER_TEMP/mem-${{ matrix.name }}.log"
+
+      - name: Upload manifest
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/manifest-${{ matrix.name }}.json
+            ${{ runner.temp }}/mem-${{ matrix.name }}.log
