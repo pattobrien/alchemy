@@ -6,6 +6,21 @@ import {
 } from "@alchemy.run/vite-configs/pack";
 import { defineConfig } from "vite-plus";
 
+const tables = ["test/Misuse.", "test/Conformance.", "test/Dual."];
+const parts = ".vitest/coverage-parts";
+const part = (name: string) =>
+  `vp test --coverage --coverage.reportsDirectory=coverage/${name} --reporter=default --reporter=blob --outputFile.blob=${parts}/${name}.json`;
+const env = ["KEEP_GENERATED", "CONFORMANCE_DUMP"];
+const misuseEnv = ["MISUSE", "MISUSE_MODULES", "MISUSE_PATHS"];
+const written = ["!coverage/**"];
+const input = [
+  { auto: true },
+  "!test/**/*.generated.aggregate.ts",
+  "!test/conformance/modules.generated/**",
+  "!.vitest/**",
+  ...written,
+];
+
 export default defineConfig({
   pack: libraryPack(),
   test: {
@@ -22,8 +37,6 @@ export default defineConfig({
         "src/Prove/internal/Value.ts",
       ],
       reporter: ["text-summary"],
-      // Every function and every branch: a branch the code cannot take says why with a v8 ignore hint.
-      thresholds: { functions: 100, branches: 100 },
     },
   },
   run: {
@@ -33,16 +46,31 @@ export default defineConfig({
       test: {
         command: "vp test",
         dependsOn: [dependencyBuilds],
+        cache: { env: [...env, ...misuseEnv, "PAGE_ONLY"], input },
+      },
+      "test:tables": {
+        command: `${part("tables")} ${tables.join(" ")}`,
+        dependsOn: [dependencyBuilds],
         cache: {
-          env: [
-            "MISUSE",
-            "MISUSE_MODULES",
-            "MISUSE_PATHS",
-            "PAGE_ONLY",
-            "KEEP_GENERATED",
-            "CONFORMANCE_DUMP",
-          ],
+          env: [...env, ...misuseEnv],
+          input,
+          output: [{ auto: true }, `${parts}/tables.json`],
         },
+      },
+      "test:rest": {
+        command: `${part("rest")} ${tables.map((table) => `--exclude=${table}*.test.ts`).join(" ")}`,
+        dependsOn: [dependencyBuilds],
+        cache: {
+          env: [...env, "PAGE_ONLY"],
+          input,
+          output: [{ auto: true }, `${parts}/rest.json`],
+        },
+      },
+      // Every function and every branch: a branch the code cannot take says why with a v8 ignore hint.
+      "test:coverage": {
+        command: `vp test --merge-reports=${parts} --coverage --coverage.thresholds.functions=100 --coverage.thresholds.branches=100`,
+        dependsOn: ["test:tables", "test:rest"],
+        cache: { input: [{ auto: true }, ...written] },
       },
     },
   },
