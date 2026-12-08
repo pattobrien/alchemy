@@ -9,7 +9,7 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "build": "vite build",
+    "build": "vp build",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test",
@@ -31,7 +31,8 @@
     "@tailwindcss/vite": "catalog:",
     "@vercel/nft": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=24"

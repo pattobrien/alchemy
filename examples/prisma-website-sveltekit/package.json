@@ -16,7 +16,7 @@
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test",
-    "build": "vite build",
+    "build": "vp build",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
@@ -36,6 +36,7 @@
     "svelte": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:typescript-classic",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }
