@@ -99,7 +99,7 @@ const SELF: Readonly<Record<string, string | ReadonlyArray<string>>> = {
 };
 
 /** The most calls one table holds. */
-const PART = 1500;
+const PART = 375;
 
 const numbers = {
   input: `a: Small, b: Small`,
