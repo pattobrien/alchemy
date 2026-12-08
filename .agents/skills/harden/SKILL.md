@@ -24,8 +24,8 @@ prepare-release invoked you). The user merges; you never do.
    a numbered file, then census:
 
    ```sh
-   pnpm test:integration test/<Provider> --profile testing > /tmp/harden/run-N.out 2>&1
-   pnpm nuke --profile testing --include '<Provider>.*' --dry-run --no-input > /tmp/harden/census-N.out
+   vp run @alchemy.run/integration-tests#test test/<Provider> --profile testing > /tmp/harden/run-N.out 2>&1
+   vp run @alchemy.run/stacks#nuke --profile testing --include '<Provider>.*' --dry-run --no-input > /tmp/harden/census-N.out
    echo "run N: $(grep '^Tests:' /tmp/harden/run-N.out)" >> /tmp/harden/stability.log
    ```
 
@@ -66,7 +66,7 @@ prepare-release invoked you). The user merges; you never do.
    Rerun them several times when the failure was intermittent:
 
    ```sh
-   for i in 1 2 3 4 5; do pnpm test:integration <files> --profile testing 2>&1 | grep -E "^✗ |^Tests:"; done
+   for i in 1 2 3 4 5; do vp run @alchemy.run/integration-tests#test <files> --profile testing 2>&1 | grep -E "^✗ |^Tests:"; done
    ```
 
 5. **Type-check, commit and push** each fix as its own conventional commit
@@ -139,7 +139,7 @@ Each of these looked like a flaky test and was fixed in the provider:
   missing"). Run every command from the repo root. If it happened, move
   `submodules/distilled/node_modules` and `submodules/distilled/packages/*/node_modules`
   aside, run `pnpm install` at the root, and type-check with
-  `pnpm exec tsrs -b --force` — a plain `-b` keeps the stale build state.
+  `vp run --no-cache typecheck` — a cached run keeps the stale build state.
 - **Credentials expire mid-run.** A suite that also deploys to another cloud
   (Cloudflare bindings on an AWS Lambda) fails its teardown when that cloud's
   session expires, and leaks its resources. Refresh sessions (`aws sso login`)
