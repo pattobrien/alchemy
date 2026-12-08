@@ -20,12 +20,12 @@ Each installer and CLI child receives a minimal environment and a fresh home dir
 Build and pack Alchemy and its production workspace dependencies, then provide the artifact directory:
 
 ```sh
-pnpm build:pkg
+vp run --filter "{packages/*}..." build
 export ALCHEMY_CLI_PACKAGES=$(mktemp -d)
 pnpm --filter-prod 'alchemy...' --recursive pack --pack-destination "$ALCHEMY_CLI_PACKAGES"
 
 for manager in npm pnpm bun; do
-  ALCHEMY_CLI_PACKAGE_MANAGER="$manager" timeout 240 pnpm test test/Cli/package.test.ts --retry 0 --sequential
+  ALCHEMY_CLI_PACKAGE_MANAGER="$manager" timeout 240 vp run alchemy#test test/Cli/package.test.ts --retry 0 --sequential
 done
 ```
 
