@@ -284,7 +284,7 @@ catalogs:
       version: 5.3.1
     '@iconify-json/lucide':
       specifier: ^1.2.143
-      version: 1.2.143
+      version: 1.2.165
     '@iconify-json/simple-icons':
       specifier: ^1.2.100
       version: 1.2.100
@@ -16555,7 +16555,7 @@ importers:
         version: 5.3.1
       '@iconify-json/lucide':
         specifier: 'catalog:'
-        version: 1.2.143
+        version: 1.2.165
       '@iconify/react':
         specifier: 'catalog:'
         version: 6.0.2(react@19.3.1)
@@ -19536,8 +19536,8 @@ packages:
   '@iarna/toml@2.2.5':
     resolution: {integrity: sha512-trnsAYxU3xnS1gPHPyU961coFyLkh4gAD/0zQ5mymY4yOZ+CYvsPqUbOFSw0aDM4y0tV7tiFxL/1XfXPNC6IPg==}
 
-  '@iconify-json/lucide@1.2.143':
-    resolution: {integrity: sha512-YSggiBVmSY5IvLoKS5pUBoNYkon5g5bac0/JvYCIaFbhTfsTfkIHG2nCXWSk03tu5C4IEmyZ4qwfwbO9CXqLag==}
+  '@iconify-json/lucide@1.2.165':
+    resolution: {integrity: sha512-S0nKm59gQlAkDFmda2PTUMWJG+QytmeEUULwhlGKTCxdm4Q8S9/bnNN9GF26GR253h/u5RUEWaYkR0WclW3AcA==}
 
   '@iconify-json/ri@1.2.10':
     resolution: {integrity: sha512-WWMhoncVVM+Xmu9T5fgu2lhYRrKTEWhKk3Com0KiM111EeEsRLiASjpsFKnC/SrB6covhUp95r2mH8tGxhgd5Q==}
@@ -38706,7 +38706,7 @@ snapshots:
 
   '@iarna/toml@2.2.5': {}
 
-  '@iconify-json/lucide@1.2.143':
+  '@iconify-json/lucide@1.2.165':
     dependencies:
       '@iconify/types': 2.0.0
 
@@ -61232,7 +61232,7 @@ snapshots:
       '@base-ui/react': 1.7.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@codesandbox/sandpack-react': 2.20.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hono/node-server': 2.1.5(hono@4.13.13)
-      '@iconify-json/lucide': 1.2.143
+      '@iconify-json/lucide': 1.2.165
       '@iconify-json/ri': 1.2.10
       '@iconify-json/simple-icons': 1.2.100
       '@iconify-json/vscode-icons': 1.2.71
@@ -61380,7 +61380,7 @@ snapshots:
       '@base-ui/react': 1.7.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@codesandbox/sandpack-react': 2.20.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hono/node-server': 2.1.5(hono@4.13.13)
-      '@iconify-json/lucide': 1.2.143
+      '@iconify-json/lucide': 1.2.165
       '@iconify-json/ri': 1.2.10
       '@iconify-json/simple-icons': 1.2.100
       '@iconify-json/vscode-icons': 1.2.71
@@ -61528,7 +61528,7 @@ snapshots:
       '@base-ui/react': 1.7.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@codesandbox/sandpack-react': 2.20.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@hono/node-server': 2.1.5(hono@4.13.13)
-      '@iconify-json/lucide': 1.2.143
+      '@iconify-json/lucide': 1.2.165
       '@iconify-json/ri': 1.2.10
       '@iconify-json/simple-icons': 1.2.100
       '@iconify-json/vscode-icons': 1.2.71
