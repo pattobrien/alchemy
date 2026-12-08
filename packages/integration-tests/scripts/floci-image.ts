@@ -1,7 +1,7 @@
 /**
  * Point the floci-backed suites at a locally built emulator when one exists.
  *
- * `pnpm floci:build` tags the `submodules/floci` checkout as `floci:dev`;
+ * `vp run @alchemy.run/integration-tests#floci:build` tags the `submodules/floci` checkout as `floci:dev`;
  * that is how an emulator patch gets exercised before its release image is
  * published to GHCR. When no such image exists the env is left unset so the
  * floci package resolves the pinned release image — hard-defaulting to a
@@ -49,7 +49,7 @@ export const preferLocalFlociImage = Effect.fn(function* (label: string) {
     return "floci:dev";
   } else {
     yield* Console.log(
-      `${label}: no local floci:dev image (pnpm floci:build) — using the pinned release image`,
+      `${label}: no local floci:dev image (vp run @alchemy.run/integration-tests#floci:build) — using the pinned release image`,
     );
     return undefined;
   }

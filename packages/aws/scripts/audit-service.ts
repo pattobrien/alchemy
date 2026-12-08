@@ -6,9 +6,9 @@
  * event sources, and helpers.
  *
  * Usage:
- *   node scripts/audit-service.ts dynamodb
- *   node scripts/audit-service.ts s3
- *   node scripts/audit-service.ts --json dynamodb
+ *   vp run audit:service dynamodb
+ *   vp run audit:service s3
+ *   vp run audit:service --json dynamodb
  */
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -953,7 +953,7 @@ function suggestHelpers(operations: Operation[], service: string): SuggestedHelp
 const auditService = Effect.fn(function* (serviceName: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const root = path.resolve(import.meta.dirname, "..");
+  const root = path.resolve(import.meta.dirname, "..", "..", "..");
   const serviceNameLower = serviceName.toLowerCase();
   const serviceNameUpper = serviceName.charAt(0).toUpperCase() + serviceName.slice(1);
 

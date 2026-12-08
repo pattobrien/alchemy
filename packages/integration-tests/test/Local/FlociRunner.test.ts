@@ -19,7 +19,7 @@ const selection = Schema.fromJsonString(
 
 const invoke = Effect.fn(function* (args: string[], env: Record<string, string> = {}) {
   const script = yield* Effect.sync(() =>
-    fileURLToPath(new URL("../../../../scripts/test-aws-floci.ts", import.meta.url)),
+    fileURLToPath(new URL("../../scripts/test-aws-floci.ts", import.meta.url)),
   );
   // The launcher runs on Node; resolve it here because the child gets an
   // empty PATH.

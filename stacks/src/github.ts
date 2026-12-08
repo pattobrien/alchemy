@@ -11,7 +11,7 @@ const REPO = { owner: "alchemy-run", repository: "alchemy" } as const;
 
 /**
  * Repository secrets consumed by `.github/workflows`. Inputs come from
- * Doppler: `pnpm deploy:github` runs under `doppler run -c prod`. Cloudflare
+ * Doppler: `vp run @alchemy.run/stacks#deploy:github` runs under `doppler run -c prod`. Cloudflare
  * API tokens are minted here rather than copied.
  *
  * Secrets the workflows read that have no Doppler source stay hand-managed

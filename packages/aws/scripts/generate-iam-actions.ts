@@ -5,7 +5,7 @@
  *
  * Coordinator-run (like generate-api-reference.ts):
  *
- *   node scripts/generate-iam-actions.ts
+ *   vp run generate
  *
  * Source of truth: `submodules/distilled/packages/aws/src/services/*.ts`. For each
  * service module we extract
@@ -56,7 +56,7 @@ const command = Command.make(
   Effect.fn(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    const root = path.resolve(import.meta.dirname, "..");
+    const root = path.resolve(import.meta.dirname, "..", "..", "..");
     const SERVICES_DIR = path.join(root, "submodules/distilled/packages/aws/src/services");
     const OUT_FILE = path.join(root, "packages/aws/src/IAM/actions.generated.ts");
 
@@ -92,7 +92,7 @@ const command = Command.make(
     const lines: string[] = [
       "// AUTO-GENERATED FILE — DO NOT EDIT.",
       "//",
-      "// Regenerate with: node scripts/generate-iam-actions.ts",
+      "// Regenerate with: vp run @alchemy.run/aws#generate",
       "//",
       `// Source: submodules/distilled/packages/aws/src/services/*.ts (${files.length - skipped.length} service modules,`,
       `// ${prefixes.length} IAM action prefixes, ${totalOps} operations).`,
