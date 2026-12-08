@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { name, size = 20 } = Astro.props;
-const body = TAB_ICONS[name];
+const body = TAB_ICONS[name]?.body;
 ---
 
 {
