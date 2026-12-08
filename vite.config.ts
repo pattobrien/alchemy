@@ -10,7 +10,7 @@ const lintCommands = [
 ];
 const typecheckCommands = [
   "tsrs --noEmit",
-  'vp run --concurrency-limit 1 --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck',
+  'vp run --cache --concurrency-limit 1 --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck',
 ];
 const cache = { untrackedEnv: ["GITHUB_ACTIONS", "RAYON_NUM_THREADS"] };
 
