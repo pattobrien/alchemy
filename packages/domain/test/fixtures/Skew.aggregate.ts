@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 const Units = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 50 }));
 

@@ -28,7 +28,9 @@ export default defineConfig({
       typecheck: libraryTypecheck(["test/tsconfig.json", "test/types/tsconfig.json"]),
       test: {
         command: "vp test",
-        dependsOn: ["build"],
+        dependsOn: [
+          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+        ],
         cache: {
           env: [
             "MISUSE",

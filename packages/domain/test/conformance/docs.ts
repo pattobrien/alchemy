@@ -1,5 +1,5 @@
 import * as fs from "node:fs";
-import { parse } from "@alchemy.run/domain/Prove/Surface";
+import { parse } from "../../src/Prove/Surface.ts";
 import type { Group } from "./cases.ts";
 
 // The page "What can be verified" lists what is supported as code. Each line of

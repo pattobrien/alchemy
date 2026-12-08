@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Match from "effect/Match";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 const Amount = Schema.Int.check(Schema.isGreaterThan(0));
 

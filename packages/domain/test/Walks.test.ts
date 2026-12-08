@@ -1,9 +1,9 @@
-import * as Explore from "@alchemy.run/domain/Explore";
-import { Story } from "@alchemy.run/domain/Story";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Explore from "../src/Explore.ts";
+import { Story } from "../src/Story.ts";
+import * as Verify from "../src/Verify.ts";
 import { Ladder, LadderApi } from "./fixtures/Ladder.model.ts";
 
 // Every sequence of a few commands is run. A rule that takes more commands to
