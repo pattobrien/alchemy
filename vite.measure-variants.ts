@@ -57,6 +57,8 @@ const withoutImport = (config: OxlintConfig): OxlintConfig => ({
 
 export const typedScopeJsNoImport = withoutImport(typedScopeJs);
 
+export const singleNoImport = withoutImport(single);
+
 export const typedScopeNoJsNoImport = withoutImport(typedScopeNoJs);
 
 export const typedScopeJsLoadedNoRules: OxlintConfig = {
