@@ -24,7 +24,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: measure-${{ github.ref }}
@@ -32,10 +31,6 @@ concurrency:
 
 env:
   MEASURE: ${{ github.workspace }}/.github/scripts/measure.ts
-  VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
-  VP_REMOTE_CACHE: off
-  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
-  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
 jobs:
   plan:
@@ -113,9 +108,6 @@ jobs:
           git -C submodules/distilled clean -fdxq
           measure install 'pnpm install --frozen-lockfile' pnpm install --frozen-lockfile
 
-          vp run --remote-cache read-write --filter "{packages/*}..." build || failed=1
-          rm -rf node_modules/.vite/task-cache
-          measure build-remote 'vp run --remote-cache read-write --filter "{packages/*}..." build' vp run --remote-cache read-write --filter "{packages/*}..." build
           exit "$failed"
       - name: Count the type errors in packages/aws
         if: ${{ !cancelled() }}
