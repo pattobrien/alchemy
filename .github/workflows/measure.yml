@@ -86,8 +86,6 @@ jobs:
       - if: ${{ matrix.runner != 'namespace-profile-linux-default' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-        with:
-          pnpm-store: ${{ matrix.runner == 'namespace-profile-linux-default' && 'cache-volume' || 'actions-cache' }}
       - name: Measure
         run: |
           failed=0
