@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 // Decisions that never read their state, and still have many ways through
 // them as the code is written: twelve tests of one field, of which at most

@@ -1,7 +1,7 @@
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Prove from "../src/Prove.ts";
 import { Defaults } from "./fixtures/Defaults.aggregate.ts";
 import { NoteByField, NoteByKind } from "./fixtures/Pad.decision.ts";
 

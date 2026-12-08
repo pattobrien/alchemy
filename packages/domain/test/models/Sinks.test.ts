@@ -1,7 +1,7 @@
-import * as Kit from "@alchemy.run/domain/Prove/internal/Kit";
-import type * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Kit from "../../src/Prove/internal/Kit.ts";
+import type * as Value from "../../src/Prove/internal/Value.ts";
 import { arr, call, make, num, outcome, undef } from "./harness.ts";
 
 const W = /is called in a way the prover has no model for/;

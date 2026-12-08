@@ -1,6 +1,3 @@
-import * as Prove from "@alchemy.run/domain/Prove";
-import { Story } from "@alchemy.run/domain/Story";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -8,6 +5,9 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
+import * as Prove from "../src/Prove.ts";
+import { Story } from "../src/Story.ts";
+import * as Verify from "../src/Verify.ts";
 import { Covered, Escrow } from "./fixtures/Escrow.aggregate.ts";
 import { Kiosk, KioskApi, Shut, ShutApi } from "./fixtures/Kiosk.model.ts";
 import { Truck } from "./fixtures/Skew.aggregate.ts";

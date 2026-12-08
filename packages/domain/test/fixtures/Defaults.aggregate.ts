@@ -1,7 +1,7 @@
-import * as Domain from "@alchemy.run/domain";
 import { pipe } from "effect/Function";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 // Commands that read a field only for the value it holds, or a default. Both
 // ways go to the same code, so each is one path: whether the field holds a

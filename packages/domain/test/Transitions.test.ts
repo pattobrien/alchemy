@@ -1,8 +1,8 @@
-import * as Explore from "@alchemy.run/domain/Explore";
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Explore from "../src/Explore.ts";
+import * as Prove from "../src/Prove.ts";
 import { Counter } from "./fixtures/Counter.aggregate.ts";
 
 const source = { source: new URL("./fixtures/Counter.aggregate.ts", import.meta.url) };
