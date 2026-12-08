@@ -16,59 +16,55 @@ concurrency:
 
 jobs:
   check:
-    runs-on:
-      - nscloud-ubuntu-24.04-amd64-16x32-with-cache
-      - nscloud-cache-tag-alchemy
-      # TODO: add nscloud-cache-allow-commit-from-main back before merging upstream
+    runs-on: namespace-profile-linux-default;overrides.cache-tag=alchemy
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
+      VP_REMOTE_CACHE: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'off' || 'read-write' }}
+      VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
+      VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup the toolchain and install dependencies
-        uses: ./.github/actions/setup
-
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+      - uses: ./.github/actions/setup
+        with:
+          task-cache: true
+      - name: Mount the browser cache from the cache volume
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: ~/.cache/.wrangler/chrome
       - name: Mount the Astro build cache from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
           path: website/node_modules/.astro
-
-      - name: Check package versions
-        run: vpr @alchemy.run/scripts#validate:publish-packages
-
-      - name: Typecheck
-        run: vpr typecheck
-
-      # Type-aware, so it also needs the build above.
-      - name: Format and lint
-        run: vpr lint
-
-      - name: Run Node Utils tests
-        run: pnpm -C packages/node-utils test
-
-      - name: Run pkg tests
-        run: vpr @alchemy.run/pkg#test
-
-      - name: Run core engine tests
-        run: timeout 300 vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
-
-      # In memory: no cloud credentials.
-      - name: Run Domain tests
-        run: timeout 240 vpr @alchemy.run/integration-tests#test test/Domain --retry 0
-
-      - name: Test CLI launcher
-        run: |
-          timeout 240 vpr alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
-          timeout 120 vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
-
-      - name: Check package exports
-        run: git diff --exit-code -- 'packages/*/package.json'
-
-      # An internal PR carrying `deploy-website` gets a full Astro build in
-      # website.yml via StaticSite. That build runs the same output validators,
-      # so avoid building the site a second time here. Forks still run this
-      # check because they cannot access the preview deployment secrets.
-      - name: Check website docs
-        if: >-
+      - run: vpr @alchemy.run/scripts#validate:publish-packages
+      - run: vpr build:packages
+      - run: git diff --exit-code -- 'packages/*/package.json'
+      - run: vpr lint
+        env:
+          RAYON_NUM_THREADS: 3
+      - run: vpr typecheck
+      - run: >-
+          vpr --fail-if-no-match --filter "{packages/**}" --filter "!{packages/frontend-frameworks/fixtures/**}"
+          --filter "!alchemy" --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
+          --filter "!@alchemy.run/domain" test
+      - run: >-
+          vpr --fail-if-no-match --concurrency-limit 1
+          --filter "{packages/frontend-frameworks/fixtures/**}" test
+      - run: vpr @alchemy.run/better-auth#test --tags '!live'
+      - run: vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
+        timeout-minutes: 5
+      - run: vpr alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
+        timeout-minutes: 4
+      - run: vpr @alchemy.run/integration-tests#test test/Domain --retry 0
+        timeout-minutes: 4
+      - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
+        timeout-minutes: 2
+      - if: >-
           github.event.pull_request.head.repo.full_name != github.repository ||
           !contains(github.event.pull_request.labels.*.name, 'deploy-website')
-        run: pnpm docs:check
+        run: vpr website#build
+        env:
+          DOCS_FAST: 1
