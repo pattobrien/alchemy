@@ -68,7 +68,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Build packages
-        run: vp run --filter "{packages/*}..." build
+        run: vp run --fail-if-no-match --filter "{packages/*}..." build
 
       # Workspace dependencies of the listed packages, such as the
       # @distilled.cloud SDKs, are packed automatically under a collapsed
