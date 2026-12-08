@@ -47,13 +47,11 @@ export interface GatewayResponse extends Resource<
  * });
  * ```
  */
-const GatewayResponseResource = Resource<GatewayResponse>("AWS.ApiGateway.GatewayResponse");
-
-export { GatewayResponseResource as GatewayResponse };
+export const GatewayResponse = Resource<GatewayResponse>("AWS.ApiGateway.GatewayResponse");
 
 export const GatewayResponseProvider = () =>
   Provider.effect(
-    GatewayResponseResource,
+    GatewayResponse,
     Effect.gen(function* () {
       return {
         stables: ["restApiId", "responseType"] as const,

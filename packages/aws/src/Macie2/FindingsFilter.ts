@@ -125,9 +125,7 @@ export interface FindingsFilterLookup {
  * const existing = AWS.Macie2.FindingsFilter.lookup({ findingsFilterId });
  * ```
  */
-const FindingsFilterResource = Resource<FindingsFilter>("AWS.Macie2.FindingsFilter");
-
-export { FindingsFilterResource as FindingsFilter };
+export const FindingsFilter = Resource<FindingsFilter>("AWS.Macie2.FindingsFilter");
 
 const createName = (id: string, props: Partial<FindingsFilterProps>) =>
   props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 64 });
@@ -141,7 +139,7 @@ const buildFilterAttrs = (id: string, live: macie2.GetFindingsFilterResponse) =>
 
 export const FindingsFilterProvider = () =>
   Provider.effect(
-    FindingsFilterResource,
+    FindingsFilter,
     Effect.gen(function* () {
       const getFilter = (id: string) =>
         macie2.getFindingsFilter({ id }).pipe(

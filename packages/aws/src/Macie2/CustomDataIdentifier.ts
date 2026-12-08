@@ -131,11 +131,9 @@ export interface CustomDataIdentifierLookup {
  * const existing = AWS.Macie2.CustomDataIdentifier.lookup({ customDataIdentifierId });
  * ```
  */
-const CustomDataIdentifierResource = Resource<CustomDataIdentifier>(
+export const CustomDataIdentifier = Resource<CustomDataIdentifier>(
   "AWS.Macie2.CustomDataIdentifier",
 );
-
-export { CustomDataIdentifierResource as CustomDataIdentifier };
 
 const createName = (id: string, props: Partial<CustomDataIdentifierProps>) =>
   props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 128 });
@@ -159,7 +157,7 @@ const buildIdentifierAttrs = (id: string, live: macie2.GetCustomDataIdentifierRe
 
 export const CustomDataIdentifierProvider = () =>
   Provider.effect(
-    CustomDataIdentifierResource,
+    CustomDataIdentifier,
     Effect.gen(function* () {
       const getIdentifier = (id: string) =>
         macie2.getCustomDataIdentifier({ id }).pipe(

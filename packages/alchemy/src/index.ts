@@ -29,7 +29,7 @@ export * as RemovalPolicy from "./RemovalPolicy.ts";
 export { renamedFrom } from "./Rename.ts";
 export * from "./Resource.ts";
 export * from "./ResourceContext.ts";
-export * as Schema from "./Schema.ts";
+export * as Schema from "alchemy/Schema";
 export * as Secrets from "./Secrets/index.ts";
 export { Stack, type SecretProviders, type StackSecrets } from "./Stack.ts";
 export * from "./Stage.ts";

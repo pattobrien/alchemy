@@ -73,16 +73,14 @@ export interface ActionTarget extends Resource<
  * );
  * ```
  */
-const ActionTargetResource = Resource<ActionTarget>("AWS.SecurityHub.ActionTarget");
-
-export { ActionTargetResource as ActionTarget };
+export const ActionTarget = Resource<ActionTarget>("AWS.SecurityHub.ActionTarget");
 
 const actionTargetArn = (region: string, accountId: string, id: string) =>
   `arn:${partitionOf(region)}:securityhub:${region}:${accountId}:action/custom/${id}`;
 
 export const ActionTargetProvider = () =>
   Provider.effect(
-    ActionTargetResource,
+    ActionTarget,
     Effect.gen(function* () {
       // Custom action ids are strictly alphanumeric, max 20 characters —
       // strip the physical name's delimiters and keep its trailing (random,

@@ -62,9 +62,7 @@ export interface Enabler extends Resource<
  * });
  * ```
  */
-const EnablerResource = Resource<Enabler>("AWS.Inspector2.Enabler");
-
-export { EnablerResource as Enabler };
+export const Enabler = Resource<Enabler>("AWS.Inspector2.Enabler");
 
 // The scan-type keys as they appear on the account's `resourceState`, mapped to
 // their `EnableRequest` resource-type names.
@@ -112,7 +110,7 @@ const statusesOf = (
 
 export const EnablerProvider = () =>
   Provider.effect(
-    EnablerResource,
+    Enabler,
     Effect.gen(function* () {
       const getAccount = (accountId: string) =>
         inspector2

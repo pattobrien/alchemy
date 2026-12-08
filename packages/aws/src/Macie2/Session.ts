@@ -75,9 +75,7 @@ export interface Session extends Resource<
  * });
  * ```
  */
-const SessionResource = Resource<Session>("AWS.Macie2.Session");
-
-export { SessionResource as Session };
+export const Session = Resource<Session>("AWS.Macie2.Session");
 
 // `getMacieSession` throws `AccessDeniedException` ("Macie is not enabled")
 // when the account has no session and `ResourceNotFoundException` transiently
@@ -100,7 +98,7 @@ const buildAttrs = (accountId: string, s: macie2.GetMacieSessionResponse) => ({
 
 export const SessionProvider = () =>
   Provider.effect(
-    SessionResource,
+    Session,
     Effect.gen(function* () {
       return {
         read: Effect.fn(function* ({ output }) {

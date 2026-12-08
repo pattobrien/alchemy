@@ -152,9 +152,7 @@ export interface SubscriberLookup {
  * const existing = AWS.SecurityLake.Subscriber.lookup({ subscriberId: "..." });
  * ```
  */
-const SubscriberResource = Resource<Subscriber>("AWS.SecurityLake.Subscriber");
-
-export { SubscriberResource as Subscriber };
+export const Subscriber = Resource<Subscriber>("AWS.SecurityLake.Subscriber");
 
 /**
  * `CreateSubscriber` returned without a subscriber body and the subscriber
@@ -206,7 +204,7 @@ const sourcesMatch = (
 
 export const SubscriberProvider = () =>
   Provider.effect(
-    SubscriberResource,
+    Subscriber,
     Effect.gen(function* () {
       const createName = Effect.fn(function* (id: string, props: { subscriberName?: string }) {
         return props.subscriberName ?? (yield* createPhysicalName({ id, maxLength: 64 }));

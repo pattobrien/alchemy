@@ -116,9 +116,7 @@ export interface CustomLogSource extends Resource<
  * });
  * ```
  */
-const CustomLogSourceResource = Resource<CustomLogSource>("AWS.SecurityLake.CustomLogSource");
-
-export { CustomLogSourceResource as CustomLogSource };
+export const CustomLogSource = Resource<CustomLogSource>("AWS.SecurityLake.CustomLogSource");
 
 const buildAttrs = (source: securitylake.CustomLogSourceResource) => ({
   sourceName: source.sourceName!,
@@ -132,7 +130,7 @@ const buildAttrs = (source: securitylake.CustomLogSourceResource) => ({
 
 export const CustomLogSourceProvider = () =>
   Provider.effect(
-    CustomLogSourceResource,
+    CustomLogSource,
     Effect.gen(function* () {
       const createName = Effect.fn(function* (id: string, props: { sourceName?: string }) {
         return props.sourceName ?? (yield* createPhysicalName({ id, maxLength: 64 }));

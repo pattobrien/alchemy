@@ -93,13 +93,11 @@ export type InsightLookup =
  * const critical = AWS.SecurityHub.Insight.lookup({ name: "critical-findings" });
  * ```
  */
-const InsightResource = Resource<Insight>("AWS.SecurityHub.Insight");
-
-export { InsightResource as Insight };
+export const Insight = Resource<Insight>("AWS.SecurityHub.Insight");
 
 export const InsightProvider = () =>
   Provider.effect(
-    InsightResource,
+    Insight,
     Effect.gen(function* () {
       const toName = (id: string, props: { name?: string }) =>
         props.name ? Effect.succeed(props.name) : createPhysicalName({ id, maxLength: 128 });
