@@ -53,5 +53,5 @@ miniflare preview config) and binds it with
 bun run dev       # waku dev with the rsc environment in workerd (port 3110)
 bun run build     # waku build -> dist/ + dist/build.json
 bun run preview   # miniflare over dist/build.json
-bun run test      # playwright e2e (live + dev)
+vpr @alchemy.run/cloudflare-test-tools#e2e:waku-durable-objects      # playwright e2e (live + dev)
 ```
