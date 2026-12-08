@@ -37,11 +37,11 @@ jobs:
       - run: vpr lint
         env:
           RAYON_NUM_THREADS: 3
-      - run: vpr --filter "{packages/*}..." build
+      - run: vpr --fail-if-no-match --filter "{packages/*}..." build
       - run: git diff --exit-code -- 'packages/*/package.json'
       - run: vpr typecheck
       - run: >-
-          vpr --filter "{packages/**}" --filter "!alchemy"
+          vpr --fail-if-no-match --filter "{packages/**}" --filter "!alchemy"
           --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
           --filter "!@alchemy.run/domain" test
       - run: vpr @alchemy.run/better-auth#test --tags '!live'
