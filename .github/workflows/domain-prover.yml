@@ -8,13 +8,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-
-env:
-  VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
-  VP_REMOTE_CACHE: ${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && 'read-write' || 'read' }}
-  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
-  VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
 concurrency:
   group: domain-prover-${{ github.event.pull_request.number || github.ref }}
