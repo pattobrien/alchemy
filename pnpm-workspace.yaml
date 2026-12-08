@@ -401,28 +401,6 @@ minimumReleaseAgeExclude:
 
 catalogPrune: true
 
-virtualStoreType: global
-
-packageExtensions:
-  "@effect/platform-bun":
-    peerDependencies:
-      "@types/bun": "*"
-    peerDependenciesMeta:
-      "@types/bun":
-        optional: true
-  toucan-js:
-    peerDependencies:
-      "@cloudflare/workers-types": "*"
-    peerDependenciesMeta:
-      "@cloudflare/workers-types":
-        optional: true
-  unplugin:
-    peerDependencies:
-      "@types/bun": "*"
-    peerDependenciesMeta:
-      "@types/bun":
-        optional: true
-
 permissions:
   "@prisma/orm-postgres":
     skills: false

@@ -17,8 +17,3 @@ runs:
     - name: Install dependencies
       shell: bash
       run: pnpm install --frozen-lockfile --no-runtime
-
-    - name: Prune the pnpm store
-      if: ${{ github.ref == 'refs/heads/main' }}
-      shell: bash
-      run: pnpm store prune
