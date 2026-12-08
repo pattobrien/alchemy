@@ -9,13 +9,6 @@
   },
   "type": "module",
   "scripts": {
-    "deploy:website": "cd ./website && bun run build:reference && bun alchemy deploy",
-    "deploy:website:prod": "bun deploy:website --stage prod --profile prod",
-    "destroy:website": "cd ./website && bun alchemy destroy",
-    "destroy:website:prod": "bun destroy:website --stage prod --profile prod",
-    "dev:website": "cd ./website && bun astro dev",
-    "docs:build": "pnpm --dir website docs:build",
-    "docs:check": "pnpm --dir website docs:check",
     "docs:gen": "node ./scripts/generate-api-reference.ts",
     "ready": "vp run check && vp run -r test && vp run -r build",
     "test": "vp run -r test",

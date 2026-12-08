@@ -136,7 +136,7 @@ export function createOgCacheKey(fonts: Awaited<typeof brandFonts>, options: obj
 }
 
 export const getStaticPaths: GetStaticPaths = async () => {
-  // `DOCS_FAST=1` (the `docs:check` build target) skips OG image generation —
+  // `DOCS_FAST=1` skips OG image generation —
   // rendering PNGs is unnecessary for link checking.
   if (process.env.DOCS_FAST) return [];
 
