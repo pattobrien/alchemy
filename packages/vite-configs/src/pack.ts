@@ -11,6 +11,7 @@ export interface LibraryPackOptions {
   readonly outDir?: string;
   readonly thirdPartyLicenses?: boolean;
   readonly readme?: boolean;
+  readonly sourceCondition?: string;
 }
 
 type ExportValue = string | null | Record<string, string>;
@@ -51,24 +52,25 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
   const outDir = options.outDir ?? "lib";
   const sourceOnly = options.sourceOnly ?? [];
 
-  const published = (source: string): ExportValue => {
+  const published = (source: string, sourceCondition?: string): ExportValue => {
     const output = source.replace(/^\.\/src\//, `./${outDir}/`).replace(/\.tsx?$/, "");
     return {
       types: `${output}.d.ts`,
+      ...(sourceCondition ? { [sourceCondition]: source } : {}),
       bun: source,
       ...(options.worker ? { worker: source } : {}),
       default: `${output}.js`,
     };
   };
 
-  const publishedFrom = (sources: ExportMap): ExportMap =>
+  const publishedFrom = (sources: ExportMap, sourceCondition?: string): ExportMap =>
     Object.fromEntries(
       Object.entries(sources).map(([subpath, source]) => {
         if (typeof source !== "string" || !source.startsWith("./src/")) return [subpath, source];
         if (sourceOnly.some((pattern) => pattern === subpath)) {
           return [subpath, { types: source, bun: source, default: source }];
         }
-        return [subpath, published(source)];
+        return [subpath, published(source, sourceCondition)];
       }),
     );
 
@@ -114,7 +116,7 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
         entries["./*"] = "./src/*.ts";
         entries["./package.json"] = "./package.json";
 
-        if (!isPublish) return publishedFrom(entries);
+        if (!isPublish) return publishedFrom(entries, options.sourceCondition);
         return Object.fromEntries(
           Object.entries(publishedFrom(entries)).flatMap((entry) =>
             entry[0] === "./*" ? [...Object.entries(internalBlocks(keys)), entry] : [entry],
