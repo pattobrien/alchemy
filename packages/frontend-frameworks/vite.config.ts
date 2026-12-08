@@ -205,7 +205,7 @@ export default defineConfig({
           { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
         ],
         cache: {
-          input: [{ auto: true }, "!dist/**", "!.cache/**"],
+          input: [{ auto: true }, "!dist/**", "!.cache/**", "!src/.cache/**"],
           output: [{ auto: true }, "dist/**/*.d.ts", "dist/**/*.d.ts.map"],
         },
       },
