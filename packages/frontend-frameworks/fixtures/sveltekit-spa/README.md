@@ -25,7 +25,7 @@ Where `packages/frontend-frameworks/fixtures/sveltekit` is SSR-first, this fixtu
 
 The user-config wave landed (the real `vite.config.ts` below loads natively)
 and the worker shim implements the SPA not-found deferral, so the suite runs
-ungated: `bun run test` calls `playwright test` directly (12 tests, `live` +
+ungated: `vpr @alchemy.run/cloudflare-test-tools#e2e:sveltekit-spa` calls `playwright test` directly (12 tests, `live` +
 `dev`).
 
 ## How the SPA fallback reaches the worker (the deferral contract)
@@ -82,5 +82,5 @@ non-navigation request (no `Accept: text/html`) still gets kit's 404.
 bun run dev       # kit's Vite dev server via the harness (port 3108)
 bun run build     # kit build + in-memory adapt() + rolldown pass -> dist/build.json
 bun run preview   # miniflare over dist/build.json + .svelte-kit/cloudflare assets
-bun run test      # playwright e2e (live + dev)
+vpr @alchemy.run/cloudflare-test-tools#e2e:sveltekit-spa      # playwright e2e (live + dev)
 ```

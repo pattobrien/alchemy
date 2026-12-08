@@ -23,7 +23,7 @@ The app exercises the OpenNext long tail:
 bun run build    # e2e build  — OpenNext pipeline + final bundle pass -> dist/build.json
 bun run preview  # e2e preview — miniflare over dist/build.json
 bun run dev      # e2e dev --port 3104 — built worker under cloudflare-runtime (workerd)
-bun run test     # build + playwright (live = miniflare, dev = cloudflare-runtime)
+vpr @alchemy.run/cloudflare-test-tools#e2e:nextjs     # build + playwright (live = miniflare, dev = cloudflare-runtime)
 ```
 
 ## Notes
