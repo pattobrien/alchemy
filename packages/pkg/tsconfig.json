@@ -3,10 +3,5 @@
   "include": ["src/**/*.ts", "test", "scripts", "vite.config.ts"],
   "compilerOptions": {
     "noEmit": true
-  },
-  "references": [
-    {
-      "path": "../../submodules/distilled/packages/github/tsconfig.json"
-    }
-  ]
+  }
 }
