@@ -149,8 +149,7 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch",
-    "typecheck": "tsrs --noEmit"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",

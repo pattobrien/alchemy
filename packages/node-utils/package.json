@@ -88,8 +88,7 @@
   "scripts": {
     "check": "vp check",
     "dev": "vp pack --watch",
-    "test": "vp test && bun test ./test/watch-import-bun.test.ts",
-    "typecheck": "tsrs --noEmit"
+    "test": "vp test && bun test ./test/watch-import-bun.test.ts"
   },
   "dependencies": {
     "chokidar": "catalog:",
