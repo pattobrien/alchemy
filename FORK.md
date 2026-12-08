@@ -75,8 +75,8 @@ fork release and never reuses a number that has a tag.
 ## Cutting a release
 
 Every push to `main` runs `release-fork.yml`, so merging a PR cuts a release. The workflow computes
-the next version with `scripts/release/fork-next-version.ts`: the shared `version` plus `-fork.N`,
-where N is one more than the highest `v*-fork.*` tag on the remote. It runs `pnpm build:pkg`, tags
+the next version: the shared `version` plus `-fork.N`,
+where N is one more than the highest `v*-fork.*` tag on the remote. It runs `vp run --filter "{packages/*}..." build`, tags
 the commit `v<version>`, then publishes each package. The publish script skips any package version
 that is already on the registry.
 
