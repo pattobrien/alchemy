@@ -26,7 +26,11 @@
       "@/*": ["./src/*"]
     },
     "jsx": "react-jsx",
-    "lib": ["DOM", "DOM.Iterable", "ES2023"]
+    "lib": ["DOM", "DOM.Iterable", "ES2023"],
+    "paths": {
+      "alchemy": ["./src/index.ts"],
+      "alchemy/*": ["./src/*"]
+    }
   },
   "references": [
     {
