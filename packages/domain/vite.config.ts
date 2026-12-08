@@ -1,9 +1,16 @@
+import { fileURLToPath } from "node:url";
 import { libraryBuild, libraryPack } from "@alchemy.run/vite-configs/pack";
 import { defineConfig } from "vite-plus";
+
+const source = (directory: string) => fileURLToPath(new URL(directory, import.meta.url));
 
 export default defineConfig({
   pack: libraryPack(),
   test: {
+    alias: [
+      { find: /^@alchemy\.run\/domain(?=\/|$)/, replacement: source("./src") },
+      { find: /^alchemy(?=\/|$)/, replacement: source("../alchemy/src") },
+    ],
     include: ["test/**/*.test.ts"],
     testTimeout: 30_000,
     coverage: {
@@ -27,7 +34,6 @@ export default defineConfig({
       build: libraryBuild(),
       test: {
         command: "vp test",
-        dependsOn: ["build"],
         cache: {
           env: [
             "MISUSE",
