@@ -1,5 +1,6 @@
 ---
 import { TAB_ICONS } from "../../docs-icons";
+import SpriteIcon from "../SpriteIcon.astro";
 import { DOCS_TABS, DOCS_TAB_GROUPS, activeTab } from "../../docs-tabs";
 
 const start = DOCS_TABS.filter((tab) => tab.slot === "start");
@@ -15,16 +16,7 @@ const current = activeTab(Astro.url.pathname);
           class:list={["alc-tabs__tab", { "alc-tabs__tab--active": tab.label === current.label }]}
           aria-current={tab.label === current.label ? "true" : undefined}
         >
-          {TAB_ICONS[tab.label] && (
-            <svg
-              class="alc-tabs__icon"
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              set:html={TAB_ICONS[tab.label]}
-            />
-          )}
+          <SpriteIcon class="alc-tabs__icon" icon={TAB_ICONS[tab.label]} size={14} />
           {tab.label}
         </a>
       ))
@@ -74,16 +66,7 @@ const current = activeTab(Astro.url.pathname);
                       class:list={["alc-tabs__menu-item", { "alc-tabs__menu-item--active": tab.label === current.label }]}
                       aria-current={tab.label === current.label ? "true" : undefined}
                     >
-                      {TAB_ICONS[tab.label] && (
-                        <svg
-                          class="alc-tabs__icon"
-                          aria-hidden="true"
-                          width="16"
-                          height="16"
-                          viewBox="0 0 24 24"
-                          set:html={TAB_ICONS[tab.label]}
-                        />
-                      )}
+                      <SpriteIcon class="alc-tabs__icon" icon={TAB_ICONS[tab.label]} size={16} />
                       <span class="alc-tabs__menu-text">
                         <span>{tab.label}</span>
                         {tab.hint && <span class="alc-tabs__menu-hint">{tab.hint}</span>}
