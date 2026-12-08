@@ -35,7 +35,7 @@ jobs:
             domain-prover-task-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Run Domain prover tests
-        run: vp run @alchemy.run/domain#test --coverage
+        run: vp run @alchemy.run/domain#test:coverage
         env:
           MISUSE: "1"
 
