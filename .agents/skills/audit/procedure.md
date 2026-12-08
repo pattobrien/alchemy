@@ -133,8 +133,8 @@ user — remove them or explain them.
 Every changed or new prop/attribute has field-level JSDoc (`@default` where
 relevant), and the resource-level JSDoc has `###` sections with
 `**Example:**` snippets for the new behavior, metadata tags last. Run
-`pnpm docs:check-jsdoc`, and `pnpm docs:gen` to check generation. The
-generated pages under `website/src/content/docs/providers/` are gitignored —
+`vp lint -c vite.lint-plugins.config.ts`, and `vp run website#build` to check generation. The
+website build fails on pages under `website/src/content/docs/providers/` —
 remove any a contributor committed.
 
 ## 5. Run the tests
@@ -152,7 +152,7 @@ remove any a contributor committed.
   fixture reuses a cached image, dev mode skips the code path. Check the logs
   or timing to confirm the path actually ran. `packages/frontend-frameworks`
   is consumed from `dist/`, so rebuild with `npx tsdown` around this check.
-- Run with `pnpm test <file> --profile testing`. "0 files"
+- Run with `vp run @alchemy.run/integration-tests#test <file> --profile testing`. "0 files"
   or "0 tests" is an invocation bug (bad path, zsh word-splitting — use
   arrays or `xargs`), never a pass.
 - Credentials: for Cloudflare live, `set -a; source .env; set +a`
@@ -169,16 +169,16 @@ remove any a contributor committed.
   out-of-band resources before `stack.destroy()`) and verify out-of-band that
   nothing is left. `OwnedBySomeoneElse` on a named resource is a leftover
   from an earlier run — ask before deleting anything, offering a full
-  `pnpm nuke` or deleting only that stack/stage's resources.
+  `vp run @alchemy.run/stacks#nuke` or deleting only that stack/stage's resources.
 - After a crash: check for surviving test processes, files still swapped to
   main, leaked resources, and background agents' progress before rerunning.
 - Long suites block the worktree. Advance the next PR in a separate worktree
   meanwhile. A large refactor can go to a background agent in its own
   worktree with "commit, don't push"; review its result before pushing.
 - Before pushing, run the CI Check steps your change can break:
-  `pnpm exec tsrs -b`, `pnpm lint`, `pnpm format:check`,
-  `pnpm docs:check-jsdoc` and `pnpm exports:check`. They're in
-  `.github/workflows/check.yml`. A new test file or fixture is type-checked
+  `vp run check` (format check, lint, the lint-plugin rules and type-check)
+  and the exports diff after `vp run --filter "{packages/*}..." build`. They're in
+  `.github/workflows/ci.yml`. A new test file or fixture is type-checked
   too.
 
 ## 6. Push and update the PR
@@ -188,7 +188,7 @@ remove any a contributor committed.
 - Before each push: `git fetch` and merge any new commits from the author;
   check `git diff --stat origin/main...HEAD` for unrelated files the
   repo-wide pre-commit formatter swept in, and revert them. Run
-  `pnpm exec oxfmt --check` on every file the PR changes and read the whole
+  `vp fmt --check` on every file the PR changes and read the whole
   output.
 - **Leave every PR with CI passing.** After each push, wait for every check
   on the new head to finish (`gh pr checks <n>`). When one fails, read its log

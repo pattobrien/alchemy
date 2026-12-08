@@ -2,8 +2,8 @@
 
 A provider ships two kinds of docs, and both have a bar:
 
-- **The API reference**, generated from JSDoc by `pnpm docs:gen` into
-  `website/src/content/docs/providers/<P>/`. Never edit it by hand.
+- **The API reference**, generated from JSDoc during the website build and served at
+  `/providers/<p>/`. Never add files under `website/src/content/docs/providers/`.
 - **The hub**, hand-written pages under
   `website/src/content/docs/<provider>/`.
 
@@ -94,7 +94,7 @@ Everything else gets, at minimum:
   layer.
 - Section headings are `###`, examples are `**Example:**`, and the
   generator tags (`@resource`, `@binding`, `@category`, …) come last;
-  run `pnpm docs:check-jsdoc`.
+  run `vp lint -c vite.lint-plugins.config.ts`.
 
 ## The hub
 
@@ -193,7 +193,7 @@ domain, `alchemy dev`).
 - `website/src/docs-tabs.ts` and
   `website/src/components/ProviderDirectory.astro`: the hub's tab and its
   card.
-- `website/scripts/generate-llms-txt.ts`: a "start here" section
+- `website/src/llms.ts`: a "start here" section
   (`<provider>/index`, `<provider>/setup`), then one
   `{ heading: "<P> — <Section>", pages: { directory: "<provider>/<section>" } }`
   per section.
@@ -203,8 +203,8 @@ domain, `alchemy dev`).
 ## Check
 
 ```sh
-pnpm docs:check-jsdoc && pnpm docs:gen
-pnpm docs:check   # builds the website, including the diff-block and link checks
+vp lint -c vite.lint-plugins.config.ts
+DOCS_FAST=1 vp run website#build   # builds the website, including the diff-block and link checks
 ```
 
 Then read the hub next to AWS's sidebar: every AWS section either has a

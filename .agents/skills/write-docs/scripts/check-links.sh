@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Check that every internal link in the given .md/.mdx files resolves to a built
-# page. Run after `pnpm run build` in website/.
+# page. Run after `vp run website#build`.
 # Usage: check-links.sh website/src/content/docs/fly/*.mdx
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)/website/dist"
