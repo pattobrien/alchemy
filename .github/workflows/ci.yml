@@ -16,17 +16,18 @@ concurrency:
 
 jobs:
   check:
-    name: check (${{ matrix.shape }}, limit ${{ matrix.limit }})
+    name: check (${{ matrix.shape }}, limit ${{ matrix.limit }}, ${{ matrix.rep }})
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { shape: 4x8, limit: 1 }
-          - { shape: 4x8, limit: 2 }
-          - { shape: 8x16, limit: 4 }
-          - { shape: 16x32, limit: 4 }
-          - { shape: 16x32, limit: 8 }
-          - { shape: 16x32, limit: 19 }
+          - { shape: 4x8, limit: 2, rep: a }
+          - { shape: 4x8, limit: 2, rep: b }
+          - { shape: 4x8, limit: 3, rep: a }
+          - { shape: 8x16, limit: 4, rep: a }
+          - { shape: 8x16, limit: 6, rep: a }
+          - { shape: 8x16, limit: 8, rep: a }
+          - { shape: 16x32, limit: 8, rep: a }
     runs-on: nscloud-ubuntu-24.04-amd64-${{ matrix.shape }}
     timeout-minutes: 30
     steps:
