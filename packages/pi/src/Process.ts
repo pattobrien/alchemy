@@ -233,8 +233,8 @@ export const HarnessLive: Layer.Layer<AiHarness, never, Storage> = makeHarness<S
             // Pi's abort also withdraws what is queued.
             interrupt: whenStarted((conversation) => conversation.abort(), undefined),
             events: (options) =>
-              Stream.unwrap(
-                Effect.map(found, (conversation) => {
+              found.pipe(
+                Effect.map((conversation) => {
                   if (conversation === undefined) {
                     return Stream.make<[SessionEvent]>({
                       type: "status",
@@ -283,6 +283,7 @@ export const HarnessLive: Layer.Layer<AiHarness, never, Storage> = makeHarness<S
                     Stream.mapError(failed),
                   );
                 }),
+                Stream.unwrap,
               ),
             history: (options) =>
               whenStarted(

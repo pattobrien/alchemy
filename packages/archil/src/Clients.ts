@@ -500,12 +500,18 @@ export const makeReadDiskClient = (
   get: (key, options) => run(Effect.flatMap(ref, (r) => Objects.getObject(r, key, options))),
   getText: (key) => run(Effect.flatMap(ref, (r) => Objects.getObjectText(r, key))),
   getStream: (key) =>
-    run.stream(Stream.unwrap(Effect.map(ref, (r) => Objects.getObjectStream(r, key)))),
+    run.stream(
+      ref.pipe(
+        Effect.map((r) => Objects.getObjectStream(r, key)),
+        Stream.unwrap,
+      ),
+    ),
   head: (key) => run(Effect.flatMap(ref, (r) => Objects.headObject(r, key))),
   list: (prefix, options) =>
     run.stream(
-      Stream.unwrap(
-        Effect.map(ref, (r) => Objects.listObjects(r, prefix, { recursive: options?.recursive })),
+      ref.pipe(
+        Effect.map((r) => Objects.listObjects(r, prefix, { recursive: options?.recursive })),
+        Stream.unwrap,
       ),
     ),
   share: (key, expiresInSeconds = 3600) =>
@@ -969,8 +975,8 @@ export const makeSandboxOps = (
     revokePortToken: (tokenId) => call((id) => revokePortToken(id, tokenId)),
     listPortTokens: () =>
       authorize.stream(
-        Stream.unwrap(
-          Effect.map(sid, (id) =>
+        sid.pipe(
+          Effect.map((id) =>
             Stream.paginate(undefined as string | undefined, (cursor) =>
               archil
                 .listSandboxPortTokens({ sid: id, cursor })
@@ -982,6 +988,7 @@ export const makeSandboxOps = (
                 ),
             ),
           ),
+          Stream.unwrap,
         ),
       ),
     setEgress: (egress) =>

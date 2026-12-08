@@ -81,9 +81,9 @@ const instanceOf =
         // oxlint-disable-next-line effecttsgo/unsafe-effect-type-assertion -- `services` holds what the Layer requires
         const context = yield* Layer.buildWithMemoMap(layer, Layer.makeMemoMapUnsafe(), scope).pipe(
           Effect.provideContext(
-            Context.merge(
-              Context.add(services, InstanceSetup, { add: (effect) => void setup.push(effect) }),
-              Context.omit(InstanceSetup)(ambient),
+            services.pipe(
+              Context.add(InstanceSetup, { add: (effect) => void setup.push(effect) }),
+              Context.merge(Context.omit(InstanceSetup)(ambient)),
             ),
           ),
           Effect.orDie,
@@ -138,7 +138,7 @@ export const make = <A, E, R, R2>(
       // provide are hosted; a call to another one finds no instances.
       let clients = Context.empty() as Context.Context<never>;
       for (const process of declared.values()) {
-        if (Option.isSome(Context.getOption(given, process))) continue;
+        if (given.pipe(Context.getOption(process), Option.isSome)) continue;
         clients = Context.add(
           clients,
           process,
@@ -165,7 +165,7 @@ export const make = <A, E, R, R2>(
       local = built;
       let provided = Context.empty() as Context.Context<never>;
       for (const process of declared.values()) {
-        if (Option.isNone(Context.getOption(built, process))) continue;
+        if (built.pipe(Context.getOption(process), Option.isNone)) continue;
         const hosted = yield* declare(
           process.processName,
           instanceOf(process, layer, services, () => local!),

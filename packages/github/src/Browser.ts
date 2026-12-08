@@ -324,8 +324,8 @@ const make = (resolved: ResolvedOptions) =>
 export const layer = (
   options: GitHubBrowserOptions = {},
 ): Layer.Layer<GitHubBrowser, never, FileSystem.FileSystem | Path.Path> =>
-  Layer.unwrap(
-    Effect.map(resolveOptions(options), (resolved) =>
+  resolveOptions(options).pipe(
+    Effect.map((resolved) =>
       Layer.effect(GitHubBrowser, make(resolved)).pipe(
         Layer.provide(
           Browser.layer({
@@ -335,6 +335,7 @@ export const layer = (
         ),
       ),
     ),
+    Layer.unwrap,
   );
 
 /**
@@ -379,10 +380,9 @@ export const optionsFromEnv: Effect.Effect<GitHubBrowserOptions> = Effect.gen(fu
 export const fromEnv = (
   overrides: GitHubBrowserOptions = {},
 ): Layer.Layer<GitHubBrowser, never, FileSystem.FileSystem | Path.Path> =>
-  Layer.unwrap(
-    Effect.map(optionsFromEnv, (env) =>
-      layer({ ...env, headless: env.headless ?? true, ...overrides }),
-    ),
+  optionsFromEnv.pipe(
+    Effect.map((env) => layer({ ...env, headless: env.headless ?? true, ...overrides })),
+    Layer.unwrap,
   );
 
 const waitForHuman =

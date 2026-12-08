@@ -97,8 +97,8 @@ export const objectStorage = (
         ),
       ),
     put: ((keyOrEntries: string | Record<string, unknown>, value?: unknown) =>
-      run(
-        Effect.flatMap(Clock.currentTimeMillis, (at) =>
+      Clock.currentTimeMillis.pipe(
+        Effect.flatMap((at) =>
           typeof keyOrEntries === "string"
             ? Effect.asVoid(putOne(keyOrEntries, value, at))
             : Effect.forEach(
@@ -107,6 +107,7 @@ export const objectStorage = (
                 { discard: true },
               ),
         ),
+        run,
       )) as ObjectStorage["put"],
     delete: ((keyOrKeys: string | ReadonlyArray<string>) => {
       const keys = typeof keyOrKeys === "string" ? [keyOrKeys] : keyOrKeys;
@@ -144,14 +145,14 @@ export const objectStorage = (
     // decided from an earlier version sees that and writes nothing .
     transaction: (effect) =>
       gate.exclusive(
-        sql
-          .withTransaction(
-            Effect.andThen(
-              run(sql`SELECT pg_advisory_xact_lock(hashtextextended(${object}, 0))`),
-              effect,
+        Effect.orDie(
+          sql.withTransaction(
+            sql`SELECT pg_advisory_xact_lock(hashtextextended(${object}, 0))`.pipe(
+              run,
+              Effect.andThen(effect),
             ),
-          )
-          .pipe(Effect.orDie),
+          ),
+        ),
       ) as never,
   };
 };
@@ -363,10 +364,9 @@ const remote =
           get: (_, method) =>
             method === LIVE_METHOD
               ? (attachment: string) =>
-                  Stream.unwrap(
-                    Effect.map(namespace.getByName(objectName(cls, key)), (client) =>
-                      client.Live({ attachment }),
-                    ),
+                  namespace.getByName(objectName(cls, key)).pipe(
+                    Effect.map((client) => client.Live({ attachment })),
+                    Stream.unwrap,
                   )
               : method === CONNECT_METHOD
                 ? (request: Request, attachment: string) =>
@@ -570,7 +570,7 @@ export const layerObjectHost = <PoolReq>(
           storage,
           exclusive: (effect) => gate.exclusive(effect),
           // Background work stays part of the call that started it.
-          waitUntil: (effect) => Effect.asVoid(Effect.forkIn(effect, instanceScope)),
+          waitUntil: (effect) => effect.pipe(Effect.forkIn(instanceScope), Effect.asVoid),
           sockets: {
             accept: () =>
               Effect.gen(function* () {

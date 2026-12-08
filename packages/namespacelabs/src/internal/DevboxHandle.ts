@@ -254,7 +254,7 @@ export const makeHandle = (
         const connection = yield* connectionOf(devbox);
         return attempt(connection).pipe(
           Stream.catchTag(["InstanceNotFound", "InstanceDestroyed"], () =>
-            Stream.unwrap(Effect.map(reconnect(devbox), attempt)),
+            reconnect(devbox).pipe(Effect.map(attempt), Stream.unwrap),
           ),
           Stream.map((chunk) => ({ chunk, nonce })),
         );
@@ -380,13 +380,15 @@ export const makeHandle = (
             Stream.tap(({ fd, data }) => advance(fd, data)),
             Stream.onEnd(Ref.set(ended, true)),
             Stream.onExit(() =>
-              Effect.flatMap(Ref.get(ended), (done) =>
-                done
-                  ? Effect.void
-                  : sync(devbox, (os, nonce) => unfollowCommand(os, nonce, target, follower)).pipe(
-                      Effect.timeout("10 seconds"),
-                      Effect.ignore,
-                    ),
+              ended.pipe(
+                Ref.get,
+                Effect.flatMap((done) =>
+                  done
+                    ? Effect.void
+                    : sync(devbox, (os, nonce) =>
+                        unfollowCommand(os, nonce, target, follower),
+                      ).pipe(Effect.timeout("10 seconds"), Effect.ignore),
+                ),
               ),
             ),
           );
@@ -414,7 +416,7 @@ export const makeHandle = (
           Sandbox.ProcessOutput,
           DevboxHandleError,
           RuntimeContext
-        > => Stream.concat(Stream.unwrap(follow), Stream.unwrap(drain));
+        > => follow.pipe(Stream.unwrap, Stream.concat(Stream.unwrap(drain)));
 
         return rounds().pipe(Stream.merge(keptAwake(devbox), { haltStrategy: "left" }));
       }),
@@ -468,7 +470,10 @@ export const makeHandle = (
         checkId(id),
         Effect.raceFirst(
           waitFor(devbox, id),
-          Effect.flatMap(Stream.runDrain(keptAwake(devbox)), () => Effect.never),
+          keptAwake(devbox).pipe(
+            Stream.runDrain,
+            Effect.flatMap(() => Effect.never),
+          ),
         ),
       ),
     ),

@@ -14,6 +14,7 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import { noneIfNotFound } from "../internal/notFound.ts";
 import type { Providers } from "../Providers.ts";
 import { withNamespace, type NamespaceRef } from "./Action.ts";
 import {
@@ -242,9 +243,7 @@ const activeBindings = (bindings: ReadonlyArray<ResourceBinding<FunctionBinding>
   );
 
 const observe = (namespace: NamespaceRef, name: string) =>
-  Fn.getActionByName({ namespace: namespace.namespaceId, actionName: name }).pipe(
-    Effect.asSome,
-    Effect.catchTag("NotFound", () => Effect.succeedNone),
+  noneIfNotFound(Fn.getActionByName({ namespace: namespace.namespaceId, actionName: name })).pipe(
     withNamespace(namespace),
   );
 

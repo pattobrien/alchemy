@@ -214,18 +214,6 @@ export const KeyvaluemapProvider = () =>
         : unownedUnlessPrevious(attrs, previous, "name");
     }),
 
-    list: () =>
-      Effect.gen(function* () {
-        const env = yield* GcpEnvironment.current;
-        // Org-level KVMs have no list API. Enumerate entries of the
-        // reserved `__alchemy` key on maps we can GET by walking a
-        // page of instance-adjacent state is impossible; return [].
-        // Nuke still deletes maps tracked in Alchemy state. Catch
-        // entitlement errors so `pnpm nuke:gcp` stays green.
-        void env;
-        return [] as Keyvaluemap["Attributes"][];
-      }),
-
     reconcile: Effect.fn(function* ({ id, news, output }) {
       const env = yield* GcpEnvironment.current;
       const organization = news.organization ?? output?.organization ?? env.project;

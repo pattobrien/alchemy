@@ -685,7 +685,7 @@ const withCaughtUp = <A>(
     Stream.flatMap((out) => Stream.fromIterable(out)),
   );
   return start >= end
-    ? Stream.concat(Stream.fromEffect(Effect.as(judge(endState), caughtUpAt(start))), rest)
+    ? judge(endState).pipe(Effect.as(caughtUpAt(start)), Stream.fromEffect, Stream.concat(rest))
     : rest;
 };
 
@@ -1181,10 +1181,13 @@ const liveReads = (
       Effect.catchCause((cause) =>
         Watch.refuse(
           read.rpc,
-          Option.match(Cause.findErrorOption(cause), {
-            onSome: (error) => Exit.fail(error),
-            onNone: () => Exit.die(internalError()),
-          }),
+          cause.pipe(
+            Cause.findErrorOption,
+            Option.match({
+              onSome: (error) => Exit.fail(error),
+              onNone: () => Exit.die(internalError()),
+            }),
+          ),
         ).pipe(
           Effect.orDie,
           Effect.map((refused): Subscription => ({ ...subscription, refused })),
@@ -1408,7 +1411,10 @@ const build = (
   });
   // The client for the life of the caller's scope, over the given protocol.
   const clientOver = <R>(protocol: Layer.Layer<RpcClient.Protocol, never, R>) =>
-    Effect.flatMap(Layer.build(protocol), (context) => Effect.provide(client, context));
+    protocol.pipe(
+      Layer.build,
+      Effect.flatMap((context) => Effect.provide(client, context)),
+    );
   const layerClient = Layer.effect(Client, client);
   const inProcess = makeProtocolInProcess(model, entries, unresolved, group);
   return Object.assign(
@@ -1753,12 +1759,14 @@ export const protocolWebSocket = (
             // The server wants the read's middleware to run again: reconnect now.
             if (
               Exit.isFailure(exit) &&
-              Option.exists(
-                Cause.findErrorOption(exit.cause),
-                (error) =>
-                  Socket.isSocketError(error) &&
-                  error.reason._tag === "SocketCloseError" &&
-                  error.reason.code === REAUTHORIZE_CLOSE_CODE,
+              exit.cause.pipe(
+                Cause.findErrorOption,
+                Option.exists(
+                  (error) =>
+                    Socket.isSocketError(error) &&
+                    error.reason._tag === "SocketCloseError" &&
+                    error.reason.code === REAUTHORIZE_CLOSE_CODE,
+                ),
               )
             ) {
               failures = 0;

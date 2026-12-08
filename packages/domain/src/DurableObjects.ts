@@ -2341,16 +2341,19 @@ const aggregateObject = Effect.fn(function* (
       reportDefects(sourceFor(id).log(after, limit)),
     // A layout change: every consumer object this instance's history reached.
     mgConsumers: (id: string, after: number, limit: number) =>
-      reportDefects(
-        Effect.flatMap(sourceFor(id).log(after, limit), (rows) =>
-          consumersPage(
-            kit.consumersOf(id, rows as ReadonlyArray<StoredEvent>),
-            after,
-            rows.length,
-            limit,
+      sourceFor(id)
+        .log(after, limit)
+        .pipe(
+          Effect.flatMap((rows) =>
+            consumersPage(
+              kit.consumersOf(id, rows as ReadonlyArray<StoredEvent>),
+              after,
+              rows.length,
+              limit,
+            ),
           ),
+          reportDefects,
         ),
-      ),
     bfCursor: (id: string, target: string) => reportDefects(sourceFor(id).cursor(target)),
     bfRead: (id: string, target: string, key: string, after: number, limit: number) =>
       reportDefects(sourceFor(id).read(target, key, after, limit)),
@@ -2787,26 +2790,33 @@ const viewObject = Effect.fn(function* (
     // Read as a source, a key keyed by its aggregate has its own history
     // first: a view or projection catching up never sees it still filling.
     bfLog: (key: string, after: number, limit: number) =>
-      reportDefects(Effect.andThen(filled(key), sourceFor(key).log(after, limit))),
+      filled(key).pipe(Effect.andThen(sourceFor(key).log(after, limit)), reportDefects),
     // A layout change: every consumer object this key's entries reached.
     mgConsumers: (key: string, after: number, limit: number) =>
-      reportDefects(
-        Effect.flatMap(sourceFor(key).log(after, limit), (rows) =>
-          consumersPage(
-            kit.consumersOf(key, rows as ReadonlyArray<ViewEntry>),
-            after,
-            rows.length,
-            limit,
+      sourceFor(key)
+        .log(after, limit)
+        .pipe(
+          Effect.flatMap((rows) =>
+            consumersPage(
+              kit.consumersOf(key, rows as ReadonlyArray<ViewEntry>),
+              after,
+              rows.length,
+              limit,
+            ),
           ),
+          reportDefects,
         ),
-      ),
     bfCursor: (key: string, target: string) =>
-      reportDefects(Effect.andThen(filled(key), sourceFor(key).cursor(target))),
+      filled(key).pipe(Effect.andThen(sourceFor(key).cursor(target)), reportDefects),
     bfRead: (key: string, target: string, reader: string, after: number, limit: number) =>
-      reportDefects(Effect.andThen(filled(key), sourceFor(key).read(target, reader, after, limit))),
+      filled(key).pipe(
+        Effect.andThen(sourceFor(key).read(target, reader, after, limit)),
+        reportDefects,
+      ),
     bfHandoff: (key: string, target: string, consumerKey: string, through: number) =>
-      reportDefects(
-        Effect.andThen(filled(key), sourceFor(key).handoff(target, consumerKey, through)),
+      filled(key).pipe(
+        Effect.andThen(sourceFor(key).handoff(target, consumerKey, through)),
+        reportDefects,
       ),
     bfStart: (key: string, target: string, ref: Backfill.SourceRef, waitMillis?: number) =>
       reportDefects(
@@ -3014,7 +3024,10 @@ const projectionObject = Effect.fn(function* (
   });
   /** Run the drain again at `at`, as progress: a new run keeps its retry budget. */
   const handOn = (at: number) =>
-    exclusively(Effect.flatMap(advance, (progress) => wake(at, progress)));
+    advance.pipe(
+      Effect.flatMap((progress) => wake(at, progress)),
+      exclusively,
+    );
   // A run of the key's callback: handles batches for up to a pass, then hands
   // the rest on to a new run. The key drains only here, never in the
   // background of the call that took an input in, which a host may drop.
@@ -3519,14 +3532,13 @@ const VAULT: HostedModel = { modelName: "Domain", id: {}, sagas: [], legacyData:
  */
 const keyObject: ObjectImpl = Effect.succeed({
   keyGet: () =>
-    reportDefects(
-      Effect.flatMap(ObjectState, ({ storage }) =>
-        Effect.map(storage.get<string>("key"), (key) => key ?? null),
-      ),
+    ObjectState.pipe(
+      Effect.flatMap(({ storage }) => Effect.map(storage.get<string>("key"), (key) => key ?? null)),
+      reportDefects,
     ),
   keyCreate: (key: string) =>
-    reportDefects(
-      Effect.flatMap(ObjectState, ({ storage }) =>
+    ObjectState.pipe(
+      Effect.flatMap(({ storage }) =>
         storage.transaction(
           Effect.gen(function* () {
             const existing = yield* storage.get<string>("key");
@@ -3536,10 +3548,12 @@ const keyObject: ObjectImpl = Effect.succeed({
           }),
         ),
       ),
+      reportDefects,
     ),
   keyDelete: () =>
-    reportDefects(
-      Effect.flatMap(ObjectState, ({ storage }) => Effect.as(storage.delete("key"), null)),
+    ObjectState.pipe(
+      Effect.flatMap(({ storage }) => Effect.as(storage.delete("key"), null)),
+      reportDefects,
     ),
 });
 
@@ -3557,14 +3571,17 @@ const noRuntime = {};
  * @internal
  */
 export const runtimeClaim = (name: string): Effect.Effect<object> =>
-  Effect.map(Effect.serviceOption(RuntimeContext), (context) => {
-    const runtime = Option.getOrElse(context, () => noRuntime);
-    let byName = runtimeClaims.get(runtime);
-    if (byName === undefined) runtimeClaims.set(runtime, (byName = new Map()));
-    let claim = byName.get(name);
-    if (claim === undefined) byName.set(name, (claim = {}));
-    return claim;
-  });
+  RuntimeContext.pipe(
+    Effect.serviceOption,
+    Effect.map((context) => {
+      const runtime = Option.getOrElse(context, () => noRuntime);
+      let byName = runtimeClaims.get(runtime);
+      if (byName === undefined) runtimeClaims.set(runtime, (byName = new Map()));
+      let claim = byName.get(name);
+      if (claim === undefined) byName.set(name, (claim = {}));
+      return claim;
+    }),
+  );
 
 /** The models each host hosts, by name. */
 const claims = new WeakMap<object, ReturnType<typeof hostedModels>>();
@@ -4272,18 +4289,17 @@ export const makePlatform = <R>(
       });
 
       return Platform.of({
-        keys: Effect.map(
-          inInit(host.declare(VAULT, "VaultKeys", bindState(keyObject))),
-          (namespace): KeyStore["Service"] => ({
+        keys: host.declare(VAULT, "VaultKeys", bindState(keyObject)).pipe(
+          inInit,
+          Effect.map((namespace): KeyStore["Service"] => ({
             get: (subject) =>
-              Effect.map(
-                unwrapDefects<string | null>(namespace.getByName(subject).keyGet()),
-                Option.fromNullishOr,
+              unwrapDefects<string | null>(namespace.getByName(subject).keyGet()).pipe(
+                Effect.map(Option.fromNullishOr),
               ),
             create: (subject, key) =>
               unwrapDefects<string>(namespace.getByName(subject).keyCreate(key)),
             delete: (subject) => unwrapDefects<void>(namespace.getByName(subject).keyDelete()),
-          }),
+          })),
         ),
         model: Effect.fn(function* (model) {
           yield* claim(model.modelName, model.id);

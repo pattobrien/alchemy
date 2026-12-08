@@ -7,6 +7,7 @@ import { Resource } from "alchemy/Resource";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import { noneIfNotFound } from "../internal/notFound.ts";
 import type { Providers } from "../Providers.ts";
 
 /** The namespace a function lives in: a `Functions.Namespace`, or its attributes. */
@@ -149,11 +150,9 @@ const inSync = (observed: Fn.Action, desired: ReturnType<typeof desiredOf>) => {
 };
 
 const observe = (namespace: NamespaceRef, name: string) =>
-  Fn.getActionByName({ namespace: namespace.namespaceId, actionName: name, code: true }).pipe(
-    Effect.asSome,
-    Effect.catchTag("NotFound", () => Effect.succeedNone),
-    withNamespace(namespace),
-  );
+  noneIfNotFound(
+    Fn.getActionByName({ namespace: namespace.namespaceId, actionName: name, code: true }),
+  ).pipe(withNamespace(namespace));
 
 const toAttrs = (namespace: NamespaceRef, action: Fn.Action, web: boolean): ActionAttributes => ({
   name: action.name,
