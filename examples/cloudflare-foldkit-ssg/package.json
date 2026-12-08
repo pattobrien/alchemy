@@ -10,7 +10,7 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "build": "vite build",
+    "build": "vp build",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
     "test:live": "bun test test/integ.test.ts",
@@ -30,6 +30,7 @@
     "alchemy": "workspace:*",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }
