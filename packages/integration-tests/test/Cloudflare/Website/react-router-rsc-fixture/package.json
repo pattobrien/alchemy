@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "build": "vite build"
+    "build": "vp build"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",
@@ -21,6 +21,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "catalog:",
     "@vitejs/plugin-rsc": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

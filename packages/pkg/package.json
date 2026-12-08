@@ -33,10 +33,30 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Registry": "./src/Registry.ts",
-    "./Manifest": "./src/Manifest.ts",
-    "./Protocol": "./src/Protocol.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./dist/index.js"
+    },
+    "./Registry": {
+      "types": "./dist/Registry.d.ts",
+      "bun": "./src/Registry.ts",
+      "worker": "./src/Registry.ts",
+      "default": "./dist/Registry.js"
+    },
+    "./Manifest": {
+      "types": "./dist/Manifest.d.ts",
+      "bun": "./src/Manifest.ts",
+      "worker": "./src/Manifest.ts",
+      "default": "./dist/Manifest.js"
+    },
+    "./Protocol": {
+      "types": "./dist/Protocol.d.ts",
+      "bun": "./src/Protocol.ts",
+      "worker": "./src/Protocol.ts",
+      "default": "./dist/Protocol.js"
+    }
   },
   "publishConfig": {
     "bin": {
@@ -71,9 +91,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "test": "bun test ./test"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",
@@ -83,10 +101,12 @@
     "modern-tar": "^0.8.4"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
     "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@effect/platform-bun": "catalog:",

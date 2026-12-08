@@ -1,4 +1,4 @@
-import type { ResourceContext } from "@/ResourceContext.ts";
+import type { ResourceContext } from "alchemy/ResourceContext";
 
 /**
  * A {@link ResourceContext} for tests that call a provider lifecycle method

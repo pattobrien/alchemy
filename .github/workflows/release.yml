@@ -62,7 +62,7 @@ jobs:
           node scripts/release/prepare.ts '${{ inputs.version }}' | tee -a "$GITHUB_OUTPUT"
 
       - name: Build release packages
-        run: pnpm build:pkg
+        run: pnpm exec vp run build:packages
 
       - name: Pack release artifacts
         run: |

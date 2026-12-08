@@ -1,17 +1,17 @@
 import { describe, expect, it } from "@alchemy.run/test";
-import * as Effect from "effect/Effect";
-import * as Fiber from "effect/Fiber";
-import * as Logger from "effect/Logger";
-import { MinimumLogLevel } from "effect/References";
-import { emit, onEvent, type Event } from "@/Events.ts";
+import { emit, onEvent, type Event } from "alchemy/Events";
 import {
   type LogRecord,
   logChildLine,
   parseRecord,
   recordOf,
   replayRecord,
-} from "@/Util/LogRecord.ts";
-import { processTrace } from "@/Util/TraceParent.ts";
+} from "alchemy/Util/LogRecord";
+import { processTrace } from "alchemy/Util/TraceParent";
+import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
+import * as Logger from "effect/Logger";
+import { MinimumLogLevel } from "effect/References";
 
 const capture = () => {
   const records: Array<LogRecord> = [];

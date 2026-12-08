@@ -11,10 +11,5 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["alchemy.run.ts", "test"],
-  "references": [
-    { "path": "../../packages/alchemy" },
-    { "path": "../../packages/gcp" },
-    { "path": "../../packages/alchemy-test/tsconfig.json" }
-  ]
+  "include": ["alchemy.run.ts", "test"]
 }

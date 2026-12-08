@@ -12,7 +12,7 @@
     "build": "vite build",
     "start": "vite start",
     "preview": "vite preview",
-    "test": "bun test",
+    "test:live": "bun test",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy"
   },

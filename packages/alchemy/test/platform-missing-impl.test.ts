@@ -1,8 +1,5 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as Layer from "effect/Layer";
 /**
  * A tagged platform resource declared as a bare tag — no props, no inline
  * impl — gets both from its `.make(props, impl)` Layer. Yielding it without
@@ -14,11 +11,15 @@ import * as Layer from "effect/Layer";
  * The three neighbouring branches of `Platform.ts`'s tag handling must keep
  * working: tag + Layer provided, tag + props (external), plain non-tagged.
  */
-import * as Alchemy from "@/index.ts";
-import { Platform } from "@/Platform.ts";
-import * as Provider from "@/Provider.ts";
-import type { Resource } from "@/Resource.ts";
-import { InMemoryService, State } from "@/State/index.ts";
+import * as Alchemy from "alchemy";
+import { Platform } from "alchemy/Platform";
+import * as Provider from "alchemy/Provider";
+import type { Resource } from "alchemy/Resource";
+import { createHostRuntimeContext } from "alchemy/Runtime/Process";
+import { InMemoryService, State } from "alchemy/State";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Layer from "effect/Layer";
 
 interface Widget extends Resource<
   "Test.PlatformWidget",
@@ -28,7 +29,7 @@ interface Widget extends Resource<
 > {}
 
 const Widget: any = Platform<Widget>("Test.PlatformWidget", {
-  createRuntimeContext: () => ({}) as any,
+  createRuntimeContext: createHostRuntimeContext("Test.PlatformWidget"),
 });
 
 /** `Widget` is untyped (`Platform` returns `any`), so yields need a cast. */
@@ -147,7 +148,7 @@ const DoubleBareStack = Alchemy.Stack(
 
 /** The same bare tag on a platform that installs a `transformProps` hook. */
 const TransformedWidget: any = Platform<Widget>("Test.PlatformWidget", {
-  createRuntimeContext: () => ({}) as any,
+  createRuntimeContext: createHostRuntimeContext("Test.PlatformWidget"),
   transformProps: (_id, props) => Effect.succeed(props),
 });
 

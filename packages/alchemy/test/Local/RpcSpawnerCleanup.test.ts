@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { assert, describe, expect, it } from "@alchemy.run/test";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Clock from "effect/Clock";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -9,7 +10,6 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as Schedule from "effect/Schedule";
 import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 import { assertDead, lifecycleFixture } from "../Command/fixture/lifecycle-support.ts";
 import {
   assertPidExited,

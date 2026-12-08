@@ -1,10 +1,10 @@
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import * as Provider from "alchemy/Provider";
+import * as RemovalPolicy from "alchemy/RemovalPolicy";
+import { Resource } from "alchemy/Resource";
+import { inMemoryState } from "alchemy/State";
 import * as Effect from "effect/Effect";
-import * as Provider from "@/Provider.ts";
-import * as RemovalPolicy from "@/RemovalPolicy.ts";
-import { Resource } from "@/Resource.ts";
-import { inMemoryState } from "@/State/index.ts";
 
 interface Guarded extends Resource<"Test.Guarded", { revision: number }, { revision: number }> {}
 const Guarded = Resource<Guarded>("Test.Guarded");

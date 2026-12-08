@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { safeHttpEffect } from "alchemy/Http";
+import * as Rpc from "alchemy/Rpc";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -6,8 +8,6 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Stream from "effect/Stream";
-import { safeHttpEffect } from "@/Http";
-import * as Rpc from "@/Rpc";
 
 // ---------------------------------------------------------------------------
 // In-memory loopback: the server `serveRpc` handler is turned into a Web

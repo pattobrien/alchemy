@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it } from "@alchemy.run/test";
-import { formatResourceTag, stripChildEffectPrefix } from "@/Util/ResourceOutput.ts";
-import { theme } from "@/Util/Theme.ts";
+import { formatResourceTag, stripChildEffectPrefix } from "alchemy/Util/ResourceOutput";
+import { theme } from "alchemy/Util/Theme";
 
 describe("stripChildEffectPrefix", { tags: ["unit", "local"] }, () => {
   it("removes an Effect pretty prefix", () => {

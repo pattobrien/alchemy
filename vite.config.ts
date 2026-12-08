@@ -6,6 +6,10 @@ const lintCommands = [
   "vp lint --type-aware --report-unused-disable-directives-severity=error",
   "vp lint -c vite.lint-plugins.config.ts",
 ];
+const typecheckCommands = [
+  "tsrs --noEmit",
+  'vp run --fail-if-no-match --cache --concurrency-limit 1 --filter "{packages/*}" --filter "{examples/**}" --filter "{benchmark/*}" --filter "{scripts}" --filter "{stacks}" typecheck',
+];
 const fixtureOutputs = [
   "dist",
   "test-results",
@@ -72,7 +76,14 @@ export default defineConfig({
   run: {
     cache: { scripts: false, tasks: true },
     tasks: {
-      lint: { command: lintCommands, cache },
+      "build:packages": 'vp run --fail-if-no-match --filter "{packages/*}..." build',
+      check: {
+        command: [...lintCommands, ...typecheckCommands],
+        dependsOn: ["build:packages"],
+        cache,
+      },
+      lint: { command: lintCommands, dependsOn: ["build:packages"], cache },
+      typecheck: { command: typecheckCommands, dependsOn: ["build:packages"], cache },
     },
   },
 });

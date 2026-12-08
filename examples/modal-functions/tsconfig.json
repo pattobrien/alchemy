@@ -7,10 +7,5 @@
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "target": "ESNext"
-  },
-  "references": [
-    { "path": "../../packages/alchemy/tsconfig.json" },
-    { "path": "../../packages/modal/tsconfig.json" },
-    { "path": "../../packages/alchemy-test/tsconfig.json" }
-  ]
+  }
 }

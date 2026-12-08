@@ -12,8 +12,9 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test",
-    "build": "astro build"
+    "test:live": "bun test",
+    "build": "astro build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "astro": "catalog:"

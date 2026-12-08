@@ -1,11 +1,11 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import * as Alchemy from "alchemy";
+import { Stack } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { InMemoryService, State, type ResourceState } from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Alchemy from "@/index.ts";
-import { Stack } from "@/Stack";
-import { Stage } from "@/Stage";
-import { InMemoryService, State, type ResourceState } from "@/State";
 import { TestLayers, TestResource } from "./test.resources.ts";
 
 // Regression coverage for https://github.com/alchemy-run/alchemy/issues/961:

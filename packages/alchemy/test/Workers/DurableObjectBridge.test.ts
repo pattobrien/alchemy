@@ -1,14 +1,14 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { RuntimeContext } from "alchemy/RuntimeContext";
+import { Telemetry } from "alchemy/TelemetryRuntime";
+import type { DurableObjectExport } from "alchemy/Workers/DurableObject";
+import { makeDurableObjectInstance } from "alchemy/Workers/DurableObjectBridge";
+import type { WorkerBuild } from "alchemy/Workers/Worker";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
-import { RuntimeContext } from "@/RuntimeContext.ts";
-import { Telemetry } from "@/TelemetryRuntime.ts";
-import type { DurableObjectExport } from "@/Workers/DurableObject.ts";
-import { makeDurableObjectInstance } from "@/Workers/DurableObjectBridge.ts";
-import type { WorkerBuild } from "@/Workers/Worker.ts";
 
 class State extends Context.Service<State, { readonly value: string }>()("test/Workers/State") {}
 

@@ -1,19 +1,19 @@
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import { isResolved } from "alchemy/Diff";
+import * as Plan from "alchemy/Plan";
+import { Platform, type Main, type PlatformProps } from "alchemy/Platform";
+import * as Provider from "alchemy/Provider";
+import { Resource } from "alchemy/Resource";
+import { createHostRuntimeContext, type HostRuntimeContext } from "alchemy/Runtime/Process";
+import { ServerHost } from "alchemy/Runtime/ServerHost";
+import * as Stack from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { inMemoryState, State } from "alchemy/State";
 import * as Effect from "effect/Effect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
 import * as Ref from "effect/Ref";
-import { isResolved } from "@/Diff.ts";
-import * as Plan from "@/Plan";
-import { Platform, type Main, type PlatformProps } from "@/Platform.ts";
-import * as Provider from "@/Provider.ts";
-import { Resource } from "@/Resource";
-import { createHostRuntimeContext, type HostRuntimeContext } from "@/Runtime/Process.ts";
-import { ServerHost } from "@/Runtime/ServerHost.ts";
-import * as Stack from "@/Stack";
-import { Stage } from "@/Stage";
-import { inMemoryState, State } from "@/State";
 
 // A minimal hosted Platform (like AWS.ECS.Task / AWS.EC2.Instance) whose
 // runtime context is built by the shared `createHostRuntimeContext`. Its

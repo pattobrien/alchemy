@@ -24,7 +24,7 @@ const assertScopeOpen = (name: string) =>
   });
 
 // Run under both `sequence.hooks: "stack"` (default) and `"list"`; see
-// vitest.config.ts. The cleanup hook must follow both, whichever order applies.
+// vite.config.ts. The cleanup hook must follow both, whichever order applies.
 afterAll(assertScopeOpen("first"));
 afterAll(assertScopeOpen("second"));
 

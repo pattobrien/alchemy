@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { spawn } from "node:child_process";
 import {
   mkdtempSync,
   mkdirSync,
@@ -10,9 +10,21 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { expect, test } from "vite-plus/test";
 import type { Manifest } from "../src/Manifest.ts";
 
-const cli = resolve(import.meta.dir, "../src/cli/bin.ts");
+const cli = resolve(import.meta.dirname, "../src/cli/bin.ts");
+
+const execute = (args: string[], cwd: string, env: NodeJS.ProcessEnv) =>
+  new Promise<{ stdout: string; stderr: string; code: number | null }>((done, fail) => {
+    const child = spawn(args[0]!, args.slice(1), { cwd, env });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (chunk) => (stdout += chunk));
+    child.stderr.on("data", (chunk) => (stderr += chunk));
+    child.on("error", fail);
+    child.on("close", (code) => done({ stdout, stderr, code }));
+  });
 
 test("CLI selects PR packages, honors overrides, and clears empty output", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "pkg-selection-"));
@@ -20,12 +32,7 @@ test("CLI selects PR packages, honors overrides, and clears empty output", async
   delete env.GITHUB_EVENT_NAME;
   delete env.GITHUB_OUTPUT;
   const run = async (args: string[]) => {
-    const child = Bun.spawn(args, { cwd, env, stdout: "pipe", stderr: "pipe" });
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
+    const { stdout, stderr, code } = await execute(args, cwd, env);
     if (code !== 0) throw new Error(`${args.join(" ")}: ${stdout}\n${stderr}`);
     return stdout.trim();
   };
@@ -93,12 +100,7 @@ test("CLI packs unlisted workspace dependencies transitively", async () => {
   delete env.GITHUB_EVENT_NAME;
   delete env.GITHUB_OUTPUT;
   const run = async (args: string[]) => {
-    const child = Bun.spawn(args, { cwd, env, stdout: "pipe", stderr: "pipe" });
-    const [stdout, stderr, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
+    const { stdout, stderr, code } = await execute(args, cwd, env);
     return { code, output: `${stdout}\n${stderr}` };
   };
   // Lay packages out like a pnpm install: each workspace dependency is a

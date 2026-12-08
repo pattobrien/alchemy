@@ -1,8 +1,8 @@
+import type { Apply, Create, Delete, NoopUpdate, Plan, Replace, Update } from "alchemy/Plan";
+import type { ProviderService } from "alchemy/Provider";
+import type { ResourceLike } from "alchemy/Resource";
+import type { CreatedResourceState } from "alchemy/State";
 import * as Effect from "effect/Effect";
-import type { Apply, Create, Delete, NoopUpdate, Plan, Replace, Update } from "@/Plan.ts";
-import type { ProviderService } from "@/Provider.ts";
-import type { ResourceLike } from "@/Resource.ts";
-import type { CreatedResourceState } from "@/State/index.ts";
 
 const provider: ProviderService<ResourceLike> = {
   list: () => Effect.succeed([]),
