@@ -1,0 +1,126 @@
+name: Exp deps full
+
+on:
+  push:
+    branches: ["exp/deps-full**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp-deps-full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: full-${{ matrix.option }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - option: A0
+            runner: namespace-profile-linux-default;overrides.cache-tag=alchemy-exp-full
+          - option: C
+            runner: namespace-profile-linux-default;overrides.cache-tag=alchemy-exp-c
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+
+      - name: Start memory sampler
+        run: |
+          cat > "$RUNNER_TEMP/mem-sampler.sh" <<'SH'
+          while true; do
+            awk -v now="$(date +%s)" '/^MemTotal/{t=$2}/^MemAvailable/{a=$2}END{print now, t-a}' /proc/meminfo >> "$1"
+            sleep 1
+          done
+          SH
+          nohup bash "$RUNNER_TEMP/mem-sampler.sh" "$RUNNER_TEMP/mem.log" >/dev/null 2>&1 &
+          echo "setup $(date +%s)" >> "$RUNNER_TEMP/steps.log"
+          echo "MARKERS: $(cat /cache/exp-markers 2>/dev/null | tr '\n' ' ')"
+          echo "full-${{ matrix.option }}-${GITHUB_RUN_ID}" | sudo tee -a /cache/exp-markers
+
+      - name: Setup with the cache volume
+        if: ${{ matrix.option == 'C' }}
+        uses: ./.github/actions/setup
+
+      - name: Checkout distilled
+        if: ${{ matrix.option == 'A0' }}
+        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+
+      - name: Setup pnpm, Node.js and Bun
+        if: ${{ matrix.option == 'A0' }}
+        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          cache: false
+          install: false
+
+      - name: Install dependencies
+        if: ${{ matrix.option == 'A0' }}
+        run: pnpm install --frozen-lockfile --no-runtime
+
+      - name: Setup vp
+        if: ${{ matrix.option == 'A0' }}
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          run-install: false
+          node-manager: false
+          package-manager: false
+
+      - id: vite-task-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: exp-vite-task-${{ matrix.option }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            exp-vite-task-${{ matrix.option }}-${{ runner.os }}-${{ runner.arch }}-
+
+      - run: echo "validate $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr @alchemy.run/scripts#validate:publish-packages
+        continue-on-error: true
+      - run: echo "lint $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr lint
+        continue-on-error: true
+        env:
+          RAYON_NUM_THREADS: 3
+      - run: echo "build $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr --fail-if-no-match --filter "{packages/*}..." build
+        continue-on-error: true
+      - run: echo "typecheck $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr typecheck
+        continue-on-error: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/.wrangler/chrome
+          key: browser-rendering-chrome-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/cloudflare-runtime/src/core/bindings/browser/BrowserOptions.shared.ts') }}
+      - run: >-
+          echo "test-packages $(date +%s)" >> "$RUNNER_TEMP/steps.log";
+          vpr --fail-if-no-match --filter "{packages/**}" --filter "!alchemy"
+          --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
+          --filter "!@alchemy.run/domain" test
+        continue-on-error: true
+      - run: echo "test-better-auth $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr @alchemy.run/better-auth#test --tags '!live'
+        continue-on-error: true
+      - run: echo "test-core $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
+        continue-on-error: true
+        timeout-minutes: 5
+      - run: echo "test-cli $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
+        continue-on-error: true
+        timeout-minutes: 4
+      - run: echo "test-domain $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr @alchemy.run/integration-tests#test test/Domain --retry 0
+        continue-on-error: true
+        timeout-minutes: 4
+      - run: echo "test-provider-env $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
+        continue-on-error: true
+        timeout-minutes: 2
+      - run: echo "website $(date +%s)" >> "$RUNNER_TEMP/steps.log"; vpr website#build
+        continue-on-error: true
+        env:
+          DOCS_FAST: 1
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: ${{ steps.vite-task-cache.outputs.cache-primary-key }}
+      - name: Memory by step
+        if: always()
+        run: |
+          echo "end $(date +%s)" >> "$RUNNER_TEMP/steps.log"
+          awk 'NR==FNR{name[NR]=$1; start[NR]=$2; n=NR; next} {for(i=1;i<n;i++) if($1>=start[i] && $1<start[i+1] && $2>peak[i]) peak[i]=$2} END{for(i=1;i<n;i++) printf "RESULT step=%s seconds=%d peak_used_mb=%d\n", name[i], start[i+1]-start[i], peak[i]/1024}' "$RUNNER_TEMP/steps.log" "$RUNNER_TEMP/mem.log"
+          df -hT /cache || true
