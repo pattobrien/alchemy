@@ -27,6 +27,7 @@ jobs:
           path: |
             node_modules/.vite/task-cache
             ~/.cache/.wrangler/chrome
+            website/node_modules/.astro
       - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
       - run: vpr lint
