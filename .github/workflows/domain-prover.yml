@@ -26,6 +26,8 @@ jobs:
 
       - name: Setup the toolchain and install dependencies
         uses: ./.github/actions/setup
+        with:
+          task-cache: true
 
       - name: Run Domain prover tests
         run: vp run @alchemy.run/domain#test --coverage
@@ -36,4 +38,4 @@ jobs:
         run: vp run --fail-if-no-match --filter "@bank/domain^..." build
 
       - name: Run the bank example's domain tests
-        run: vp run @bank/domain#test
+        run: vp run --cache @bank/domain#test --no-fsModuleCache
