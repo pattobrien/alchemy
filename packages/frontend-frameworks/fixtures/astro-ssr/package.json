@@ -6,9 +6,7 @@
     "dev": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts dev --port 3106",
     "build": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts build",
     "preview": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts preview",
-    "test": "playwright test",
-    "test:update-snapshots": "playwright test --update-snapshots",
-    "pretest": "playwright install chromium"
+    "test:update-snapshots": "playwright test --update-snapshots"
   },
   "dependencies": {
     "astro": "catalog:"

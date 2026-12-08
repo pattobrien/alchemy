@@ -5,9 +5,7 @@
   "scripts": {
     "dev": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts dev --port 3101",
     "build": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts build",
-    "preview": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts preview",
-    "test": "playwright test",
-    "pretest": "playwright install chromium && bun run build"
+    "preview": "bun run ../../../cloudflare-test-tools/src/e2e/Cli.ts preview"
   },
   "dependencies": {
     "hono": "catalog:",
