@@ -18,18 +18,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: clean-A
-            mode: clean
+          - name: same-A
+            mode: read
             ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8]
-          - name: seed-A
-            mode: seed
-            ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-gvs-a]
-          - name: seed-B
-            mode: seed
+            labels:
+              [
+                nscloud-ubuntu-24.04-amd64-4x8-with-cache,
+                nscloud-cache-tag-alchemy-exp-gvs-a,
+                nscloud-cache-allow-commit-from-main,
+              ]
+          - name: B-on-A
+            mode: read
             ref: 2a27b21e6ba30de759f0eb665c2a7b300c330df6
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-gvs-b]
+            labels:
+              [
+                nscloud-ubuntu-24.04-amd64-4x8-with-cache,
+                nscloud-cache-tag-alchemy-exp-gvs-a,
+                nscloud-cache-allow-commit-from-main,
+              ]
+          - name: A-on-B
+            mode: read
+            ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
+            labels:
+              [
+                nscloud-ubuntu-24.04-amd64-4x8-with-cache,
+                nscloud-cache-tag-alchemy-exp-gvs-b,
+                nscloud-cache-allow-commit-from-main,
+              ]
     runs-on: ${{ matrix.labels }}
     timeout-minutes: 15
     steps:
