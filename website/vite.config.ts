@@ -21,7 +21,7 @@ export default defineConfig({
         command: "astro build",
         dependsOn: ["generate:brand-assets", "generate:api-reference"],
         cache: {
-          env: ["DOCS_FAST", "PREVIEW_PACKAGE_TAG", "PUBLIC_*"],
+          env: ["DOCS_FAST", "PREVIEW_PACKAGES", "PUBLIC_*"],
           input: [
             "src/**",
             "plugins/**",
@@ -36,6 +36,11 @@ export default defineConfig({
           ],
           output: ["dist/**"],
         },
+      },
+      "build:preview": {
+        command: "node scripts/stamp-preview-tag.ts",
+        dependsOn: ["build"],
+        cache: false,
       },
       dev: { command: "alchemy dev", cache: false },
       "dev:site": { command: "astro dev", cache: false },
