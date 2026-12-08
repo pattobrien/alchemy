@@ -20,8 +20,6 @@ jobs:
         include:
           - option: A0
             runner: namespace-profile-linux-default;overrides.cache-tag=alchemy-exp-full
-          - option: C
-            runner: namespace-profile-linux-default;overrides.cache-tag=alchemy-exp-c
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
