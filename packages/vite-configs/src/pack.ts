@@ -3,6 +3,13 @@ import type { UserConfig } from "vite-plus";
 import type { PackUserConfig } from "vite-plus/pack";
 
 type TaskDefinition = NonNullable<NonNullable<UserConfig["run"]>["tasks"]>[string];
+type Task = Exclude<TaskDefinition, string | ReadonlyArray<string>>;
+type TaskDependency = NonNullable<Task["dependsOn"]>[number];
+
+export const dependencyBuilds: TaskDependency = {
+  task: "build",
+  from: ["dependencies", "devDependencies", "peerDependencies"],
+};
 
 export interface LibraryPackOptions {
   readonly generate?: boolean;
@@ -129,7 +136,7 @@ export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): 
   const outDir = options.outDir ?? "lib";
   return {
     command: ["vp pack", `alchemy-declarations --outDir ${outDir}`],
-    dependsOn: [{ task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] }],
+    dependsOn: [dependencyBuilds],
     cache: {
       input: [{ auto: true }, `!${outDir}/**`, "!.alchemy/**"],
       output: [{ auto: true }, `${outDir}/**/*.d.ts`, `${outDir}/**/*.d.ts.map`],
@@ -139,9 +146,6 @@ export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): 
 
 export const libraryTypecheck = (projects: ReadonlyArray<string> = []): TaskDefinition => ({
   command: ["tsrs --noEmit", ...projects.map((project) => `tsrs --noEmit -p ${project}`)],
-  dependsOn: [
-    "build",
-    { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
-  ],
+  dependsOn: ["build", dependencyBuilds],
   cache: { input: [{ auto: true }, "!.alchemy/**"], output: [] },
 });
