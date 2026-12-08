@@ -28,8 +28,16 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./Migrations": "./src/Migrations/index.ts",
-    "./*": "./src/*.ts",
+    "./Migrations": {
+      "types": "./lib/Migrations/index.d.ts",
+      "bun": "./src/Migrations/index.ts",
+      "default": "./lib/Migrations/index.js"
+    },
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -49,10 +57,10 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts"
+    "dev": "vp pack --watch"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@effect/sql-libsql": "catalog:",
     "@effect/sql-mysql2": "catalog:",
     "@effect/sql-pg": "catalog:",
@@ -63,7 +71,8 @@
     "effect": "catalog:",
     "mysql2": "catalog:",
     "pg": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@effect/sql-libsql": "catalog:",

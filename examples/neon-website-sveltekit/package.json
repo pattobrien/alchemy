@@ -15,8 +15,9 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test",
-    "build": "vite build"
+    "test:live": "bun test",
+    "build": "vp build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/neon": "workspace:*",
@@ -35,6 +36,7 @@
     "svelte": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:typescript-classic",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

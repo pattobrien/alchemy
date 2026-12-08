@@ -44,7 +44,7 @@ jobs:
         env:
           GOMEMLIMIT: 6GiB
           GOGC: "40"
-        run: pnpm build:pkg
+        run: vpr build:packages
 
       - name: Authenticate to GitHub Packages
         env:

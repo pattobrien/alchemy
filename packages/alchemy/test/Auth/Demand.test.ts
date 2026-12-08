@@ -1,18 +1,18 @@
 import { expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { AuthProviderLayer, AuthProvidersLive, NeedsReauth } from "alchemy/Auth/AuthProvider";
+import {
+  type CredentialDemand,
+  type CredentialsRequired,
+  demandCredentials,
+} from "alchemy/Auth/Demand";
+import { ProfileStore, ProfileStoreLive } from "alchemy/Auth/Profile";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { AuthProviderLayer, AuthProvidersLive, NeedsReauth } from "@/Auth/AuthProvider.ts";
-import {
-  type CredentialDemand,
-  type CredentialsRequired,
-  demandCredentials,
-} from "@/Auth/Demand.ts";
-import { ProfileStore, ProfileStoreLive } from "@/Auth/Profile.ts";
 
 const PROBE = "DemandProbe";
 

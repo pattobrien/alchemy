@@ -47,7 +47,7 @@ jobs:
 
       # Emits distilled's `lib/`, which the packages the tests import resolve under Node.
       - name: Build
-        run: pnpm typecheck
+        run: vpr build:packages
 
       - name: Run Domain prover tests
         working-directory: packages/domain

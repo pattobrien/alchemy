@@ -10,11 +10,12 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "build": "vite build",
+    "build": "vp build",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test test/integ.test.ts",
-    "preview": "vite preview"
+    "test:live": "bun test test/integ.test.ts",
+    "preview": "vp preview",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@foldkit/ui": "catalog:",
@@ -31,6 +32,7 @@
     "alchemy": "workspace:*",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

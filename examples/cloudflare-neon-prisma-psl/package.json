@@ -15,7 +15,8 @@
     "deploy": "pnpm generate && alchemy deploy",
     "dev": "pnpm generate && alchemy dev",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

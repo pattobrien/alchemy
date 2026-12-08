@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "tsrs --noEmit"
+  },
   "devDependencies": {
     "@alchemy.run/aws": "workspace:*",
     "@distilled.cloud/aws": "workspace:*",

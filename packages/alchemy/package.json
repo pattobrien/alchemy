@@ -32,22 +32,86 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./*": "./src/*.ts",
-    "./Auth": "./src/Auth/index.ts",
-    "./Alchemist": "./src/Alchemist/index.ts",
-    "./Command": "./src/Command/index.ts",
-    "./Bundle": "./src/Bundle/index.ts",
-    "./Cli": "./src/Cli/index.ts",
-    "./DNS": "./src/DNS/index.ts",
-    "./Runtime/Bootstrap": "./src/Runtime/Bootstrap.ts",
-    "./Runtime/ContainerBun": "./src/Runtime/ContainerBun.ts",
-    "./Runtime/ContainerNode": "./src/Runtime/ContainerNode.ts",
-    "./Runtime/ContainerProcess": "./src/Runtime/ContainerProcess.ts",
-    "./Runtime/ManagedHttpShutdown": "./src/Runtime/ManagedHttpShutdown.ts",
-    "./Secrets": "./src/Secrets/index.ts",
-    "./State": "./src/State/index.ts",
-    "./Util": "./src/Util/index.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
+    "./Auth": {
+      "types": "./lib/Auth/index.d.ts",
+      "bun": "./src/Auth/index.ts",
+      "default": "./lib/Auth/index.js"
+    },
+    "./Alchemist": {
+      "types": "./lib/Alchemist/index.d.ts",
+      "bun": "./src/Alchemist/index.ts",
+      "default": "./lib/Alchemist/index.js"
+    },
+    "./Command": {
+      "types": "./lib/Command/index.d.ts",
+      "bun": "./src/Command/index.ts",
+      "default": "./lib/Command/index.js"
+    },
+    "./Bundle": {
+      "types": "./lib/Bundle/index.d.ts",
+      "bun": "./src/Bundle/index.ts",
+      "default": "./lib/Bundle/index.js"
+    },
+    "./Cli": {
+      "types": "./lib/Cli/index.d.ts",
+      "bun": "./src/Cli/index.ts",
+      "default": "./lib/Cli/index.js"
+    },
+    "./DNS": {
+      "types": "./lib/DNS/index.d.ts",
+      "bun": "./src/DNS/index.ts",
+      "default": "./lib/DNS/index.js"
+    },
+    "./Runtime/Bootstrap": {
+      "types": "./lib/Runtime/Bootstrap.d.ts",
+      "bun": "./src/Runtime/Bootstrap.ts",
+      "default": "./lib/Runtime/Bootstrap.js"
+    },
+    "./Runtime/ContainerBun": {
+      "types": "./lib/Runtime/ContainerBun.d.ts",
+      "bun": "./src/Runtime/ContainerBun.ts",
+      "default": "./lib/Runtime/ContainerBun.js"
+    },
+    "./Runtime/ContainerNode": {
+      "types": "./lib/Runtime/ContainerNode.d.ts",
+      "bun": "./src/Runtime/ContainerNode.ts",
+      "default": "./lib/Runtime/ContainerNode.js"
+    },
+    "./Runtime/ContainerProcess": {
+      "types": "./lib/Runtime/ContainerProcess.d.ts",
+      "bun": "./src/Runtime/ContainerProcess.ts",
+      "default": "./lib/Runtime/ContainerProcess.js"
+    },
+    "./Runtime/ManagedHttpShutdown": {
+      "types": "./lib/Runtime/ManagedHttpShutdown.d.ts",
+      "bun": "./src/Runtime/ManagedHttpShutdown.ts",
+      "default": "./lib/Runtime/ManagedHttpShutdown.js"
+    },
+    "./Secrets": {
+      "types": "./lib/Secrets/index.d.ts",
+      "bun": "./src/Secrets/index.ts",
+      "default": "./lib/Secrets/index.js"
+    },
+    "./State": {
+      "types": "./lib/State/index.d.ts",
+      "bun": "./src/State/index.ts",
+      "default": "./lib/State/index.js"
+    },
+    "./Util": {
+      "types": "./lib/Util/index.d.ts",
+      "bun": "./src/Util/index.ts",
+      "default": "./lib/Util/index.js"
+    },
     "./bin/alchemy.js": "./bin/alchemy.js",
     "./bin/exec.js": "./bin/exec.js"
   },
@@ -139,10 +203,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "pretest": "pnpm -w ensure:built",
-    "test": "alchemy-test"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/node-utils": "workspace:*",
@@ -158,6 +219,7 @@
   },
   "devDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@cloudflare/workers-types": "catalog:",
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node": "catalog:",
@@ -181,6 +243,8 @@
     "tsx": "catalog:",
     "typescript": "catalog:",
     "uuid": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
     "wrangler": "catalog:",
     "ws": "catalog:"
   },

@@ -1,12 +1,12 @@
 import * as AWS from "@alchemy.run/aws";
 import * as Lambda from "@alchemy.run/aws/Lambda";
+import { BetterAuth } from "@alchemy.run/better-auth";
+import { AuroraDataApi } from "@alchemy.run/better-auth/AuroraDataApi";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import path from "pathe";
-import { AuroraDataApi } from "../../../src/AuroraDataApi.ts";
-import { BetterAuth } from "../../../src/index.ts";
 
 const main = path.resolve(import.meta.dirname, "aurora-handler.ts");
 
@@ -41,7 +41,7 @@ export class AuroraAuthFunction extends Lambda.Function<Lambda.Function>()(
 export default AuroraAuthFunction.make(
   {
     main,
-    url: true,
+    functionUrl: true,
     memorySize: 512,
     timeout: Duration.seconds(30),
   },

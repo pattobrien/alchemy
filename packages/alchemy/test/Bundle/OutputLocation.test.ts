@@ -1,15 +1,15 @@
 import { expect, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { AlchemyContext } from "alchemy/AlchemyContext";
+import * as Bundle from "alchemy/Bundle/Bundle";
+import { ResourceContext } from "alchemy/ResourceContext";
+import { StackContext } from "alchemy/StackContext";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
-import { AlchemyContext } from "@/AlchemyContext";
-import * as Bundle from "@/Bundle/Bundle";
-import { ResourceContext } from "@/ResourceContext";
-import { StackContext } from "@/StackContext";
 
 /**
  * Creates a temporary package whose entry logs `marker` and lazily imports

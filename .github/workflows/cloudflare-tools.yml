@@ -9,8 +9,7 @@ on:
       - "packages/cloudflare-test-tools/**"
       - "packages/frontend-frameworks/**"
       - "packages/node-utils/**"
-      - "scripts/package-build.ts"
-      - "scripts/ensure-built.ts"
+      - "packages/vite-configs/**"
       - "patches/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -25,8 +24,7 @@ on:
       - "packages/cloudflare-test-tools/**"
       - "packages/frontend-frameworks/**"
       - "packages/node-utils/**"
-      - "scripts/package-build.ts"
-      - "scripts/ensure-built.ts"
+      - "packages/vite-configs/**"
       - "patches/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -73,9 +71,11 @@ jobs:
           path: ~/.cache/.wrangler/chrome
 
       # Type checking is OS-independent and runs once in ci.yml
-      # (`pnpm typecheck`). Test builds what it needs via ensure:built.
+      # (`vp run typecheck`).
       - name: Test
-        run: pnpm test:cloudflare-packages
+        run: |
+          vpr build:packages
+          vpr --fail-if-no-match --filter @alchemy.run/cloudflare-runtime --filter @alchemy.run/frontend-frameworks --filter "{packages/frontend-frameworks/fixtures/*}" test
         env:
           # Limit concurrent package test runs on the smaller runners.
           pnpm_config_workspace_concurrency: ${{ runner.os == 'Windows' && '3' || runner.os == 'macOS' && '2' || '' }}

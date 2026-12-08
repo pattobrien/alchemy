@@ -33,15 +33,10 @@ jobs:
           path: website/node_modules/.astro
 
       - name: Check package versions
-        run: pnpm validate:publish-packages
+        run: vpr @alchemy.run/scripts#validate:publish-packages
 
       - name: Typecheck
-        run: pnpm typecheck
-
-      # Must run after the type check: it reads distilled's emitted `lib/*.d.ts`,
-      # and stale/missing declarations resolve to `any`.
-      - name: Lint providers
-        run: pnpm lint:providers
+        run: vpr typecheck
 
       # Type-aware, so it also needs the build above.
       - name: Format and lint
@@ -51,22 +46,22 @@ jobs:
         run: pnpm -C packages/node-utils test
 
       - name: Run pkg tests
-        run: pnpm -C packages/pkg test
+        run: vpr @alchemy.run/pkg#test
 
       - name: Run core engine tests
-        run: timeout 300 pnpm test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
+        run: timeout 300 vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
 
       # In memory: no cloud credentials.
       - name: Run Domain tests
-        run: timeout 240 pnpm test:integration test/Domain --retry 0
+        run: timeout 240 vpr @alchemy.run/integration-tests#test test/Domain --retry 0
 
       - name: Test CLI launcher
         run: |
-          timeout 240 pnpm test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
-          timeout 120 pnpm test:integration test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
+          timeout 240 vpr alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
+          timeout 120 vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
 
       - name: Check package exports
-        run: pnpm exports:check
+        run: git diff --exit-code -- 'packages/*/package.json'
 
       # An internal PR carrying `deploy-website` gets a full Astro build in
       # website.yml via StaticSite. That build runs the same output validators,

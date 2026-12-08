@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { packEnvValue, packEnvValueKeepRedacted, unpackEnvValue } from "alchemy/RuntimeContext";
 import * as Redacted from "effect/Redacted";
-import { packEnvValue, packEnvValueKeepRedacted, unpackEnvValue } from "@/RuntimeContext.ts";
 
 describe("packEnvValue / unpackEnvValue", { tags: ["unit", "local"] }, () => {
   it("stores a plain string verbatim (no quote characters on the wire)", () => {

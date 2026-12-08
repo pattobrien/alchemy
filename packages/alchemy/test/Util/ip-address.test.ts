@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import { canonicalCidr } from "@/Util/ip-address.ts";
+import { canonicalCidr } from "alchemy/Util/ip-address";
 
 const valid: [string, string][] = [
   ["10.0.0.7/16", "10.0.0.0/16"],

@@ -1,9 +1,9 @@
-import { afterEach, describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const temporaryDirectories: string[] = [];
 
@@ -46,10 +46,10 @@ describe("watchImport", () => {
     );
 
     const moduleUrl = pathToFileURL(
-      path.resolve(import.meta.dir, "../src/watch/import-watcher.ts"),
+      path.resolve(import.meta.dirname, "../src/watch/import-watcher.ts"),
     ).href;
     const registerUrl = pathToFileURL(
-      path.resolve(import.meta.dir, "../src/loader/register.ts"),
+      path.resolve(import.meta.dirname, "../src/loader/register.ts"),
     ).href;
     const script = `
       import { writeFile } from "node:fs/promises";
@@ -149,7 +149,7 @@ describe("watchImport", () => {
     );
 
     const moduleUrl = pathToFileURL(
-      path.resolve(import.meta.dir, "../src/watch/import-watcher.ts"),
+      path.resolve(import.meta.dirname, "../src/watch/import-watcher.ts"),
     ).href;
     // No `registerOxc()`: the watcher is the only loader in this process.
     const script = `

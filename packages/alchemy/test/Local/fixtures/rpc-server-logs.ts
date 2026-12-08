@@ -1,3 +1,4 @@
+import { launch } from "alchemy/Local/RpcServer";
 // Relative import (not `@/` alias) so this file runs under both Bun and Node
 // without a paths-aware loader. This fixture is excluded from the test
 // project's typecheck (see tsconfig.test.json) because the relative path
@@ -5,7 +6,6 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { launch } from "../../../src/Local/RpcServer.ts";
 
 /**
  * `RpcServer.launch` fixture that keeps printing on both stdio channels

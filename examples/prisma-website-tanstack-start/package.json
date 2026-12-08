@@ -12,8 +12,9 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test",
-    "build": "vite build"
+    "test:live": "bun test",
+    "build": "vp build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/prisma": "workspace:*",
@@ -35,7 +36,8 @@
     "@vitejs/plugin-react": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22"

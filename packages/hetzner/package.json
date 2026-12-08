@@ -26,10 +26,29 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Bootstrap": "./src/Bootstrap.ts",
-    "./Website": "./src/Website/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./Bootstrap": {
+      "types": "./src/Bootstrap.ts",
+      "bun": "./src/Bootstrap.ts",
+      "default": "./src/Bootstrap.ts"
+    },
+    "./Website": {
+      "types": "./lib/Website/index.d.ts",
+      "bun": "./src/Website/index.ts",
+      "worker": "./src/Website/index.ts",
+      "default": "./lib/Website/index.js"
+    },
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -62,8 +81,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@alchemy.run/docker": "workspace:*",
@@ -72,11 +90,13 @@
     "rolldown": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@types/bun": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@effect/platform-node": "catalog:",

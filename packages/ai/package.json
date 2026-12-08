@@ -28,21 +28,96 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./Agent37": "./src/Agent37/index.ts",
-    "./Anthropic": "./src/Anthropic/index.ts",
-    "./Archil": "./src/Archil/index.ts",
-    "./Boat": "./src/Boat/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./Daytona": "./src/Daytona/index.ts",
-    "./E2B": "./src/E2B/index.ts",
-    "./EffectCluster": "./src/EffectCluster/index.ts",
-    "./Limrun": "./src/Limrun/index.ts",
-    "./Modal": "./src/Modal/index.ts",
-    "./NamespaceLabs": "./src/NamespaceLabs/index.ts",
-    "./OpenAI": "./src/OpenAI/index.ts",
-    "./Rivet": "./src/Rivet/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "worker": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./Agent37": {
+      "types": "./lib/Agent37/index.d.ts",
+      "bun": "./src/Agent37/index.ts",
+      "worker": "./src/Agent37/index.ts",
+      "default": "./lib/Agent37/index.js"
+    },
+    "./Anthropic": {
+      "types": "./lib/Anthropic/index.d.ts",
+      "bun": "./src/Anthropic/index.ts",
+      "worker": "./src/Anthropic/index.ts",
+      "default": "./lib/Anthropic/index.js"
+    },
+    "./Archil": {
+      "types": "./lib/Archil/index.d.ts",
+      "bun": "./src/Archil/index.ts",
+      "worker": "./src/Archil/index.ts",
+      "default": "./lib/Archil/index.js"
+    },
+    "./Boat": {
+      "types": "./lib/Boat/index.d.ts",
+      "bun": "./src/Boat/index.ts",
+      "worker": "./src/Boat/index.ts",
+      "default": "./lib/Boat/index.js"
+    },
+    "./Cloudflare": {
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "worker": "./src/Cloudflare/index.ts",
+      "default": "./lib/Cloudflare/index.js"
+    },
+    "./Daytona": {
+      "types": "./lib/Daytona/index.d.ts",
+      "bun": "./src/Daytona/index.ts",
+      "worker": "./src/Daytona/index.ts",
+      "default": "./lib/Daytona/index.js"
+    },
+    "./E2B": {
+      "types": "./lib/E2B/index.d.ts",
+      "bun": "./src/E2B/index.ts",
+      "worker": "./src/E2B/index.ts",
+      "default": "./lib/E2B/index.js"
+    },
+    "./EffectCluster": {
+      "types": "./lib/EffectCluster/index.d.ts",
+      "bun": "./src/EffectCluster/index.ts",
+      "worker": "./src/EffectCluster/index.ts",
+      "default": "./lib/EffectCluster/index.js"
+    },
+    "./Limrun": {
+      "types": "./lib/Limrun/index.d.ts",
+      "bun": "./src/Limrun/index.ts",
+      "worker": "./src/Limrun/index.ts",
+      "default": "./lib/Limrun/index.js"
+    },
+    "./Modal": {
+      "types": "./lib/Modal/index.d.ts",
+      "bun": "./src/Modal/index.ts",
+      "worker": "./src/Modal/index.ts",
+      "default": "./lib/Modal/index.js"
+    },
+    "./NamespaceLabs": {
+      "types": "./lib/NamespaceLabs/index.d.ts",
+      "bun": "./src/NamespaceLabs/index.ts",
+      "worker": "./src/NamespaceLabs/index.ts",
+      "default": "./lib/NamespaceLabs/index.js"
+    },
+    "./OpenAI": {
+      "types": "./lib/OpenAI/index.d.ts",
+      "bun": "./src/OpenAI/index.ts",
+      "worker": "./src/OpenAI/index.ts",
+      "default": "./lib/OpenAI/index.js"
+    },
+    "./Rivet": {
+      "types": "./lib/Rivet/index.d.ts",
+      "bun": "./src/Rivet/index.ts",
+      "worker": "./src/Rivet/index.ts",
+      "default": "./lib/Rivet/index.js"
+    },
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "worker": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -143,8 +218,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@earendil-works/pi-codemode": "1.5.0",
@@ -162,12 +236,14 @@
     "@alchemy.run/modal": "workspace:*",
     "@alchemy.run/namespacelabs": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@effect/ai-anthropic": "catalog:",
     "@effect/ai-openai": "catalog:",
     "@types/bun": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@alchemy.run/agent37": "workspace:*",

@@ -1,13 +1,14 @@
+import { BetterAuth, BetterAuthMigrationError, Database } from "@alchemy.run/better-auth";
+import { applyMigrations, schemaFingerprint } from "@alchemy.run/better-auth/Migrate";
+import { SQLite } from "@alchemy.run/better-auth/SQLite";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as BunFileSystem from "@effect/platform-bun/BunFileSystem";
 import { AlchemyContext, RuntimeContext } from "alchemy";
+import type { BetterAuthOptions } from "better-auth";
 import { organization } from "better-auth/plugins/organization";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Result from "effect/Result";
-import { BetterAuth, BetterAuthMigrationError, Database } from "@/index.ts";
-import { applyMigrations, schemaFingerprint } from "@/Migrate.ts";
-import { SQLite } from "@/SQLite.ts";
 
 const baseOptions = {
   baseURL: "http://localhost:3000",
@@ -219,7 +220,7 @@ describe("BetterAuth (bun:sqlite)", { tags: ["unit", "local"] }, () => {
 
   it.live("schema fingerprint changes when only a table index changes", () =>
     Effect.gen(function* () {
-      const withIndex = (unique: boolean) => ({
+      const withIndex = (unique: boolean): BetterAuthOptions => ({
         ...baseOptions,
         plugins: [
           {

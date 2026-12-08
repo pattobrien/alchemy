@@ -12,8 +12,9 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test",
-    "build": "react-router build"
+    "test:live": "bun test",
+    "build": "react-router build",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/prisma": "workspace:*",

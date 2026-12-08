@@ -14,7 +14,8 @@
     "dev": "alchemy dev",
     "destroy": "alchemy destroy",
     "generate:migrations": "drizzle-kit generate",
-    "test": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",

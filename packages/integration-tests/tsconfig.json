@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "include": [
     "package.json",
+    "oxlint.config.ts",
     "test",
     // JSON modules imported by fixtures (plain `include: ["test"]` only
     // sweeps .ts files).
@@ -82,10 +83,7 @@
     "test/Cloudflare/Domain/fixtures/scheduled-upgrade/released"
   ],
   "compilerOptions": {
-    "composite": true,
     "noEmit": true,
-    "outDir": "./lib",
-    "rootDir": ".",
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "target": "ESNext",
@@ -94,53 +92,5 @@
     // Never emits; fixture Workers import their siblings relatively so the
     // bundler resolves them without tsconfig paths.
     "rewriteRelativeImportExtensions": false
-  },
-  "references": [
-    { "path": "../alchemy/tsconfig.json" },
-    { "path": "../1password/tsconfig.json" },
-    { "path": "../inngest/tsconfig.json" },
-    { "path": "../sql/tsconfig.json" },
-    { "path": "../redis/tsconfig.json" },
-    { "path": "../docker/tsconfig.json" },
-    { "path": "../kubernetes/tsconfig.json" },
-    { "path": "../domain/tsconfig.json" },
-    { "path": "../aws/tsconfig.json" },
-    { "path": "../gcp/tsconfig.json" },
-    { "path": "../alchemy-test/tsconfig.json" },
-    { "path": "../git/tsconfig.json" },
-    { "path": "../acme/tsconfig.json" },
-    { "path": "../drizzle/tsconfig.json" },
-    { "path": "../axiom/tsconfig.json" },
-    { "path": "../vercel/tsconfig.json" },
-    { "path": "../convex/tsconfig.json" },
-    { "path": "../rivet/tsconfig.json" },
-    {
-      "path": "../effect-cluster/tsconfig.json"
-    },
-    { "path": "../turso/tsconfig.json" },
-    { "path": "../e2b/tsconfig.json" },
-    { "path": "../daytona/tsconfig.json" },
-    { "path": "../archil/tsconfig.json" },
-    { "path": "../boat/tsconfig.json" },
-    { "path": "../agent37/tsconfig.json" },
-    { "path": "../pi/tsconfig.json" },
-    { "path": "../modal/tsconfig.json" },
-    { "path": "../planetscale/tsconfig.json" },
-    { "path": "../neon/tsconfig.json" },
-    { "path": "../prisma/tsconfig.json" },
-    { "path": "../hetzner/tsconfig.json" },
-    { "path": "../digitalocean/tsconfig.json" },
-    { "path": "../infisical/tsconfig.json" },
-    { "path": "../railway/tsconfig.json" },
-    { "path": "../fly/tsconfig.json" },
-    { "path": "../github/tsconfig.json" },
-    { "path": "../limrun/tsconfig.json" },
-    { "path": "../linear/tsconfig.json" },
-    { "path": "../doppler/tsconfig.json" },
-    { "path": "../tailscale/tsconfig.json" },
-    { "path": "../executor/tsconfig.json" },
-    { "path": "../namespacelabs/tsconfig.json" },
-    { "path": "../stripe/tsconfig.json" },
-    { "path": "../cloudflare/tsconfig.json" }
-  ]
+  }
 }

@@ -1,9 +1,9 @@
+import { BetterAuth } from "@alchemy.run/better-auth";
+import { CloudflareD1 } from "@alchemy.run/better-auth/CloudflareD1";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { CloudflareD1 } from "../../../src/CloudflareD1.ts";
-import { BetterAuth } from "../../../src/index.ts";
 
 export const Db = Cloudflare.D1.Database("BetterAuthDb");
 

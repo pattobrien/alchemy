@@ -1,14 +1,14 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as Effect from "effect/Effect";
-import * as Redacted from "effect/Redacted";
-import * as Stream from "effect/Stream";
 import {
   collectRedactedSecrets,
   redactionMarker,
   redactJson,
   redactStream,
   redactText,
-} from "@/Util/Redaction.ts";
+} from "alchemy/Util/Redaction";
+import * as Effect from "effect/Effect";
+import * as Redacted from "effect/Redacted";
+import * as Stream from "effect/Stream";
 
 const tags = ["unit", "local"];
 

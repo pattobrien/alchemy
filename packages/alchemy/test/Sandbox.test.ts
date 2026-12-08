@@ -1,12 +1,12 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { createHostRuntimeContext } from "alchemy/Runtime/Process";
+import { RuntimeContext } from "alchemy/RuntimeContext";
+import * as Sandbox from "alchemy/Sandbox";
 import * as Effect from "effect/Effect";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { createHostRuntimeContext } from "@/Runtime/Process";
-import { RuntimeContext } from "@/RuntimeContext";
-import * as Sandbox from "@/Sandbox";
 
 // What a provider writes: send a client request to the port and return the
 // response. This one echoes what reached the port.

@@ -1,4 +1,17 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import {
+  consoleSettings,
+  lazyRunLog,
+  LogFormatFlag,
+  LogLevelFlag,
+  makeConsoleLogger,
+} from "alchemy/Cli/GlobalLog";
+import { emit } from "alchemy/Events";
+import { makePlainConsoleSink, prettyLine } from "alchemy/Util/ConsoleSink";
+import { jsonLogger, parseRecord } from "alchemy/Util/LogRecord";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
+import { formatResourceTag, logResourceLine } from "alchemy/Util/ResourceOutput";
+import { processTrace } from "alchemy/Util/TraceParent";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -7,19 +20,6 @@ import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import { MinimumLogLevel } from "effect/References";
 import * as Schedule from "effect/Schedule";
-import {
-  consoleSettings,
-  lazyRunLog,
-  LogFormatFlag,
-  LogLevelFlag,
-  makeConsoleLogger,
-} from "@/Cli/GlobalLog.ts";
-import { emit } from "@/Events.ts";
-import { makePlainConsoleSink, prettyLine } from "@/Util/ConsoleSink.ts";
-import { jsonLogger, parseRecord } from "@/Util/LogRecord.ts";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
-import { formatResourceTag, logResourceLine } from "@/Util/ResourceOutput.ts";
-import { processTrace } from "@/Util/TraceParent.ts";
 
 /**
  * The console sink keeps an Info floor by default so the run log stays the
@@ -171,7 +171,9 @@ describe("lazyRunLog", { tags: ["unit", "local"] }, () => {
 describe("color levels", { tags: ["unit", "local"] }, () => {
   it("downsamples to the detected level when colors aren't set explicitly", () => {
     const forced = process.env.FORCE_COLOR;
+    const colorTerm = process.env.COLORTERM;
     process.env.FORCE_COLOR = "1";
+    delete process.env.COLORTERM;
     try {
       const line = prettyLine({
         date: new Date(0),
@@ -189,6 +191,7 @@ describe("color levels", { tags: ["unit", "local"] }, () => {
     } finally {
       if (forced === undefined) delete process.env.FORCE_COLOR;
       else process.env.FORCE_COLOR = forced;
+      if (colorTerm !== undefined) process.env.COLORTERM = colorTerm;
     }
   });
 });
