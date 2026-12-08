@@ -48,7 +48,7 @@ jobs:
     runs-on:
       - ${{ matrix.os }}-with-cache
       - nscloud-cache-tag-alchemy
-      - nscloud-cache-allow-commit-from-main
+      # TODO: add nscloud-cache-allow-commit-from-main back before merging upstream
     # A run takes 8 minutes, and 18 at most. A fixture build that stalls would
     # otherwise hold the runner for GitHub's 6-hour limit.
     timeout-minutes: 30
@@ -70,14 +70,10 @@ jobs:
       # The Browser Rendering suite launches the pinned Chrome build
       # (BROWSER_VERSION), which it otherwise downloads (~145 MB) at test time
       # into wrangler's cache. A stalled download times out every session test.
-      - name: Cache Chrome for the Browser Rendering binding
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Mount the Chrome cache for the Browser Rendering binding from the cache volume
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
-          path: |
-            ~/.cache/.wrangler/chrome
-            ~/Library/Caches/.wrangler/chrome
-            ~/AppData/Local/xdg.cache/.wrangler/chrome
-          key: browser-rendering-chrome-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/cloudflare-runtime/src/core/bindings/browser/BrowserOptions.shared.ts') }}
+          path: ~/.cache/.wrangler/chrome
 
       # Type checking is OS-independent and runs once in check.yml
       # (`pnpm typecheck`). Test builds what it needs via ensure:built.
