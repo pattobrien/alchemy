@@ -41,7 +41,7 @@ export async function buildFixture(options: BuildFixtureOptions): Promise<BuiltF
   });
 
   try {
-    const output = await bundle.write({
+    const output = await bundle.generate({
       file: defaultOutputPath(fixture),
       format: "esm",
       sourcemap: true,
