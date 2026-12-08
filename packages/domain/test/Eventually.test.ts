@@ -1,7 +1,7 @@
-import * as Explore from "@alchemy.run/domain/Explore";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Explore from "../src/Explore.ts";
 import { Chores, ChoresApi, Lingering, LingeringApi } from "./fixtures/Chore.model.ts";
 
 // An invariant says what is never true along the way. `eventually` says where

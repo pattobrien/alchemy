@@ -1,8 +1,8 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class Sent extends Domain.Event("Sent", { by: Schema.String }) {}
 

@@ -1,4 +1,3 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -6,6 +5,7 @@ import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { Activity } from "effect/workflow";
+import * as Domain from "../../src/index.ts";
 import { IssueTicket, Numbers, Seat, SeatBooked, Ticket } from "./Ticket.model.ts";
 
 /**

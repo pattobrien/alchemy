@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Prove from "../../src/Prove.ts";
 import type { Group } from "./cases.ts";
 
 // Every function of the library the prover reads, in every way it is called,
@@ -36,7 +36,7 @@ const MODULES = [
 
 export const PRELUDE = [
   "// @ts-nocheck",
-  `import * as Domain from "@alchemy.run/domain";`,
+  `import * as Domain from "./domain.ts";`,
   ...MODULES.map((module) => `import * as ${module} from "effect/${module}";`),
   `import * as BigInts from "effect/BigInt";`,
   ...[
@@ -109,7 +109,7 @@ export const chunksOf = (group: Group): ReadonlyArray<Chunk> => {
 /** What a file that imports none of the library's modules starts with. */
 const BARE = [
   "// @ts-nocheck",
-  `import * as Domain from "@alchemy.run/domain";`,
+  `import * as Domain from "./domain.ts";`,
   `import * as Schema from "effect/Schema";`,
   `import * as Effect from "effect/Effect";`,
   `const Small = Schema.Int.check(Schema.isBetween({ minimum: -20, maximum: 20 }));`,

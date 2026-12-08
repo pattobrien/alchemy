@@ -1,10 +1,10 @@
-import * as Domain from "@alchemy.run/domain";
-import * as Prove from "@alchemy.run/domain/Prove";
-import { Story } from "@alchemy.run/domain/Story";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Domain from "../src/index.ts";
+import * as Prove from "../src/Prove.ts";
+import { Story } from "../src/Story.ts";
 import { Late } from "./fixtures/Late.aggregate.ts";
 import { Cut, Granted, Lapsed, Lease, Renew, Trim } from "./fixtures/Lease.aggregate.ts";
 

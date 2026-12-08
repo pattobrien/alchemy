@@ -1,9 +1,9 @@
+import * as Schema from "effect/Schema";
 /**
  * `Club.model.ts`, with every aggregate, decision, model and Api given its
  * props as a thunk: the verifier reads a thunk's props as it reads them given directly.
  */
-import * as Domain from "@alchemy.run/domain";
-import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class Joined extends Domain.Event("Joined", { seat: Schema.String }) {}
 

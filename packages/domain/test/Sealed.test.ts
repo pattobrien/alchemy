@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
-import { Story } from "@alchemy.run/domain/Story";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Prove from "../src/Prove.ts";
+import { Story } from "../src/Story.ts";
+import * as Verify from "../src/Verify.ts";
 import { Lax, Member, Roster, RosterApi } from "./fixtures/Roster.model.ts";
 
 const source = new URL("./fixtures/Roster.model.ts", import.meta.url);

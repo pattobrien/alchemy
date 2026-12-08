@@ -1,9 +1,9 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Array from "effect/Array";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 /** The most people a roster takes. */
 const SEATS = 3;

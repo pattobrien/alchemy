@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 const Amount = Schema.BigDecimal.check(
   Schema.isGreaterThanBigDecimal(BigDecimal.fromNumberUnsafe(0)),

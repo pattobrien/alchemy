@@ -1,10 +1,10 @@
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as HashSet from "effect/HashSet";
+import * as Prove from "../src/Prove.ts";
 import { Feed } from "./fixtures/Feed.aggregate.ts";
 import { Fog } from "./fixtures/Fog.aggregate.ts";
 import { Lathe } from "./fixtures/Lathe.aggregate.ts";
