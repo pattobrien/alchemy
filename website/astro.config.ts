@@ -17,10 +17,10 @@ import {
   providerApiReferenceEntry,
   providerResourcesEntry,
   providerResourcesGroup,
-  readReferenceRedirects,
 } from "./plugins/api-reference.ts";
 import { buildOutputChecks, noindexPaths } from "./plugins/build-output.ts";
 import { jsdocCopyHandler, jsdocMarkdownStyle } from "./plugins/jsdoc-copy.ts";
+import { readReferenceRedirects } from "./plugins/reference-files.ts";
 import {
   copyEditor,
   markdownBlocks,

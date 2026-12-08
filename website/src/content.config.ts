@@ -9,7 +9,7 @@ export type BlogCategory = (typeof blogCategories)[number];
 
 export const collections = {
   docs: defineCollection({
-    loader: apiReferenceLoader({ roots: sourceRoots, copyMarkers: import.meta.env.DEV }),
+    loader: apiReferenceLoader({ roots: sourceRoots, dev: import.meta.env.DEV }),
     schema: docsSchema({
       extend: (ctx) =>
         blogSchema(ctx).extend({
