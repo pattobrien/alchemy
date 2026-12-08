@@ -1,0 +1,34 @@
+name: Measure (temporary)
+
+on:
+  push:
+    branches: ["measure/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foldkit-main:
+    runs-on: namespace-profile-linux-default
+    timeout-minutes: 45
+    steps:
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+      - run: git submodule update --init --depth=1 --checkout -- submodules/distilled
+      - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+        with:
+          cache: true
+          install: true
+          require-lockfile: true
+      - run: pnpm build:packages
+      - name: Without FORCE_COLOR
+        working-directory: packages/frontend-frameworks
+        run: pnpm exec vitest run src/foldkit/test/targets.test.ts || true
+      - name: With FORCE_COLOR=1, as vp run sets it
+        working-directory: packages/frontend-frameworks
+        env:
+          FORCE_COLOR: "1"
+        run: pnpm exec vitest run src/foldkit/test/targets.test.ts || true
