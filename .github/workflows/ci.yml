@@ -22,41 +22,28 @@ env:
   VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
 jobs:
-  lint:
+  check:
     runs-on: namespace-profile-linux-default
-    timeout-minutes: 15
-    env:
-      RAYON_NUM_THREADS: 3
+    timeout-minutes: 30
     steps:
       - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
       - uses: ./.github/actions/setup
-      - run: vpr lint
       - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
-
-  typecheck:
-    runs-on: namespace-profile-linux-default
-    timeout-minutes: 20
-    steps:
-      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
-      - uses: ./.github/actions/setup
+      - run: vpr lint
+        env:
+          RAYON_NUM_THREADS: 3
+      - run: vpr --filter "{packages/*}..." build
+      - run: git diff --exit-code -- 'packages/*/package.json'
       - run: vpr typecheck
-
-  test:
-    runs-on: namespace-profile-linux-default
-    timeout-minutes: 45
-    steps:
-      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
-      - uses: ./.github/actions/setup
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/.wrangler/chrome
           key: browser-rendering-chrome-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('packages/cloudflare-runtime/src/core/bindings/browser/BrowserOptions.shared.ts') }}
-      - run: vpr --filter "{packages/*}..." build
-      - run: git diff --exit-code -- 'packages/*/package.json'
       - run: >-
-          vpr --filter "{packages/**}" --filter "!alchemy" --filter "!@alchemy.run/better-auth"
-          --filter "!@alchemy.run/integration-tests" --filter "!@alchemy.run/domain" test
+          vpr --filter "{packages/**}" --filter "!alchemy"
+          --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
+          --filter "!@alchemy.run/domain" test
       - run: vpr @alchemy.run/better-auth#test --tags '!live'
       - run: vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
         timeout-minutes: 5
@@ -66,28 +53,9 @@ jobs:
         timeout-minutes: 4
       - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
         timeout-minutes: 2
-
-  docs:
-    if: >-
-      github.event.pull_request.head.repo.full_name != github.repository ||
-      !contains(github.event.pull_request.labels.*.name, 'deploy-website')
-    runs-on: namespace-profile-linux-default
-    timeout-minutes: 20
-    steps:
-      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
-      - uses: ./.github/actions/setup
-      - run: vpr website#build
+      - if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          !contains(github.event.pull_request.labels.*.name, 'deploy-website')
+        run: vpr website#build
         env:
           DOCS_FAST: 1
-
-  verify:
-    if: always()
-    needs: [lint, typecheck, test, docs]
-    runs-on: namespace-profile-linux-default
-    timeout-minutes: 2
-    steps:
-      - if: >-
-          contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') ||
-          needs.lint.result == 'skipped' || needs.typecheck.result == 'skipped' ||
-          needs.test.result == 'skipped'
-        run: exit 1
