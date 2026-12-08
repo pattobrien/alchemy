@@ -47,6 +47,7 @@ jobs:
           vpr --fail-if-no-match --filter "{packages/**}" --filter "!alchemy"
           --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
           --filter "!@alchemy.run/domain" test
+      - run: vpr @alchemy.run/cloudflare-runtime#test:docker
       - run: vpr @alchemy.run/better-auth#test --tags '!live'
       - run: vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
         timeout-minutes: 5
