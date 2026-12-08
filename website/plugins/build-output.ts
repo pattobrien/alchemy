@@ -4,8 +4,8 @@ import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import { rewriteReferenceLinks } from "../src/reference-links.ts";
 import { SOCIAL_REDIRECTS } from "../src/social-redirects.ts";
-import { readReferenceRedirects } from "./api-reference.ts";
 import { rewriteForPagefind } from "./pagefind-ignore-noise.ts";
+import { readReferenceRedirects } from "./reference-files.ts";
 
 /** Populated before the sitemap integration runs. */
 export const noindexPaths = new Set();
