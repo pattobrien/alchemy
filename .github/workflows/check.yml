@@ -30,18 +30,13 @@ jobs:
       - name: Checkout distilled
         run: git submodule update --init --depth=1 --checkout -- submodules/distilled
 
-      - name: Restore Astro build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: website/node_modules/.astro
-          key: website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-${{ github.workflow }}-${{ github.run_attempt }}
-          restore-keys: |
-            website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-
-            website-astro-check-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-
-            website-astro-check-${{ runner.os }}-main-
-
       - name: Setup pnpm, Node.js, Bun and install dependencies
         uses: ./.github/actions/setup-pnpm
+
+      - name: Mount the Astro build cache from the cache volume
+        uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+        with:
+          path: website/node_modules/.astro
 
       - name: Check formatting
         run: pnpm format:check
