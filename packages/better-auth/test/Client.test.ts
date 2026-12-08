@@ -14,7 +14,10 @@ const server = betterAuth({
 
 const auth = BetterAuthClient.make({
   baseURL: "http://localhost:3000",
-  fetchOptions: { customFetchImpl: (input, init) => server.handler(new Request(input, init)) },
+  fetchOptions: {
+    customFetchImpl: (input: RequestInfo | URL, init?: RequestInit) =>
+      server.handler(new Request(input, init)),
+  },
 });
 
 describe("BetterAuthClient", { tags: ["unit"] }, () => {

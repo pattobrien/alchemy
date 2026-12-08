@@ -41,7 +41,7 @@ export class AuroraAuthFunction extends Lambda.Function<Lambda.Function>()(
 export default AuroraAuthFunction.make(
   {
     main,
-    url: true,
+    functionUrl: true,
     memorySize: 512,
     timeout: Duration.seconds(30),
   },
