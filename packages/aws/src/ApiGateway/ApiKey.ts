@@ -98,9 +98,7 @@ export interface ApiKeyLookup {
  * const keyId = partner.id;
  * ```
  */
-const ApiKeyResource = Resource<ApiKey>("AWS.ApiGateway.ApiKey");
-
-export { ApiKeyResource as ApiKey };
+export const ApiKey = Resource<ApiKey>("AWS.ApiGateway.ApiKey");
 
 const resolvedValue = (value: Redacted.Redacted<string> | undefined) =>
   value ? Redacted.value(value) : undefined;
@@ -129,7 +127,7 @@ const readByName = Effect.fn(function* (id: string, name: string) {
 
 export const ApiKeyProvider = () =>
   Provider.effect(
-    ApiKeyResource,
+    ApiKey,
     Effect.gen(function* () {
       return {
         stables: ["id"] as const,

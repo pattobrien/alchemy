@@ -87,9 +87,7 @@ export interface AwsLogSource extends Resource<
  * });
  * ```
  */
-const AwsLogSourceResource = Resource<AwsLogSource>("AWS.SecurityLake.AwsLogSource");
-
-export { AwsLogSourceResource as AwsLogSource };
+export const AwsLogSource = Resource<AwsLogSource>("AWS.SecurityLake.AwsLogSource");
 
 /**
  * Security Lake reported per-account failures when enabling or disabling an
@@ -118,7 +116,7 @@ const failIfPartialFailure = (
 
 export const AwsLogSourceProvider = () =>
   Provider.effect(
-    AwsLogSourceResource,
+    AwsLogSource,
     Effect.gen(function* () {
       // Observed state: the set of Regions in which this source (matched by
       // name, and version when pinned) is currently collecting, plus the

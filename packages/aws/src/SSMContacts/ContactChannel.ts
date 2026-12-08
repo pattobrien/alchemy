@@ -111,13 +111,11 @@ export interface ContactChannelLookup {
  * const pager = AWS.SSMContacts.ContactChannel.lookup({ contactChannelArn });
  * ```
  */
-const ContactChannelResource = Resource<ContactChannel>("AWS.SSMContacts.ContactChannel");
-
-export { ContactChannelResource as ContactChannel };
+export const ContactChannel = Resource<ContactChannel>("AWS.SSMContacts.ContactChannel");
 
 export const ContactChannelProvider = () =>
   Provider.effect(
-    ContactChannelResource,
+    ContactChannel,
     Effect.gen(function* () {
       const createName = Effect.fn(function* (id: string, props: { name?: string }) {
         return props.name ?? (yield* createPhysicalName({ id, maxLength: 200 }));
@@ -153,7 +151,7 @@ export const ContactChannelProvider = () =>
         activationStatus: channel.ActivationStatus,
       });
 
-      return ContactChannelResource.Provider.of({
+      return ContactChannel.Provider.of({
         stables: ["contactChannelArn", "contactArn", "type"],
 
         // Sub-resource keyed by its parent contact — enumeration across all
