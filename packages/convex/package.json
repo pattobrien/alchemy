@@ -73,8 +73,7 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch",
-    "typecheck": "tsrs --noEmit"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "@distilled.cloud/convex": "workspace:*",
