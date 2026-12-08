@@ -3,8 +3,8 @@ import lint from "./oxlint.config.ts";
 
 const buildPackages = 'vp run --fail-if-no-match --filter "{packages/*}..." build';
 const lintCommands = [
-  "vp fmt --check",
   buildPackages,
+  "vp fmt --check",
   "vp lint --type-aware --report-unused-disable-directives-severity=error",
   "vp lint -c vite.lint-plugins.config.ts",
 ];
