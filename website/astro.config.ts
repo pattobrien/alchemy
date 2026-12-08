@@ -2690,6 +2690,9 @@ export default defineConfig({
       external: ["satteri", "takumi-js"],
     },
   },
+  cacheDir: process.env.PREVIEW_PACKAGES
+    ? "./node_modules/.astro-preview"
+    : "./node_modules/.astro",
   experimental: {
     incrementalBuild: true,
   },
