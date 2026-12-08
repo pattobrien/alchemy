@@ -128,7 +128,7 @@ export const libraryPack = (options: LibraryPackOptions = {}): PackUserConfig =>
 export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): TaskDefinition => {
   const outDir = options.outDir ?? "lib";
   return {
-    command: ["vp pack", "tsrs -p tsconfig.lib.json"],
+    command: ["vp pack", `alchemy-declarations --outDir ${outDir}`],
     dependsOn: [{ task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] }],
     cache: {
       input: [{ auto: true }, `!${outDir}/**`],
