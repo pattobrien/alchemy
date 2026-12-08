@@ -59,11 +59,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: ./.github/actions/setup-pnpm
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       # The Browser Rendering suite launches the pinned Chrome build
       # (BROWSER_VERSION), which it otherwise downloads (~145 MB) at test time
@@ -77,8 +74,8 @@ jobs:
       # (`vp run typecheck`).
       - name: Test
         run: |
-          pnpm exec vp run build:packages
-          pnpm exec vp run --fail-if-no-match --filter @alchemy.run/cloudflare-runtime --filter @alchemy.run/frontend-frameworks --filter "{packages/frontend-frameworks/fixtures/*}" test
+          vpr build:packages
+          vpr --fail-if-no-match --filter @alchemy.run/cloudflare-runtime --filter @alchemy.run/frontend-frameworks --filter "{packages/frontend-frameworks/fixtures/*}" test
         env:
           # Limit concurrent package test runs on the smaller runners.
           pnpm_config_workspace_concurrency: ${{ runner.os == 'Windows' && '3' || runner.os == 'macOS' && '2' || '' }}

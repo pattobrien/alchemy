@@ -58,11 +58,8 @@ jobs:
           git restore --source=origin/main --staged --worktree -- "${paths[@]}"
           git status --short
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: ./.github/actions/setup-pnpm
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       - name: Deploy
         working-directory: website

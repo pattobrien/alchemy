@@ -24,11 +24,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: ./.github/actions/setup-pnpm
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       - name: Mount the Astro build cache from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
@@ -36,32 +33,32 @@ jobs:
           path: website/node_modules/.astro
 
       - name: Check package versions
-        run: pnpm exec vp run @alchemy.run/scripts#validate:publish-packages
+        run: vpr @alchemy.run/scripts#validate:publish-packages
 
       - name: Typecheck
-        run: pnpm exec vp run typecheck
+        run: vpr typecheck
 
       # Type-aware, so it also needs the build above.
       - name: Format and lint
-        run: pnpm exec vp run lint
+        run: vpr lint
 
       - name: Run Node Utils tests
         run: pnpm -C packages/node-utils test
 
       - name: Run pkg tests
-        run: pnpm exec vp run @alchemy.run/pkg#test
+        run: vpr @alchemy.run/pkg#test
 
       - name: Run core engine tests
-        run: timeout 300 pnpm exec vp run alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
+        run: timeout 300 vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
 
       # In memory: no cloud credentials.
       - name: Run Domain tests
-        run: timeout 240 pnpm exec vp run @alchemy.run/integration-tests#test test/Domain --retry 0
+        run: timeout 240 vpr @alchemy.run/integration-tests#test test/Domain --retry 0
 
       - name: Test CLI launcher
         run: |
-          timeout 240 pnpm exec vp run alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
-          timeout 120 pnpm exec vp run @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
+          timeout 240 vpr alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
+          timeout 120 vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
 
       - name: Check package exports
         run: git diff --exit-code -- 'packages/*/package.json'

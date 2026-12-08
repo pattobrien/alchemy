@@ -37,15 +37,12 @@ jobs:
         with:
           token: ${{ steps.bot-token.outputs.token }}
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: ./.github/actions/setup-pnpm
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       # The token needs `Account API Tokens Read` to list permission groups.
       - name: Sync permission groups
-        run: pnpm exec vp run @alchemy.run/cloudflare#sync:permission-groups
+        run: vp run @alchemy.run/cloudflare#sync:permission-groups
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.TEST_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.TEST_CLOUDFLARE_ACCOUNT_ID }}
