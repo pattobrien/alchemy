@@ -1,10 +1,10 @@
 /* eslint quote-props: ["off"] */
 import fs from "node:fs";
 import path from "node:path";
-const debug = (..._args) => {};
+const debug = (..._args: unknown[]) => {};
 import ignore from "../../src/ignore.ts";
 
-function readPatterns(file) {
+function readPatterns(file: string) {
   file = path.join(import.meta.dirname, file);
   return fs.readFileSync(file).toString();
 }
@@ -12,12 +12,34 @@ function readPatterns(file) {
 const IS_WINDOWS = process.platform === "win32";
 const SHOULD_TEST_WINDOWS = IS_WINDOWS || !!process.env.IGNORE_TEST_WIN32;
 
-// Not Windows, but want to mimic tests on Windows
-if (!IS_WINDOWS && !!process.env.IGNORE_TEST_WIN32) {
-  ignore[Symbol.for("setupWindows")]();
+type Patterns = string | Array<string | { pattern: string }>;
+
+type CaseDefinition = [
+  description: string,
+  patterns: Patterns,
+  pathsObject: Record<string, number>,
+  testOnly?: boolean,
+  skipTestFixture?: boolean,
+  scopes?: false | string[],
+];
+
+interface Assertions {
+  same(actual: unknown, expected: unknown): void;
 }
 
-const caseDefinitions = [
+export interface Case {
+  description: string;
+  patterns: Patterns;
+  paths_object: Record<string, number>;
+  test_only: boolean | undefined;
+  skip_test_fixture: boolean | undefined;
+  paths: string[];
+  scopes: false | string[];
+  expected: string[];
+  expect_result: (t: Assertions, result: string[], mapper?: (path: string) => string) => void;
+}
+
+const caseDefinitions: CaseDefinition[] = [
   /////////////////////////////////////////////////////////////////////
   // [
   //   'Example',
@@ -950,7 +972,7 @@ const cases_to_test_only = caseDefinitions.filter((c) => c[3]);
 
 const real_cases = cases_to_test_only.length ? cases_to_test_only : caseDefinitions;
 
-export const cases = (iteratee) => {
+export const cases = (iteratee: (testCase: Case) => void) => {
   real_cases.forEach((single) => {
     const [description, patterns, paths_object, test_only, skip_test_fixture, scopes = false] =
       single;
@@ -961,7 +983,7 @@ export const cases = (iteratee) => {
     // paths that NOT ignored
     let expected = paths.filter((p) => !paths_object[p]).sort();
 
-    function expect_result(t, result, mapper) {
+    function expect_result(t: Assertions, result: string[], mapper?: (path: string) => string) {
       if (mapper) {
         expected = expected.map(mapper);
       }
@@ -994,7 +1016,7 @@ const ENV_KEYS = [
   "IGNORE_ONLY_OTHERS",
 ];
 
-const envs = {};
+const envs: Record<string, boolean> = {};
 let hasOnly = false;
 ENV_KEYS.forEach((key) => {
   const value = !!process.env[key];
@@ -1005,7 +1027,7 @@ ENV_KEYS.forEach((key) => {
   }
 });
 
-export const checkEnv = (key) => (hasOnly ? !!envs[key] : true);
+export const checkEnv = (key: string) => (hasOnly ? !!envs[key] : true);
 
 export { IS_WINDOWS };
 export { SHOULD_TEST_WINDOWS };
