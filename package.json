@@ -30,11 +30,9 @@
     "dev": "tsrs -b -w & pnpm --filter alchemy dev",
     "dev:website": "cd ./website && bun astro dev",
     "docs:build": "pnpm --dir website docs:build",
-    "docs:check-jsdoc": "node ./scripts/fix-api-jsdocs.ts --check",
     "exports:check": "node scripts/sync-exports.ts --check",
     "exports:sync": "node scripts/sync-exports.ts",
     "docs:check": "pnpm --dir website docs:check",
-    "docs:fix-jsdoc": "node ./scripts/fix-api-jsdocs.ts",
     "docs:gen": "node ./scripts/generate-api-reference.ts",
     "floci:build": "docker build -t floci:dev -f submodules/floci/docker/Dockerfile submodules/floci",
     "floci:build:native": "docker build -t floci:dev -f submodules/floci/docker/Dockerfile.native submodules/floci",
@@ -57,15 +55,10 @@
     "test:examples": "node scripts/test-examples.ts",
     "typecheck:cloudflare-packages": "pnpm ensure:built && pnpm -r --filter @alchemy.run/cloudflare-runtime --filter @alchemy.run/frontend-frameworks run typecheck",
     "validate:publish-packages": "node scripts/validate-publish-packages.ts",
-    "prepare:hooks": "husky",
-    "prepare:patch": "effect-tsgo patch --oxlint --tsrs --no-typescript --skip-missing",
-    "prepare": "pnpm prepare:hooks && pnpm prepare:patch && pnpm ensure:built",
-    "format": "oxfmt --disable-nested-config",
-    "format:check": "oxfmt --check --disable-nested-config",
-    "lint": "oxlint -c oxlint.config.ts && pnpm lint:tests",
-    "lint:tests": "oxlint -c oxlint.tests.config.ts packages/alchemy/test packages/integration-tests/test packages/better-auth/test"
+    "prepare": "vp config && effect-tsgo patch --tsrs --no-typescript && effect-tsgo patch --oxlint --no-typescript --skip-missing && pnpm ensure:built"
   },
   "devDependencies": {
+    "@alchemy.run/lints": "workspace:*",
     "@alchemy.run/pkg": "workspace:*",
     "@alchemy.run/scripts": "workspace:*",
     "@alchemy.run/test": "workspace:*",
@@ -73,12 +66,10 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "workspace:*",
-    "husky": "catalog:",
-    "oxfmt": "catalog:",
-    "oxlint": "catalog:",
     "rolldown": "catalog:",
     "tsrs": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "devEngines": {
     "runtime": [

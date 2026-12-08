@@ -1,11 +1,10 @@
 /**
  * Runs every example's test suite, then drives each example through the CLI
- * lifecycle (`scripts/test-example-cli.ts`), then checks formatting.
+ * lifecycle (`scripts/test-example-cli.ts`).
  *
  * Usage: node scripts/test-examples.ts [examples...] [-t <pattern>] [--skip-cli] [--profile <name>]
  *
- * With no examples, runs the default list below and the repo-wide format
- * check. Each argument selects examples: an example directory name (or path)
+ * With no examples, runs the default list below. Each argument selects examples: an example directory name (or path)
  * runs that example even when it is commented out of the default list;
  * anything else is a case-insensitive substring over the default list, so
  * `fly` runs every default Fly example. `-t` is passed to `bun test`.
@@ -533,23 +532,8 @@ const command = Command.make(
       }
       return yield* new ExitWith({ code: 1 });
     }
-
-    // A selection is a focused run; the format check covers the whole repo.
-    if (selection.length > 0) return;
-
-    const [formatFailure] = yield* runParallel(
-      "Format",
-      [{ label: "format", command: ["bun", "run", "format"] }],
-      env,
-    );
-    if (formatFailure!.exitCode !== 0) {
-      yield* Console.error("\nFormat failed:");
-      if (formatFailure!.stdout.length > 0) yield* Console.error(formatFailure!.stdout.trimEnd());
-      if (formatFailure!.stderr.length > 0) yield* Console.error(formatFailure!.stderr.trimEnd());
-      return yield* new ExitWith({ code: formatFailure!.exitCode ?? 1 });
-    }
   }),
-).pipe(Command.withDescription("Run the example suites, CLI lifecycles and format check"));
+).pipe(Command.withDescription("Run the example suites and CLI lifecycles"));
 
 Command.run(command, { version: "0.0.0" }).pipe(
   Effect.provide(NodeServices.layer),
