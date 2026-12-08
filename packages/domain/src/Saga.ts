@@ -416,7 +416,7 @@ export interface SagaClass<
   // `unknown` through the nested `Effect<Handler<..., HandlerReq>>`, so the
   // handler is inferred whole as `H` and its requirements read back from it.
   // To revert, restore `toLayer<E, Req, HandlerReq>(build: Effect.Effect<
-  // Handler<..., HandlerReq>, E, Req>)` and check that `pnpm exec tsrs -b`
+  // Handler<..., HandlerReq>, E, Req>)` and check that `vp run typecheck`
   // passes `test/Domain/Saga.test.ts` and the cloudflare-domain example's
   // `Bank.story.test.ts` (each story's `R` must not be `unknown`).
   toLayer<

@@ -153,9 +153,9 @@ describe("Prisma source conventions", { tags: ["unit", "provider:prisma", "local
         if (resourceDoc === undefined) {
           throw new Error(`${resource} is missing resource JSDoc`);
         }
-        // `docs:fix-jsdoc` rewrites `@section` / `@example` into markdown
+        // The `alchemy/api-jsdoc-layout` lint rule rewrites `@section` / `@example` into markdown
         // headings (`###` / `**Example:**`). Source of truth is the
-        // rewritten form — see scripts/fix-api-jsdocs.ts.
+        // rewritten form — see packages/lints/src/rules/api-jsdoc-layout.ts.
         expect(resourceDoc).toContain("### ");
         expect(resourceDoc).toContain("**Example:**");
       }
