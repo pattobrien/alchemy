@@ -1,7 +1,7 @@
 import path from "node:path";
 import { defineConfig, loadEnv } from "vite-plus";
 import type { PackUserConfig as UserConfig } from "vite-plus/pack";
-import { configDefaults } from "vite-plus/test/config";
+import { configDefaults, type TestProjectInlineConfiguration } from "vite-plus/test/config";
 import { DEFAULT_COMPATIBILITY_DATE } from "./src/core/internal/constants.ts";
 import {
   InternalWorkerExportPlugin,
@@ -223,19 +223,45 @@ const viteRoot = sourceRoot("vite");
 const workersSharedRoot = sourceRoot("internal/workers-shared");
 const workflowsSharedRoot = sourceRoot("internal/workflows-shared");
 
-/**
- * Suites that run Linux container images on a Docker daemon. CI's macOS and
- * Windows runners can't host one (Apple Silicon VMs have no nested
- * virtualization; Windows runs only Windows containers), so
- * cloudflare-tools.yml sets `ALCHEMY_TEST_EXCLUDE_LINUX_CONTAINERS` there and
- * these run on its Linux runner. Everywhere else they run, and a missing
- * daemon fails them.
- */
-const linuxContainerSuites = [
+const dockerSuites = [
   "test/DockerDaemon.test.ts",
+  "test/DockerLoopbackForwarders.test.ts",
   "test/bindings/Container.test.ts",
   "test/bindings/NativeContainer.test.ts",
 ];
+
+const coreLiveSuites = ["test/remote-bindings/RemoteBindings.integration.test.ts"];
+
+const rolldownLiveSuites = ["test/regression.test.ts"];
+
+const coreTest = {
+  setupFiles: ["./test/setup.ts"],
+  pool: "forks",
+  testTimeout: 30_000,
+  hookTimeout: 30_000,
+  retry: process.env.CI ? 2 : 0,
+} satisfies TestProjectInlineConfiguration["test"];
+
+const rolldownTest = {
+  env: loadEnv("test", rolldownRoot, "TEST"),
+  setupFiles: ["./test/setup.ts"],
+  testTimeout: 60_000,
+  hookTimeout: 60_000,
+  pool: "forks",
+  fileParallelism: true,
+} satisfies TestProjectInlineConfiguration["test"];
+
+const trackedInput = [{ auto: true }, "!.cache/**", "!src/vite/.cache/**"];
+const testEnv = [
+  "CI",
+  "NODE_ENV",
+  "PORT",
+  "ALCHEMY_DIR",
+  "ALCHEMY_WORKERD_PATH",
+  "ALCHEMY_WORKERD_V8_FLAGS",
+  "CLOUDFLARE_RUNTIME_*",
+];
+const testUntrackedEnv = ["TMPDIR", "NODE_EXTRA_CA_CERTS", "WORKERD_DUMP_CONFIG", "WS_PROXY_DEBUG"];
 
 export default defineConfig({
   pack: packs.map((pack, index) => ({
@@ -256,29 +282,43 @@ export default defineConfig({
       {
         root: coreRoot,
         test: {
+          ...coreTest,
           name: "core",
           include: ["test/**/*.test.ts"],
-          exclude: process.env.ALCHEMY_TEST_EXCLUDE_LINUX_CONTAINERS
-            ? [...configDefaults.exclude, ...linuxContainerSuites]
-            : configDefaults.exclude,
-          setupFiles: ["./test/setup.ts"],
-          pool: "forks",
-          testTimeout: 30_000,
-          hookTimeout: 30_000,
-          retry: process.env.CI ? 2 : 0,
+          exclude: [...configDefaults.exclude, ...dockerSuites, ...coreLiveSuites],
+        },
+      },
+      {
+        root: coreRoot,
+        test: {
+          ...coreTest,
+          name: "docker",
+          include: dockerSuites,
+        },
+      },
+      {
+        root: coreRoot,
+        test: {
+          ...coreTest,
+          name: "live-core",
+          include: coreLiveSuites,
         },
       },
       {
         root: rolldownRoot,
         test: {
+          ...rolldownTest,
           name: "rolldown",
-          env: loadEnv("test", rolldownRoot, "TEST"),
           include: ["test/**/*.test.ts"],
-          setupFiles: ["./test/setup.ts"],
-          testTimeout: 60_000,
-          hookTimeout: 60_000,
-          pool: "forks",
-          fileParallelism: true,
+          exclude: [...configDefaults.exclude, ...rolldownLiveSuites],
+        },
+      },
+      {
+        root: rolldownRoot,
+        test: {
+          ...rolldownTest,
+          name: "live-rolldown",
+          include: rolldownLiveSuites,
         },
       },
       {
@@ -368,12 +408,26 @@ export default defineConfig({
         dependsOn: [
           { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
         ],
-        cache: { input: [{ auto: true }, "!dist/**"] },
+        cache: { input: [...trackedInput, "!dist/**"] },
       },
       test: {
-        command: "vp test",
-        cache: false,
+        command: "vp test --project !docker --project !live-*",
         dependsOn: ["build"],
+        cache: { env: testEnv, untrackedEnv: testUntrackedEnv, input: trackedInput },
+      },
+      "test:docker": {
+        command: "vp test --project docker",
+        dependsOn: ["build"],
+        cache: {
+          env: [...testEnv, "DOCKER_BIN", "CONTAINER_EGRESS_INTERCEPTOR_IMAGE"],
+          untrackedEnv: [...testUntrackedEnv, "DOCKER_HOST", "DOCKER_CONFIG", "DOCKER_CONTEXT"],
+          input: trackedInput,
+        },
+      },
+      "test:live": {
+        command: "vp test --project live-*",
+        dependsOn: ["build"],
+        cache: false,
       },
     },
   },
