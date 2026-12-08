@@ -46,7 +46,7 @@ export const isAlchemyName = (name: string | undefined): boolean =>
 /**
  * Whether a name carries a run-time client's owner prefix,
  * `alc-<id>-<hash of stack/stage/id>-` (see `runtimePrefix`). `list` (and so
- * `pnpm nuke`) finds disks and sandboxes created at run time by it.
+ * `vp run @alchemy.run/stacks#nuke`) finds disks and sandboxes created at run time by it.
  */
 export const isRuntimeObjectName = (name: string | undefined): boolean =>
   name !== undefined && /^alc-[a-z0-9-]{1,14}-[0-9a-f]{8}-/.test(name);
