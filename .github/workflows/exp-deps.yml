@@ -18,10 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: D-diff-3
-            option: D
+          - name: clean-main-16x32-typecheck
+            option: clean
             ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
-            labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d, nscloud-cache-allow-commit-from-main]
+            labels: [nscloud-ubuntu-24.04-amd64-16x32]
     runs-on: ${{ matrix.labels }}
     timeout-minutes: 15
     steps:
@@ -101,8 +101,15 @@ jobs:
           for f in $(find -L node_modules/@tsrs /cache/pnpm-store/v11/links/@tsrs -maxdepth 8 -name tsrs -type f 2>/dev/null | head -4); do stat -L -c 'TSRS nlink=%h inode=%i size=%s %n' "$f"; done
           findmnt -T node_modules/.pnpm 2>/dev/null || true
 
+      - name: Typecheck
+        run: |
+          date +%s > "$RUNNER_TEMP/tc.start"
+          pnpm typecheck
+          date +%s > "$RUNNER_TEMP/tc.end"
+          awk -v s="$(cat "$RUNNER_TEMP/tc.start")" -v e="$(cat "$RUNNER_TEMP/tc.end")" '{if($1>=s && $1<=e+1 && $2>p)p=$2}END{printf "RESULT typecheck_seconds=%d peak_used_mb_typecheck=%d\n", e-s, p/1024}' "$RUNNER_TEMP/mem.log"
+
       - name: Tree manifest
-        if: always()
+        if: ${{ false }}
         run: |
           date +%s.%N > "$RUNNER_TEMP/m.start"
           node "$RUNNER_TEMP/exp/tree-manifest.mjs" . > "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
