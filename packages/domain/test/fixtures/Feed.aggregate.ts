@@ -1,9 +1,9 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
+import * as Domain from "../../src/index.ts";
 
 /** The most readings one command records. */
 const BATCH = 2;

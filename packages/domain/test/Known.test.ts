@@ -1,6 +1,3 @@
-import * as Brands from "@alchemy.run/domain/Prove/internal/Brands";
-import * as Known from "@alchemy.run/domain/Prove/internal/Known";
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -10,6 +7,9 @@ import * as HashSet from "effect/HashSet";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Result from "effect/Result";
+import * as Brands from "../src/Prove/internal/Brands.ts";
+import * as Known from "../src/Prove/internal/Known.ts";
+import * as Value from "../src/Prove/internal/Value.ts";
 
 // Values the library gives, as the prover holds them, and the other way:
 // what each kind turns into where no table reaches it.

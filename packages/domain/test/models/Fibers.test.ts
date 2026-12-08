@@ -1,7 +1,7 @@
-import * as Kit from "@alchemy.run/domain/Prove/internal/Kit";
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Kit from "../../src/Prove/internal/Kit.ts";
+import * as Value from "../../src/Prove/internal/Value.ts";
 import { arr, call, make, num, obj, outcome, ran, site } from "./harness.ts";
 
 // Models of fibers, effects and transactional cells, given what a table

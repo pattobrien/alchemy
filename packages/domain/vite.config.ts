@@ -1,4 +1,9 @@
-import { libraryBuild, libraryPack, libraryTypecheck } from "@alchemy.run/vite-configs/pack";
+import {
+  dependencyBuilds,
+  libraryBuild,
+  libraryPack,
+  libraryTypecheck,
+} from "@alchemy.run/vite-configs/pack";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -28,7 +33,7 @@ export default defineConfig({
       typecheck: libraryTypecheck(["test/tsconfig.json", "test/types/tsconfig.json"]),
       test: {
         command: "vp test",
-        dependsOn: ["build"],
+        dependsOn: [dependencyBuilds],
         cache: {
           env: [
             "MISUSE",

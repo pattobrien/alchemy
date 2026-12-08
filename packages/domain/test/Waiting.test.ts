@@ -1,9 +1,9 @@
-import * as Explore from "@alchemy.run/domain/Explore";
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Explore from "../src/Explore.ts";
+import * as Prove from "../src/Prove.ts";
 import { Dispatch, Hold, Send, Sent } from "./fixtures/Dispatch.aggregate.ts";
 import { Patient, PatientApi } from "./fixtures/Patient.model.ts";
 import { Wary, WaryApi } from "./fixtures/Wary.model.ts";

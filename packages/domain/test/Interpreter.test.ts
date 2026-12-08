@@ -1,8 +1,8 @@
-import * as Interpreter from "@alchemy.run/domain/Prove/internal/Interpreter";
-import type { Node } from "@alchemy.run/domain/Prove/internal/Value";
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as Data from "effect/Data";
+import * as Interpreter from "../src/Prove/internal/Interpreter.ts";
+import type { Node } from "../src/Prove/internal/Value.ts";
+import * as Value from "../src/Prove/internal/Value.ts";
 
 // The interpreter's helpers, on what no file the tables write gives them.
 
