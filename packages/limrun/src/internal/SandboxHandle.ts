@@ -107,10 +107,9 @@ const makeOperations = (
     );
 
   const events = (execId: string) =>
-    Stream.unwrap(
-      Effect.map(guest, (services) =>
-        macos.streamExecEvents({ execId }).pipe(Stream.provide(services)),
-      ),
+    guest.pipe(
+      Effect.map((services) => macos.streamExecEvents({ execId }).pipe(Stream.provide(services))),
+      Stream.unwrap,
     );
 
   const outputOf = (execId: string) =>
@@ -184,7 +183,9 @@ const makeOperations = (
     );
 
   const read = (path: string) =>
-    onGuest(Effect.flatMap(macos.getFile({ path }), (file) => Stream.runCollect(file.body))).pipe(
+    macos.getFile({ path }).pipe(
+      Effect.flatMap((file) => Stream.runCollect(file.body)),
+      onGuest,
       Effect.map(concatBytes),
     );
 

@@ -351,9 +351,11 @@ export const serveSocket = (
       Effect.ignore,
     );
     // The client closed: stop pushing.
-    const closed = Effect.scoped(
-      Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull)),
-    ).pipe(Effect.ignore);
+    const closed = socket.reader.pipe(
+      Effect.flatMap(({ pull }) => Effect.forever(pull)),
+      Effect.scoped,
+      Effect.ignore,
+    );
     yield* Effect.raceFirst(pushes, closed);
     return HttpServerResponse.empty({ status: 101 });
   }).pipe(Effect.scoped);

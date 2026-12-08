@@ -110,8 +110,8 @@ const sessionOf = (
 export const layer = (
   options: LinearBrowserOptions = {},
 ): Layer.Layer<LinearBrowser, never, FileSystem.FileSystem | Path.Path> =>
-  Layer.unwrap(
-    Effect.map(sessionOf(options), ({ session, browser: browserLayer }) =>
+  sessionOf(options).pipe(
+    Effect.map(({ session, browser: browserLayer }) =>
       Layer.effect(
         LinearBrowser,
         Effect.gen(function* () {
@@ -138,6 +138,7 @@ export const layer = (
         }),
       ).pipe(Layer.provide(browserLayer)),
     ),
+    Layer.unwrap,
   );
 
 const storageStateFromEnv = Effect.flatMap(envVar("LINEAR_BROWSER_STORAGE_STATE"), (json) =>

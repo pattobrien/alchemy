@@ -487,13 +487,11 @@ export const make = (
       : Effect.fail(Value.notTranslated(site, `calls ${name} without a count the prover can see`));
 
   const kept = (
-    name: string,
     items: ReadonlyArray<V>,
     test: (item: V, index: number) => Eval<V>,
     site: Site,
   ): Eval<ReadonlyArray<V>> =>
     Effect.gen(function* () {
-      void name;
       const out: Array<V> = [];
       for (const [index, item] of items.entries())
         if (yield* host.decide(yield* test(item, index), site)) out.push(item);
@@ -568,12 +566,7 @@ export const make = (
     "effect/MutableList:filter": onList("MutableList.filter", (items, [test], site) =>
       test && callable(test)
         ? Effect.map(
-            kept(
-              "MutableList.filter",
-              items,
-              (item, index) => host.call(test, [item, Value.num(index)], site),
-              site,
-            ),
+            kept(items, (item, index) => host.call(test, [item, Value.num(index)], site), site),
             (after) => ({ after }),
           )
         : wrongArguments(site, "MutableList.filter"),
@@ -581,7 +574,6 @@ export const make = (
     "effect/MutableList:remove": onList("MutableList.remove", (items, [value], site) =>
       Effect.map(
         kept(
-          "MutableList.remove",
           items,
           (item) =>
             Effect.flatMap(host.equal(item, value!, site), (equal) =>

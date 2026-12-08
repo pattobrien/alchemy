@@ -439,12 +439,11 @@ export const watch = (
   outputOptions?: rolldown.OutputOptions,
   extra?: BundleExtraOptions,
 ): Stream.Stream<BundleWatchEvent> =>
-  Stream.unwrap(
-    Effect.zipWith(
-      resolveOutputOptions(outputOptions),
-      Effect.context<never>(),
-      (options, context) => watchResolved(withRolldownLogs(inputOptions, context), extra)(options),
+  resolveOutputOptions(outputOptions).pipe(
+    Effect.zipWith(Effect.context<never>(), (options, context) =>
+      watchResolved(withRolldownLogs(inputOptions, context), extra)(options),
     ),
+    Stream.unwrap,
   );
 
 /**

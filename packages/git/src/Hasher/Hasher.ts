@@ -174,9 +174,9 @@ export const makeInlineHasher = (blobs: BlobStoreShape): HasherShape => ({
 });
 
 /** Runs the scan in-process (tests, or a deployment without a self binding). */
-export const HasherInline: Layer.Layer<Hasher, never, BlobStore> = Layer.effect(
-  Hasher,
-  Effect.map(BlobStore, makeInlineHasher),
+export const HasherInline: Layer.Layer<Hasher, never, BlobStore> = BlobStore.pipe(
+  Effect.map(makeInlineHasher),
+  Layer.effect(Hasher),
 );
 
 /**

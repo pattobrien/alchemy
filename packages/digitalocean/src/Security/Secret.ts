@@ -8,6 +8,7 @@ import { Resource } from "alchemy/Resource";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import { noneIfNotFound } from "../internal/notFound.ts";
 import type { Providers } from "../Providers.ts";
 
 export type SecretProps = {
@@ -101,10 +102,7 @@ const toAttrs = (secret: ApiSecret): SecretAttributes => ({
 });
 
 const observe = (name: string, region: string) =>
-  DO.getSecuritySecret({ secret: name, region }).pipe(
-    Effect.asSome,
-    Effect.catchTag("NotFound", () => Effect.succeedNone),
-  );
+  noneIfNotFound(DO.getSecuritySecret({ secret: name, region }));
 
 export const SecretProvider = () =>
   Provider.succeed(Secret, {
