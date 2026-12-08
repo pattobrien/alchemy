@@ -9,18 +9,20 @@ import type { Loader, LoaderContext } from "astro/loaders";
 import * as Effect from "effect/Effect";
 import {
   generateApiReference,
-  type ApiReference,
   type ApiReferenceOptions,
   type ApiReferencePage,
   type SidebarItem,
   type SourceRoot,
 } from "../../scripts/generate-api-reference.ts";
 import { rewriteReferenceLinks } from "../src/reference-links.ts";
+import {
+  readReference,
+  readReferenceRedirects,
+  writeReferenceRedirects,
+  type StoredReference,
+} from "./reference-files.ts";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
-const redirectsFile = fileURLToPath(
-  new URL("../src/generated/reference-redirects.json", import.meta.url),
-);
 
 export const referenceModuleId = "virtual:alchemy/api-reference";
 
@@ -158,18 +160,10 @@ const fillSidebar = (entries: Sidebar, sidebar: ReadonlyArray<SidebarItem>): Sid
   return result;
 };
 
-const writeIfChanged = async (file: string, content: string) => {
-  const current = await fs.readFile(file, "utf8").catch(() => undefined);
-  if (current === content) return;
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, content);
-};
-
-/** The redirects `apiReference` last wrote, for hooks that run after it. */
-export const readReferenceRedirects = async (): Promise<Record<string, string>> =>
-  JSON.parse(await fs.readFile(redirectsFile, "utf8"));
-
-const integration = (reference: ApiReference): AstroIntegration => ({
+const integration = (
+  reference: StoredReference,
+  redirects: Readonly<Record<string, string>>,
+): AstroIntegration => ({
   name: "alchemy-api-reference",
   hooks: {
     "astro:config:setup": ({ updateConfig }) => {
@@ -196,7 +190,7 @@ const integration = (reference: ApiReference): AstroIntegration => ({
         reference.pages.map(async (page) => {
           const target = path.join(outDir, `${entryId(page)}.md`);
           await fs.mkdir(path.dirname(target), { recursive: true });
-          await fs.writeFile(target, rewriteReferenceLinks(reference.redirects, page.content));
+          await fs.writeFile(target, rewriteReferenceLinks(redirects, page.content));
         }),
       );
     },
@@ -204,41 +198,57 @@ const integration = (reference: ApiReference): AstroIntegration => ({
 });
 
 /**
- * Generates the provider API reference from source JSDoc: fills the sidebar's
- * `providerResourcesEntry` and `providerApiReferenceEntry` groups, serves the
- * tree as `virtual:alchemy/api-reference`, and writes the redirects the Worker
- * bundles. The pages themselves come from `apiReferenceLoader`.
+ * The reference `generate:api-reference` stored. Dev generates it from source
+ * instead, so a JSDoc edit shows up without rerunning the task.
+ */
+const loadReference = async (
+  roots: ReadonlyArray<SourceRoot>,
+  dev: boolean,
+): Promise<{ reference: StoredReference; redirects: Readonly<Record<string, string>> }> => {
+  if (!dev) return { reference: await readReference(), redirects: await readReferenceRedirects() };
+  const reference = await generate(roots);
+  await writeReferenceRedirects(reference.redirects);
+  return { reference, redirects: reference.redirects };
+};
+
+/**
+ * Puts the provider API reference into the site: fills the sidebar's
+ * `providerResourcesEntry` and `providerApiReferenceEntry` groups and serves
+ * the tree as `virtual:alchemy/api-reference`. The pages themselves come from
+ * `apiReferenceLoader`.
  */
 export function apiReference(options: { roots: ReadonlyArray<SourceRoot> }): StarlightPlugin {
   return {
     name: "alchemy-api-reference",
     hooks: {
-      "config:setup": async ({ config, updateConfig, addIntegration }) => {
+      "config:setup": async ({ command, config, updateConfig, addIntegration }) => {
         await assertNoRetiredOutputs();
-        const reference = await generate(options.roots);
-        await writeIfChanged(redirectsFile, `${JSON.stringify(reference.redirects, null, 2)}\n`);
+        const { reference, redirects } = await loadReference(options.roots, command === "dev");
         updateConfig({ sidebar: fillSidebar(config.sidebar ?? [], reference.sidebar) });
-        addIntegration(integration(reference));
+        addIntegration(integration(reference, redirects));
       },
     },
   };
 }
 
 /**
- * The docs collection plus one entry per generated reference page. In dev it
- * regenerates when a source file under `roots` changes.
+ * The docs collection plus one entry per reference page. In dev the pages are
+ * generated from source, carry copy markers, and regenerate when a source file
+ * under `roots` changes.
  */
 export function apiReferenceLoader(options: {
   roots: ReadonlyArray<SourceRoot>;
   base?: Loader;
-  copyMarkers?: boolean;
+  dev: boolean;
 }): Loader {
   const base = options.base ?? docsLoader();
   const sourceDirs = options.roots.map((root) => path.join(repoRoot, root.srcRoot));
   let ids = new Set<string>();
 
   const sync = async (context: LoaderContext, previous: ReadonlyMap<string, DataEntry>) => {
-    const reference = await generate(options.roots, { copyMarkers: options.copyMarkers });
+    const reference = options.dev
+      ? await generate(options.roots, { copyMarkers: true })
+      : await readReference();
     const next = new Set<string>();
     for (const page of reference.pages) {
       const id = entryId(page);
@@ -273,6 +283,7 @@ export function apiReferenceLoader(options: {
       const cached = new Map(context.store.entries().filter(([id]) => id.startsWith("providers/")));
       await base.load(context);
       await sync(context, cached);
+      if (!options.dev) return;
 
       let running: Promise<void> | undefined;
       let queued = false;
