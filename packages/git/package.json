@@ -72,8 +72,7 @@
   },
   "scripts": {
     "check": "vp check",
-    "dev": "vp pack --watch",
-    "typecheck": "tsrs --noEmit"
+    "dev": "vp pack --watch"
   },
   "devDependencies": {
     "@alchemy.run/aws": "workspace:*",
