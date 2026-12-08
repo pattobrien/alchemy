@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Prove from "../src/Prove.ts";
+import * as Verify from "../src/Verify.ts";
 import { Basket } from "./fixtures/Basket.aggregate.ts";
 import { Label } from "./fixtures/Label.aggregate.ts";
 import { Locker } from "./fixtures/Locker.aggregate.ts";

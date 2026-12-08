@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import { canClose, MAX_RUNS } from "@domain-test/rules/Ticket";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 import { idOf } from "./hash.ts";
 
 export class Started extends Domain.Event("Started", {}) {}

@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 // A state that holds records with optional fields and a choice of kind, read
 // by decisions that look at little of it. A field no code reads costs no
