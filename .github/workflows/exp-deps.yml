@@ -18,6 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: clean-A
+            mode: clean
+            ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
+            labels: [nscloud-ubuntu-24.04-amd64-4x8]
           - name: same-A
             mode: read
             ref: 5f03cda7228ff48c68f04f049abfd715133ffef1
@@ -121,7 +125,7 @@ jobs:
       - name: Tree manifest
         if: always()
         run: |
-          node "$RUNNER_TEMP/exp/tree-manifest.mjs" . > "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
+          node "$RUNNER_TEMP/exp/tree-manifest.mjs" . "$RUNNER_TEMP/graph-${{ matrix.name }}.json" > "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
           node -e 'const m=require(process.argv[1]);console.log("RESULT manifest", JSON.stringify(m.counts))' "$RUNNER_TEMP/manifest-${{ matrix.name }}.json"
 
       - name: Upload manifest
@@ -129,4 +133,6 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ${{ matrix.name }}
-          path: ${{ runner.temp }}/manifest-${{ matrix.name }}.json
+          path: |
+            ${{ runner.temp }}/manifest-${{ matrix.name }}.json
+            ${{ runner.temp }}/graph-${{ matrix.name }}.json

@@ -171,4 +171,18 @@ out.counts = {
   hoist: Object.keys(out.hoist).length,
   danglingHoist: Object.values(out.hoist).filter((v) => v === "DANGLING").length,
 };
+if (process.argv[3]) {
+  const rel = (t) =>
+    t === "DANGLING" ? t : nodes.get(t).ws ? nodes.get(t).id : t.replace(/^.*\/links\//, "");
+  const graph = {};
+  for (const [k, n] of nodes) {
+    if (n.ws) continue;
+    graph[rel(k)] = Object.fromEntries(
+      Object.entries(n.deps)
+        .sort(([a], [b]) => (a < b ? -1 : 1))
+        .map(([name, t]) => [name, rel(t)]),
+    );
+  }
+  fs.writeFileSync(process.argv[3], JSON.stringify(graph));
+}
 process.stdout.write(JSON.stringify(out, null, 1));
