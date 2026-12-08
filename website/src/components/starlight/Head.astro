@@ -16,6 +16,7 @@ import PostHog from "../analytics/PostHog.astro";
 import BrandIcons from "../../brand/Icons.astro";
 import StructuredData from "../StructuredData.astro";
 import { socialOrigin } from "../../social-origin";
+import { SPRITE_PATH } from "../../docs-icons";
 
 // Starlight injects route data via Astro.locals at runtime; the public
 // types aren't ambient-declared in this project, so we cast through any.
@@ -31,6 +32,8 @@ const ogImage = new URL(`/og/${ogSlug}.webp`, socialOrigin(Astro.site, Astro.url
 <Default><slot /></Default>
 
 <FontPreloads />
+
+<link rel="preload" as="image" type="image/svg+xml" href={SPRITE_PATH} />
 
 {/* Brand mark. `src/favicon.ts` strips Starlight's own favicon link. */}
 <BrandIcons />
