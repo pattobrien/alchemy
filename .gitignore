@@ -17,10 +17,6 @@ lib/
 wrangler.jsonc
 !packages/cloudflare-*/src/**/wrangler.jsonc
 
-# Husky - ignore generated files but keep hooks
-.husky/_
-!.husky/pre-commit
-
 .smoke
 .smoke.logs
 smoke

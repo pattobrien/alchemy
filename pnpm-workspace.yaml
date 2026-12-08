@@ -196,7 +196,6 @@ catalog:
   heap-js: "^2.5.0"
   hono: "^4.12.14"
   http-cache-semantics: "^4.3.0"
-  husky: "^9.1.7"
   inngest: "^4.21.1"
   inngest-cli: "1.45.1"
   iovalkey: "^0.3.3"
@@ -217,8 +216,6 @@ catalog:
   oauth2-mock-server: "9.1.0"
   octane: "0.16.0"
   oxc-parser: "0.141.0"
-  oxfmt: "^0.82.0"
-  oxlint: "1.96.0"
   pathe: "^2.0.3"
   pg: "^8.22.0"
   picomatch: "^4.0.7"
@@ -255,6 +252,7 @@ catalog:
   vite: "^8.4.1"
   vite-plugin-solid: "^2.11.12"
   vite-plugin-vue-devtools: "^8.1.1"
+  vite-plus: "1.9.0"
   vitest: "^5.1.2"
   vocs: "2.11.1"
   vue: "^3.5.44"
@@ -308,6 +306,7 @@ catalogs:
     "@vitejs/plugin-react": "^5.1.4"
 
 overrides:
+  tsrs: 7.1.0-beta.tsrs9
   "@cloudflare/workers-types": 5.20261117.1
   workerd: 1.20261117.1
   effect: 4.2.0

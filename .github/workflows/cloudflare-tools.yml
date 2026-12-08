@@ -75,7 +75,7 @@ jobs:
         with:
           path: ~/.cache/.wrangler/chrome
 
-      # Type checking is OS-independent and runs once in check.yml
+      # Type checking is OS-independent and runs once in ci.yml
       # (`pnpm typecheck`). Test builds what it needs via ensure:built.
       - name: Test
         run: pnpm test:cloudflare-packages

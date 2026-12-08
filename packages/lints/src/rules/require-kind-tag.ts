@@ -179,15 +179,10 @@ const create = (context: Context) => {
   };
 };
 
-export default {
-  meta: { name: "alchemy-test" },
-  rules: {
-    "require-kind-tag": {
-      meta: {
-        type: "problem",
-        docs: { description: 'Require a "unit", "local" or "live" tag on every test.' },
-      },
-      create,
-    },
+export const requireKindTag = {
+  meta: {
+    type: "problem",
+    docs: { description: 'Require a "unit", "local" or "live" tag on every test.' },
   },
+  create,
 };
