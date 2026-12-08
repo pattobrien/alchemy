@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
+import * as Domain from "../../src/index.ts";
 import { Order, OrderPlaced } from "./Shop.model.ts";
 
 /** Whenever an order is placed, look at it, and tell someone. */

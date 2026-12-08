@@ -1,9 +1,9 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 /** The most a parcel may weigh, in grams. */
 const LIMIT = 30_000;

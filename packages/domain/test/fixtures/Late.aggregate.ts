@@ -1,7 +1,7 @@
-import * as Domain from "@alchemy.run/domain";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class Pushed extends Domain.Event("Pushed", { due: Schema.DateTimeUtc }) {}
 

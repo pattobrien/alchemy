@@ -1,4 +1,3 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Cache from "effect/Cache";
@@ -14,6 +13,7 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
 import * as Trie from "effect/Trie";
+import * as Domain from "../../src/index.ts";
 
 export class Seen extends Domain.Event("Seen", { n: Schema.Int }) {}
 

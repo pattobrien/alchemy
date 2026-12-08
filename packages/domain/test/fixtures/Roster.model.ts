@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 /** A member's name, sealed under the member's own key. */
 export const Name = Domain.Sealed(Schema.String);

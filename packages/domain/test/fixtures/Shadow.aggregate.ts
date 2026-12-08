@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 /** An event with the aggregate's name, declared above it. */
 export class ShadowEvent extends Domain.Event("Shadow", { n: Schema.Int }) {}

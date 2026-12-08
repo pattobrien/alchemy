@@ -1,6 +1,6 @@
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Value from "../../src/Prove/internal/Value.ts";
 import { arr, make, num, outcome, ran } from "./harness.ts";
 
 const W = /is called in a way the prover has no model for/;
