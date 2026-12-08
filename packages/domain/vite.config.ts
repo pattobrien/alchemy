@@ -25,8 +25,7 @@ export default defineConfig({
       ],
       reporter: ["text-summary"],
       // Every function and every branch: a branch the code cannot take says why with a v8 ignore hint.
-      // CI runs the tests in parts and holds the gate where it merges their coverage.
-      thresholds: process.env.PROVER_PART ? undefined : { functions: 100, branches: 100 },
+      thresholds: { functions: 100, branches: 100 },
     },
   },
   run: {
@@ -39,7 +38,6 @@ export default defineConfig({
             "MISUSE",
             "MISUSE_MODULES",
             "MISUSE_PATHS",
-            "PROVER_PART",
             "PAGE_ONLY",
             "KEEP_GENERATED",
             "CONFORMANCE_DUMP",
