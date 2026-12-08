@@ -31,10 +31,12 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           task-cache: true
-      - name: Mount the browser cache from the cache volume
+      - name: Mount the browser caches from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
-          path: ~/.cache/.wrangler/chrome
+          path: |
+            ~/.cache/.wrangler/chrome
+            ~/.cache/ms-playwright
       - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
       - run: vpr build:packages
