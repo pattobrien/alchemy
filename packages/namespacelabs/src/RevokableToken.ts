@@ -252,7 +252,7 @@ const validLifetime = (props: RevokableTokenProps) =>
   );
 
 const lifetimeMillis = (props: RevokableTokenProps) =>
-  Option.getOrUndefined(Option.map(lifetimeOf(props), Duration.toMillis));
+  lifetimeOf(props).pipe(Option.map(Duration.toMillis), Option.getOrUndefined);
 
 const toPermission = (grant: Grant): GrantedPermission => ({
   resourceType: grant.resourceType,
@@ -332,7 +332,7 @@ const revoke = (tokenId: string) =>
 const canonicalTime = (iso: string | undefined) =>
   iso === undefined
     ? undefined
-    : Option.getOrUndefined(Option.map(DateTime.make(iso), DateTime.formatIso));
+    : DateTime.make(iso).pipe(Option.map(DateTime.formatIso), Option.getOrUndefined);
 
 const toAttributes = (
   token: iamToken.RevokableToken,
@@ -379,7 +379,7 @@ const mint = Effect.fn(function* ({
   const created = yield* iamToken.createRevokableToken({
     name,
     description,
-    expiresAt: DateTime.formatIso(DateTime.addDuration(now, lifetime)),
+    expiresAt: now.pipe(DateTime.addDuration(lifetime), DateTime.formatIso),
     scope: "TENANT_SCOPE",
     access: { grants },
   });

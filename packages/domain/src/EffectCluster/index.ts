@@ -93,9 +93,11 @@ const connectTo = (namespace: Namespace, key: string, subscription: Subscription
     const socket = yield* request.upgrade;
     const writer = yield* socket.writer;
     // The client closed: stop the read.
-    const closed = Effect.scoped(
-      Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull)),
-    ).pipe(Effect.ignore);
+    const closed = socket.reader.pipe(
+      Effect.flatMap(({ pull }) => Effect.forever(pull)),
+      Effect.scoped,
+      Effect.ignore,
+    );
     yield* Effect.raceFirst(
       frames.pipe(
         Stream.runForEach((frame) =>
@@ -464,19 +466,17 @@ export const layerEntities = (
             // has none: each instance prunes its own storage.
             if (Option.isSome(runner.database)) {
               // Each runner sweeps on its own; a sweep that fails runs at the next interval.
-              yield* Effect.forkScoped(
-                Effect.flatMap(runner.database.value, (client) =>
-                  sweep(client, name, options.retention),
-                ).pipe(
-                  Effect.catchCause((cause) =>
-                    Effect.logWarning(`Cluster.Entity '${name}': retention sweep failed`, cause),
-                  ),
-                  Effect.repeat(
-                    Schedule.spaced(
-                      Duration.fromInputUnsafe(options.retention?.interval ?? "1 hour"),
-                    ),
+              yield* runner.database.value.pipe(
+                Effect.flatMap((client) => sweep(client, name, options.retention)),
+                Effect.catchCause((cause) =>
+                  Effect.logWarning(`Cluster.Entity '${name}': retention sweep failed`, cause),
+                ),
+                Effect.repeat(
+                  Schedule.spaced(
+                    Duration.fromInputUnsafe(options.retention?.interval ?? "1 hour"),
                   ),
                 ),
+                Effect.forkScoped,
               );
             }
           }).pipe(Effect.orDie) as Effect.Effect<

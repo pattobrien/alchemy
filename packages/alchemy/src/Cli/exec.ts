@@ -178,10 +178,10 @@ const runNodeDevWatcher = Effect.fn(function* (options: DevOptions) {
         }),
         Effect.scoped,
       );
-      return Effect.forever(
-        Effect.raceFirst(generation, nextChange(watcher)).pipe(
-          Effect.flatMap((paths) => (paths === undefined ? Effect.void : logReload(paths))),
-        ),
+      return generation.pipe(
+        Effect.raceFirst(nextChange(watcher)),
+        Effect.flatMap((paths) => (paths === undefined ? Effect.void : logReload(paths))),
+        Effect.forever,
       );
     }),
   );
@@ -203,7 +203,7 @@ const runBunDevWatcher = (options: DevOptions) =>
     (tracker) => Effect.promise(() => tracker.close()),
   ).pipe(
     Effect.flatMap((tracker) =>
-      Effect.raceFirst(devKeepAlive(runDev(options)).pipe(Effect.scoped), nextChange(tracker)),
+      runDev(options).pipe(devKeepAlive, Effect.scoped, Effect.raceFirst(nextChange(tracker))),
     ),
     Effect.flatMap((paths) =>
       paths === undefined
