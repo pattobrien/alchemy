@@ -27,9 +27,7 @@ export default defineConfig({
       build: libraryBuild(),
       test: {
         command: "vp test",
-        dependsOn: [
-          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
-        ],
+        dependsOn: ["build"],
         cache: {
           env: [
             "MISUSE",
