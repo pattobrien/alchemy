@@ -3,15 +3,18 @@ import type { ExpressiveCodePlugin } from "@astrojs/starlight/expressive-code";
 /**
  * Install specs for alchemy's own packages (`alchemy`, `@alchemy.run/*`).
  *
- * On main.alchemy.run and PR previews, website.yml sets `PREVIEW_PACKAGE_TAG`
- * (`<sha>` on main, `pr:<N>:<short-sha>` on PRs) and installs come from the
- * preview registry. Everywhere else they install `@latest` from npm. A full
- * commit sha is shortened — the registry resolves short shas too.
+ * A build with `PREVIEW_PACKAGES` set installs from the preview registry at
+ * `branch:main`, a tag the registry always resolves.
+ * `scripts/stamp-preview-tag.ts` then points the built pages at the deployed
+ * commit's packages, so the build itself is the same for every commit. Every
+ * other build installs `@latest` from npm.
  */
-const tag = process.env.PREVIEW_PACKAGE_TAG?.replace(/^([0-9a-f]{7})[0-9a-f]{33}$/, "$1");
-
 export const installSpec = (name: string) =>
-  tag ? `https://pkg.alchemy.run/${name}/${tag}` : `${name}@latest`;
+  process.env.PREVIEW_PACKAGES ? `https://pkg.alchemy.run/${name}/branch:main` : `${name}@latest`;
+
+/** Every {@link installSpec} a preview build renders, capturing all but the tag. */
+export const UNSTAMPED_SPEC =
+  /(https:\/\/pkg\.alchemy\.run\/(?:alchemy|@alchemy\.run\/[a-z0-9-]+)\/)branch:main/g;
 
 const INSTALL =
   /^\s*(?:npm (?:i|install|add)|pnpm (?:add|i|install)|bun (?:add|i|install)|yarn add)\b/;
