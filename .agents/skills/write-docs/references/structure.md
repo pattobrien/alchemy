@@ -47,10 +47,10 @@ Then read `git diff astro.config.ts` before building.
 
 ## llms coverage
 
-`website/scripts/generate-llms-txt.ts` has a `SECTIONS` list, and `build:llms`
+`website/src/llms.ts` has a `SECTIONS` list, and the website build
 fails when a published page is in no section, or in two. Add each new slug next
 to its provider's existing slugs (e.g. after `"<provider>/what-is-<provider>"`).
-`pnpm run build` regenerates `public/llms.txt`. Commit it.
+The website build renders `/llms.txt` from it.
 
 ## Diagrams
 
@@ -283,7 +283,7 @@ From `website/`:
 
 ```sh
 pnpm exec astro build   # fast: pages only (~1300)
-pnpm run build          # full: brand assets, API reference, llms, then astro
+vp run build            # full: brand assets, then astro with the API reference and llms
 ```
 
 Run the full build before pushing a change that adds or moves pages. The dev

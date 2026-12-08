@@ -16,7 +16,7 @@ census, and parallel type-checks and installs have crashed the machine.
 
 A step is **done** when its whole suite passes in one run at the current head
 and the census shows nothing new. The release is done when every step is done
-at the final head, `pnpm test:examples` passes, and the account is clean. The
+at the final head, `vp run @alchemy.run/integration-tests#test:examples` passes, and the account is clean. The
 user merges; you never do.
 
 The arguments name the scope: steps or providers from §2 (`aws cloudflare`),
@@ -53,13 +53,12 @@ bun --version && node -v                     # must match package.json devEngine
 set -a; source .env; set +a                  # pnpm download:env if missing
 aws sso login                                # AWS live + nuke ride the SSO session
 mkdir -p /tmp/release
-pnpm exec tsrs -b                            # REQUIRED before live runs: emits distilled lib/
+vp run --filter "{packages/*}..." build      # REQUIRED before live runs: emits distilled lib/
 ```
 
 - If the global bun or node doesn't match, install a private copy
   (`mkdir -p /tmp/bun1313 && (cd /tmp/bun1313 && npm i --no-save bun@1.3.13)`,
-  same for `node@24`) and put its `node_modules/.bin` first on `PATH`. A
-  version warning from pnpm breaks `scripts/ensure-built.ts`.
+  same for `node@24`) and put its `node_modules/.bin` first on `PATH`.
 - Env doesn't persist between shell calls. Put the `PATH` exports and the
   `.env` sourcing in `/tmp/release/env.sh` and source it before every command,
   commits included.
@@ -82,8 +81,8 @@ PRs: alchemy #— · distilled #— · floci #—
 
 | # | Step | Command | Status | Passed at | Notes |
 | - | ---- | ------- | ------ | --------- | ----- |
-| 1 | Cloudflare | pnpm test:integration test/Cloudflare | done | a1b2c3d | |
-| 2 | core unit | pnpm test | fixing (iter 2) | | Plan diff regression |
+| 1 | Cloudflare | vp run @alchemy.run/integration-tests#test test/Cloudflare | done | a1b2c3d | |
+| 2 | core unit | vp run alchemy#test | fixing (iter 2) | | Plan diff regression |
 
 Gated: <test → typed tag + exact error>
 Blocked (account, not code): <step → exact error>
@@ -101,7 +100,7 @@ layer shows up in minutes, not after AWS. Paths are relative to
 | # | Step | Paths | `--concurrency` |
 | - | ---- | ----- | --------------- |
 | 1 | Cloudflare | `test/Cloudflare` | 16 |
-| 2 | core unit | `pnpm test` (packages/alchemy) | default |
+| 2 | core unit | `vp run alchemy#test` | default |
 | 3 | core integration | `test/*.test.ts test/Bundle test/Cli test/Local test/Runtime test/Util test/Website test/StateUpgrade` | 8 |
 | 4 | building blocks | `test/Docker test/Redis test/Kubernetes test/SQL test/Drizzle test/Domain test/Auth test/DNS test/ACME test/Workflows test/Cluster` | 8 |
 | 5 | Git, GitHub, Axiom, Stripe, Archil, Boat, 1password | one step each | 8 |
@@ -109,7 +108,7 @@ layer shows up in minutes, not after AWS. Paths are relative to
 | 7 | Hetzner, Railway, DigitalOcean, Fly | one step each | 8 |
 | 8 | GCP | `test/GCP` | 16 |
 | 9 | AWS | `test/AWS` | 32 |
-| 10 | examples | `pnpm test:examples --profile testing` | — |
+| 10 | examples | `vp run @alchemy.run/integration-tests#test:examples --profile testing` | — |
 
 Every top-level directory under `packages/integration-tests/test` gets a
 step. Check before you start (`ls -d packages/integration-tests/test/*/`). If
@@ -130,11 +129,11 @@ step's run.
    every alchemy-tagged resource whatever its stage, and kills their tests.
    Wait for them. Then:
    ```sh
-   pnpm nuke --yes --profile testing            # no --yes hangs; --profile is required
-   pnpm nuke --dry-run --profile testing > /tmp/release/census-<step>-before.txt
+   vp run @alchemy.run/stacks#nuke --yes --profile testing            # no --yes hangs; --profile is required
+   vp run @alchemy.run/stacks#nuke --dry-run --profile testing > /tmp/release/census-<step>-before.txt
    ```
    Before step 1 only, also clear the test state:
-   `pnpm clear:state --profile testing --yes --no-input`. What the census
+   `vp run @alchemy.run/stacks#clear:state --profile testing --yes --no-input`. What the census
    still lists is residue (`stacks/scripts/nuke.ts` excludes, e.g.
    `AWS.BackupSearch.SearchJob`, zone singletons). A holdout that survives two
    nukes is a stuck delete in that provider: its `list` or `delete` is the
@@ -142,7 +141,7 @@ step's run.
 2. **Run** the step in the background, with the output written to a file:
    ```sh
    source /tmp/release/env.sh
-   pnpm test:integration <paths> --profile testing --concurrency <n> \
+   vp run @alchemy.run/integration-tests#test <paths> --profile testing --concurrency <n> \
      > /tmp/release/<step>-run-<k>.out 2>&1
    ```
    Wait on it with `t3_background_wait`. Start triage as soon as failures
@@ -150,7 +149,7 @@ step's run.
    matches the `[n/N ✓ ✗]` progress counter). The full record of every test is
    under `packages/integration-tests/.alchemy/log/test/`. A test running far
    past its timeout is a hang. Read its log and fix the cause.
-3. **Census.** Once the run has finished, save `pnpm nuke --dry-run --profile
+3. **Census.** Once the run has finished, save `vp run @alchemy.run/stacks#nuke --dry-run --profile
    testing` to `census-<step>-after.txt` and diff it against `-before`. Every
    new line is a leak, even from a green test. Leave leaks live while you fix
    them, since they're your evidence.
@@ -168,7 +167,7 @@ step's run.
    run is green and its census diff is empty. Record the HEAD sha in
    `Passed at`. A step that was green and clean on its first run is done
    without a second one.
-7. **Gate and push.** Run `pnpm exec tsrs -b`, and `pnpm docs:check-jsdoc` if
+7. **Gate and push.** Run `vp run typecheck`, and `vp lint -c vite.lint-plugins.config.ts` if
    any props changed. Commit one commit per fix, scoped (`fix(aws/ec2): …`),
    then push the alchemy branch and any distilled/floci branch (§6).
 
@@ -281,7 +280,7 @@ tagging fixes, plus the submodule pins.
 
 After step 10 is done and no step is stale, `git fetch origin main`. If
 `main` has moved past `Base`, merge it, resolve any conflicts, run
-`pnpm exec tsrs -b`, and apply §5 to the merged changes. Re-run every step it
+`vp run typecheck`, and apply §5 to the merged changes. Re-run every step it
 marks stale, and step 10 if any step re-ran. Repeat until a fetch finds
 nothing new. The PR must be mergeable at a head that already contains the
 latest `main`. Then nuke one last time and take a final census. It must show
@@ -343,7 +342,7 @@ tags, blocked steps). Don't report CI status in place of these results.
   copy ("Unable to get redacted value", `[NodeInspectSymbol]` mismatches).
   Move `submodules/distilled/node_modules` and its `packages/*/node_modules`
   aside, `pnpm install` at the root, and type-check with
-  `pnpm exec tsrs -b --force`.
+  `vp run --no-cache typecheck`.
 - **Provider `console.log` doesn't reach the run log.** Debug with
   `Effect.logInfo`, and probe API behavior with a throwaway test file rather
   than guessing.
