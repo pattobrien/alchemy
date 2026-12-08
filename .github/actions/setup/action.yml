@@ -23,11 +23,12 @@ runs:
         cache: ${{ inputs.pnpm-store == 'actions-cache' }}
         install: false
 
-    - name: Mount the pnpm store from the cache volume
+    - name: Mount the pnpm store and virtual store from the cache volume
       if: ${{ inputs.pnpm-store == 'cache-volume' }}
       uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
       with:
         cache: pnpm
+        path: ${{ inputs.working-directory }}/node_modules/.pnpm
 
     - name: Install dependencies
       shell: bash
