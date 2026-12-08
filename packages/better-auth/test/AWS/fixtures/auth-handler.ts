@@ -26,7 +26,7 @@ export class AuthFunction extends Lambda.Function<Lambda.Function>()("BetterAuth
 export default AuthFunction.make(
   {
     main,
-    url: true,
+    functionUrl: true,
     // password hashing (scrypt) + the auth bundle need more than the
     // 128 MB default, and cold start + Neon round-trips more than the
     // 3 s default timeout
