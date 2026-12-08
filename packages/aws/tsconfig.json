@@ -15,10 +15,5 @@
     "target": "ESNext",
     "jsx": "react-jsx",
     "lib": ["DOM", "DOM.Iterable", "ES2023"]
-  },
-  "references": [
-    {
-      "path": "../../submodules/distilled/packages/aws/tsconfig.json"
-    }
-  ]
+  }
 }
