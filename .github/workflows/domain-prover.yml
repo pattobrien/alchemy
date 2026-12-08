@@ -1,9 +1,30 @@
 name: Domain prover
 
 # The prover's own tests, with the gate that every function and branch of it is
-# run.
+# run. Only a change to what the tests read starts them.
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/domain/**"
+      - "packages/alchemy/src/**"
+      - "packages/vite-configs/**"
+      - "examples/cloudflare-domain/packages/domain/**"
+      - "website/src/content/docs/domain/verifiable-code.mdx"
+      - "pnpm-lock.yaml"
+      - ".github/actions/setup/**"
+      - ".github/workflows/domain-prover.yml"
+  pull_request:
+    paths:
+      - "packages/domain/**"
+      - "packages/alchemy/src/**"
+      - "packages/vite-configs/**"
+      - "examples/cloudflare-domain/packages/domain/**"
+      - "website/src/content/docs/domain/verifiable-code.mdx"
+      - "pnpm-lock.yaml"
+      - ".github/actions/setup/**"
+      - ".github/workflows/domain-prover.yml"
   workflow_dispatch:
 
 permissions:
@@ -11,7 +32,7 @@ permissions:
 
 concurrency:
   group: domain-prover-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   prover:
