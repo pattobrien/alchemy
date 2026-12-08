@@ -33,7 +33,7 @@ Run this first; the other sections only judge the code that exists.
 | Skill freshness | `git log -1 --format=%H -- .agents/skills/alchemy-provider` vs the `Skill: <sha>` line at the top of `INDEX.md` | equal; a newer skill commit means re-read it and add rows for its new deliverables |
 | Framework examples | `ls examples \| grep '^<p>-website-'` vs `ls examples \| grep '^hetzner-website-'` | one per framework the provider hosts (skip when it can't host websites) |
 | Workload examples | `ls examples \| grep '^<p>-'` against the workload table in Step 10 | one per workload the cloud supports; each registered in `tsconfig.json` and `packages/integration-tests/scripts/test-examples.ts`, with a passing `test/integ.test.ts` |
-| Docs generated for everything | `ls website/src/content/docs/providers/<P>` after `pnpm docs:gen` | one page per resource and binding page group, matching the index |
+| Docs generated for everything | `ls website/dist/providers/<p>` after `vp run website#build` | one page per resource and binding page group, matching the index |
 | Out-of-scope list published | the overview page's "Out of scope" section | matches the `out-of-scope` rows |
 
 ## How to compare against what good looks like
@@ -58,8 +58,8 @@ reason the platform forces. References:
 
 | Check | Command | Expect |
 | --- | --- | --- |
-| Exports generated | `pnpm exports:check` | up to date; no hand-written entries |
-| Provider layers | `pnpm lint:providers` | no `unknown`/`any` requirement on `providers()` |
+| Exports generated | `vp run --filter "{packages/*}..." build`, then `git diff --exit-code -- 'packages/*/package.json'` | up to date; no hand-written entries |
+| Provider layers | `vp run typecheck` (`test/types/Providers.ts`) | no `unknown`/`any` requirement on `providers()` |
 | Core untouched | `git diff origin/main --stat -- packages/alchemy/src` | empty; anything core needs is a `Contributions` field |
 | Package boundary | `rg -n "from \"(@alchemy\.run/[\w-]+\|alchemy)/.*internal" src/<P>` and `rg -n "\.\./\.\./[a-z-]+/src" src/<P>` | 0; other packages reached only through their public exports |
 | Contributions | read `src/<P>/Contributions.ts` and `package.json` `alchemy.contributes` | lazy `import()` fields only; listed in `contributes` |
@@ -150,7 +150,7 @@ Skip this section when the provider can't host websites; then `src/<P>/Website` 
 | Bindings as the host | every `Bindings.test.ts` | deploys a fixture host and calls the binding over HTTP; at least one suite runs the binding on a foreign host (e.g. a Cloudflare Worker) |
 | Redeploy coverage | tests for anything that syncs grants or bindings on the host | deploy twice and assert the grant survives |
 | Leaks | after a full run, list owned resources in the test account | none |
-| Slow test cases | the runner's `✓`/`✗` result lines, which end with each test's duration (`pnpm test:integration test/<P> ... \| rg '[✓✗]'`) | no failure-path case runs longer than a few minutes |
+| Slow test cases | the runner's `✓`/`✗` result lines, which end with each test's duration (`vp run @alchemy.run/integration-tests#test test/<P> ... \| rg '[✓✗]'`) | no failure-path case runs longer than a few minutes |
 | Blocked rows | `rg -n 'blocked' processes/<P>/catalog/INDEX.md` | each needs payment, vendor approval, or hardware and names the exact request; quotas and preview features were requested through the API |
 | Suite shape | how the suite was run | one process, whole provider directory; quotas shared with semaphores, never batched runs |
 
@@ -169,8 +169,8 @@ Skip this section when the provider can't host websites; then `src/<P>/Website` 
 | Singular names | read the list of exported resource names | correct English (`Index`, `Process`, `Batch`) |
 | Scope | read the service list | no end-user data, OAuth-scoped, retired, or duplicate APIs; out-of-scope list on the overview page |
 | PR description | read it | a `###` section with a snippet for every runtime, event source, websites, and each fat-head resource; long tail in one line; no snippet claims behavior no test proves |
-| Docs build | `pnpm docs:check-jsdoc && pnpm docs:gen && pnpm docs:check` | clean |
+| Docs build | `vp lint -c vite.lint-plugins.config.ts && DOCS_FAST=1 vp run website#build` | clean |
 | Hub structure | `ls website/src/content/docs/<p>/*/` next to `ls website/src/content/docs/aws/*/` | Overview, Setup, `tutorial/part-1..5`, `compute/choosing-a-runtime`, sections by concern; no `guides/`; every AWS section has a counterpart unless the provider has nothing for it |
 | Hub snippets | read every fenced block with `import` lines | a complete file with a `// path` first line; no `...`, no module-scope `yield*`; code matches an `examples/<p>-*` project or a JSDoc example |
 | Hub voice | `rg -n 'Alchemy (mints\|synthesizes\|reconciles)\|this page\|three ideas\|under the hood' website/src/content/docs/<p>` | 0; second person, one or two lines per snippet |
-| Hub wiring | sidebar in `website/astro.config.ts`, `GROUP_ICONS`, `docs-tabs.ts`, `ProviderDirectory.astro`, `generate-llms-txt.ts` | every section listed in each; moved pages redirected in `website/src/worker.ts` |
+| Hub wiring | sidebar in `website/astro.config.ts`, `GROUP_ICONS`, `docs-tabs.ts`, `ProviderDirectory.astro`, `llms.ts` | every section listed in each; moved pages redirected in `website/src/worker.ts` |

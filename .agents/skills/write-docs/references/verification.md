@@ -59,7 +59,7 @@ For each snippet, open the resource or binding it uses in
 ## Check the built site
 
 ```sh
-cd website && pnpm run build
+vp run website#build
 .agents/skills/write-docs/scripts/check-links.sh website/src/content/docs/<provider>/<page>.mdx …
 .agents/skills/write-docs/scripts/screenshot.sh /<provider>/<page>/ /tmp/<page>.png
 .agents/skills/write-docs/scripts/diagram-sheet.py /tmp/sheet.png <provider>/<page> …
