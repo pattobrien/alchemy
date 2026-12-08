@@ -167,7 +167,22 @@ describe("Foldkit deployment targets", () => {
       let errors = "";
       child.stderr.on("data", (chunk) => {
         errors += String(chunk);
+        process.stderr.write("FOLDKIT-CHILD-STDERR " + JSON.stringify(String(chunk)) + "\n");
       });
+      child.stdout.on("data", (chunk) => {
+        process.stderr.write("FOLDKIT-CHILD-STDOUT " + JSON.stringify(String(chunk)) + "\n");
+      });
+      process.stderr.write(
+        "FOLDKIT-PARENT " +
+          JSON.stringify({
+            execPath: process.execPath,
+            NODE_OPTIONS: process.env.NODE_OPTIONS,
+            LD_PRELOAD: process.env.LD_PRELOAD,
+            AWS_LAMBDA_HTTP_ENDPOINT: process.env.AWS_LAMBDA_HTTP_ENDPOINT,
+            envKeys: Object.keys(process.env).filter((key) => !/SECRET|TOKEN|KEY|PASS|CLIENT/i.test(key)).sort(),
+          }) +
+          "\n",
+      );
       try {
         const port = await new Promise<number>((resolve, reject) => {
           const timer = setTimeout(
