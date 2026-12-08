@@ -45,6 +45,7 @@ packages:
   - examples/monorepo-single-stack/*
   - examples/monorepo-multi-stack/*
   - benchmark/*
+  - test/cross-version-test
   - demos/*
   - submodules/distilled/packages/*
   - packages/frontend-frameworks/fixtures/*

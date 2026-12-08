@@ -71,7 +71,8 @@
     "@types/bun": "catalog:",
     "alchemy": "workspace:*",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "@effect/platform-node": "catalog:",

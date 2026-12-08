@@ -1,6 +1,6 @@
 // AUTO-GENERATED FILE — DO NOT EDIT.
 //
-// Regenerate with: node scripts/generate-iam-actions.ts
+// Regenerate with: vp run @alchemy.run/aws#generate
 //
 // Source: submodules/distilled/packages/aws/src/services/*.ts (438 service modules,
 // 363 IAM action prefixes, 18943 operations).
