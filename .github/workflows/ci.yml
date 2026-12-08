@@ -31,10 +31,12 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           task-cache: true
-      - name: Mount the browser cache from the cache volume
+      - name: Mount the browser caches from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
-          path: ~/.cache/.wrangler/chrome
+          path: |
+            ~/.cache/.wrangler/chrome
+            ~/.cache/ms-playwright
       - name: Mount the Astro build cache from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
@@ -48,12 +50,9 @@ jobs:
           RAYON_NUM_THREADS: 3
       - run: vpr typecheck
       - run: >-
-          vpr --fail-if-no-match --filter "{packages/**}" --filter "!{packages/frontend-frameworks/fixtures/**}"
-          --filter "!alchemy" --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
+          vpr --fail-if-no-match --filter "{packages/**}" --filter "!alchemy"
+          --filter "!@alchemy.run/better-auth" --filter "!@alchemy.run/integration-tests"
           --filter "!@alchemy.run/domain" test
-      - run: >-
-          vpr --fail-if-no-match --concurrency-limit 1
-          --filter "{packages/frontend-frameworks/fixtures/**}" test
       - run: vpr @alchemy.run/cloudflare-runtime#test:docker
       - run: vpr @alchemy.run/better-auth#test --tags '!live'
       - run: vpr alchemy#test test/plan.test.ts test/apply.test.ts --retry 0 --concurrency unbounded
@@ -64,6 +63,7 @@ jobs:
         timeout-minutes: 4
       - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
         timeout-minutes: 2
+      - run: vpr --fail-if-no-match --concurrency-limit 1 @alchemy.run/cloudflare-test-tools#e2e:fixtures
       - if: >-
           github.event.pull_request.head.repo.full_name != github.repository ||
           !contains(github.event.pull_request.labels.*.name, 'deploy-website')
