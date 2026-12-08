@@ -160,7 +160,7 @@ export const at = (date: Date, options: ScheduleOptions = {}) =>
 // trivially serialized" on `every`/`cron`/`at`/`makeBuilder`), so the builder
 // type is written out here. To revert, drop this interface and `makeBuilder`'s
 // return annotation, restore `type ScheduleBuilder = ReturnType<typeof
-// makeBuilder>`, and check that `pnpm exec tsrs -b` emits declarations for
+// makeBuilder>`, and check that `vp run build` emits declarations for
 // `packages/aws` without TS5088.
 /**
  * The fluent schedule builder returned by `every`/`cron`/`at`. Route it to a

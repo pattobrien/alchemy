@@ -309,7 +309,7 @@ export interface AuthProviderImpl<
 // this type. To revert, restore `<R = never, ImplReq = never>(name, impl:
 // AuthProviderImpl<Config, Credentials, R> | Effect.Effect<AuthProviderImpl<
 // Config, Credentials, R>, never, ImplReq>)` on both, drop this type and the
-// `service` cast below, and check that `pnpm exec tsrs -b` passes the
+// `service` cast below, and check that `vp run typecheck` passes the
 // Cloudflare, GCP, PlanetScale and Railway `AuthProvider.ts` files.
 /**
  * The services an {@link AuthProviderImpl}'s methods require.

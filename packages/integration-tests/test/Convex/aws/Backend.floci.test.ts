@@ -15,7 +15,7 @@ import { BACKEND_IMAGE } from "./support.ts";
 // In process, so interrupting a deploy that cannot finish also stops its reconcile.
 const { test } = Test.make({ providers: Convex.providers(), dev: true, sidecar: false });
 
-// `pnpm test:aws:floci` sets this and points every AWS client at the emulator.
+// `vp run @alchemy.run/integration-tests#test:aws:floci` sets this and points every AWS client at the emulator.
 const provider = test.provider.skipIf(process.env.ALCHEMY_TEST_DEV !== "1");
 
 const domain = "convex-floci.test";
