@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: D-diff-2
+          - name: D-diff-3
             option: D
             ref: c368ed15df89f0ac4bb533bf6e0fefdbea625f13
             labels: [nscloud-ubuntu-24.04-amd64-4x8-with-cache, nscloud-cache-tag-alchemy-exp-d, nscloud-cache-allow-commit-from-main]
