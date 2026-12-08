@@ -1,7 +1,7 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { Activity } from "effect/workflow";
+import * as Domain from "../../src/index.ts";
 import { IssueTicket, Numbers, Seat, SeatBooked, Ticket } from "./Ticket.model.ts";
 
 /** Issues the ticket for a booked seat, in one step. */

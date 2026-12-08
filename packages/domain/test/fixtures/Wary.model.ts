@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Domain from "../../src/index.ts";
 import { Hold, Order, OrderPlaced } from "./Shop.model.ts";
 
 /** Whenever an order is placed, hold it, unless it takes longer than a limit to: the wait grows with the total. */

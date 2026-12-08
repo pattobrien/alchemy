@@ -1,12 +1,12 @@
 // The prover's models, called as the interpreter calls them, on values made
 // here: what each does with arguments no handler a table writes gives it.
 
-import * as Interpreter from "@alchemy.run/domain/Prove/internal/Interpreter";
-import type { Loader } from "@alchemy.run/domain/Prove/internal/Source";
-import * as Timeline from "@alchemy.run/domain/Prove/internal/Timeline";
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Interpreter from "../../src/Prove/internal/Interpreter.ts";
+import type { Loader } from "../../src/Prove/internal/Source.ts";
+import * as Timeline from "../../src/Prove/internal/Timeline.ts";
+import * as Value from "../../src/Prove/internal/Value.ts";
 
 export const site = {
   module: { path: "models.ts", lineStarts: [0] },

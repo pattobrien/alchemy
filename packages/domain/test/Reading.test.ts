@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Prove from "../src/Prove.ts";
+import * as Verify from "../src/Verify.ts";
 import { idOf, isBlank } from "./fixtures/hash.ts";
 import { Receipt } from "./fixtures/Receipt.aggregate.ts";
 import { Stamp } from "./fixtures/Stamp.aggregate.ts";

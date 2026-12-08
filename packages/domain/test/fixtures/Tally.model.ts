@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class RoundOpened extends Domain.Event("RoundOpened", {}) {}
 

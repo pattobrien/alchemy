@@ -1,4 +1,3 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Array from "effect/Array";
 import * as Data from "effect/Data";
 import * as Equal from "effect/Equal";
@@ -10,6 +9,7 @@ import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
 import * as String from "effect/String";
 import * as Struct from "effect/Struct";
+import * as Domain from "../../src/index.ts";
 
 /** The most a line may cost. */
 const CEILING = 1_000;

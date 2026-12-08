@@ -1,4 +1,4 @@
-import * as Domain from "@alchemy.run/domain";
+import * as Domain from "../../src/index.ts";
 import { BroughtForward, Deposited, Opened, Summed, Coffer } from "./Coffer.aggregate.ts";
 
 /** Carries the whole state: nothing is lost. */

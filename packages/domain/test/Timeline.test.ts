@@ -1,10 +1,10 @@
-import * as Timeline from "@alchemy.run/domain/Prove/internal/Timeline";
-import * as Value from "@alchemy.run/domain/Prove/internal/Value";
 import { expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";
+import * as Timeline from "../src/Prove/internal/Timeline.ts";
+import * as Value from "../src/Prove/internal/Value.ts";
 
 // A handler's timeline, run on its own: what it does where no table reaches it.
 
