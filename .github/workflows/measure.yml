@@ -48,10 +48,10 @@ jobs:
             RAYON_NUM_THREADS=$threads node "$MEASURE" "$row" "RAYON_NUM_THREADS=$threads $*" "$@" > "$out/$row.json" || failed=1
             kill "$pid"
             {
-              echo "- $row per process name: $(peaks "$out/$row.ps")"
-              grep -o '"number_of_files": [0-9]*\|"number_of_rules": [0-9]*' "$out/$row.json" | tr '\n' ' ' || true
-              echo
-            } >> "$GITHUB_STEP_SUMMARY"
+              echo "RESULT $(tail -n 1 "$RUNNER_TEMP/measurements.jsonl")"
+              echo "PEAKS $row $(peaks "$out/$row.ps")"
+              echo "FILES $row $(grep -o '"number_of_files": [0-9]*' "$out/$row.json" || true)"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
           }
 
           run single-ta-3 3 vp lint --type-aware "$report" -f json
