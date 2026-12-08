@@ -1,17 +1,33 @@
 name: Measure (temporary)
 
 on:
-  pull_request:
   push:
     branches: ["measure/**"]
   workflow_dispatch:
+    inputs:
+      main:
+        description: Measure main's own commands as the baseline
+        type: boolean
+        default: false
+      distilled:
+        description: Measure and check the distilled builds
+        type: boolean
+        default: false
+      largeRunner:
+        description: Repeat the measurement on the 16 GB runner
+        type: boolean
+        default: false
+      pullRequest:
+        description: Pull request whose description receives the table (needs main)
+        type: string
+        default: ""
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: measure-${{ github.event.pull_request.number || github.ref }}
+  group: measure-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -22,14 +38,51 @@ env:
   VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: namespace-profile-linux-default
+    timeout-minutes: 5
+    outputs:
+      main: ${{ steps.selection.outputs.main }}
+      distilled: ${{ steps.selection.outputs.distilled }}
+      runners: ${{ steps.selection.outputs.runners }}
+      pullRequest: ${{ steps.selection.outputs.pullRequest }}
+    steps:
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+        with:
+          sparse-checkout: .github
+      - id: selection
+        env:
+          INPUTS: ${{ toJSON(inputs) }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch) selection=$INPUTS ;;
+            push) selection=$(cat .github/measure.json) ;;
+          esac
+          jq --raw-output '
+            if [.main, .distilled, .largeRunner] | all(type == "boolean") | not
+            then error("main, distilled and largeRunner must each be true or false")
+            else . end
+            | (.pullRequest // "" | tostring) as $pullRequest
+            | if $pullRequest != "" and (.main | not)
+              then error("pullRequest needs main: the table compares against main")
+              else . end
+            | "main=\(.main)",
+              "distilled=\(.distilled)",
+              "pullRequest=\($pullRequest)",
+              "runners=\(["namespace-profile-linux-default", if .largeRunner then "nscloud-ubuntu-24.04-amd64-4x16" else empty end] | tojson)"
+          ' <<<"$selection" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   vp:
     name: vp / ${{ matrix.runner }}
+    needs: plan
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        runner: [namespace-profile-linux-default, nscloud-ubuntu-24.04-amd64-4x16]
+        runner: ${{ fromJSON(needs.plan.outputs.runners) }}
     env:
       MEASURE_SIDE: vp
     steps:
@@ -79,6 +132,8 @@ jobs:
 
   main:
     name: main
+    needs: plan
+    if: ${{ needs.plan.outputs.main == 'true' }}
     runs-on: namespace-profile-linux-default
     timeout-minutes: 150
     env:
@@ -135,6 +190,8 @@ jobs:
 
   distilled-sdk:
     name: Distilled ${{ matrix.sdk }}
+    needs: plan
+    if: ${{ needs.plan.outputs.distilled == 'true' }}
     runs-on: namespace-profile-linux-default
     timeout-minutes: 60
     strategy:
@@ -170,6 +227,8 @@ jobs:
 
   distilled-checks:
     name: Distilled checks
+    needs: plan
+    if: ${{ needs.plan.outputs.distilled == 'true' }}
     runs-on: namespace-profile-linux-default
     timeout-minutes: 60
     env:
@@ -200,6 +259,8 @@ jobs:
 
   distilled-generated:
     name: Distilled generated code
+    needs: plan
+    if: ${{ needs.plan.outputs.distilled == 'true' }}
     runs-on: namespace-profile-linux-default
     timeout-minutes: 60
     defaults:
@@ -214,8 +275,8 @@ jobs:
 
   summary:
     name: Summary
-    if: ${{ always() && github.event_name == 'pull_request' }}
-    needs: [vp, main, distilled-sdk, distilled-checks]
+    if: ${{ always() && needs.plan.outputs.pullRequest != '' }}
+    needs: [plan, vp, main, distilled-sdk, distilled-checks]
     runs-on: namespace-profile-linux-default
     timeout-minutes: 15
     permissions:
@@ -233,5 +294,5 @@ jobs:
       - run: node .github/scripts/measure-summary.ts "$RUNNER_TEMP/measurements"
         env:
           GH_TOKEN: ${{ github.token }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PULL_REQUEST: ${{ needs.plan.outputs.pullRequest }}
+          HEAD_SHA: ${{ github.sha }}
