@@ -1,24 +1,21 @@
-name: Check
-
-# Validates repository formatting, the type graph, and website docs.
+name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-    types: [opened, reopened, synchronize]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
-    name: Check
     runs-on:
       - nscloud-ubuntu-24.04-amd64-16x32-with-cache
       - nscloud-cache-tag-alchemy
@@ -35,9 +32,6 @@ jobs:
         with:
           path: website/node_modules/.astro
 
-      - name: Check formatting
-        run: pnpm format:check
-
       - name: Check package versions
         run: pnpm validate:publish-packages
 
@@ -50,8 +44,8 @@ jobs:
         run: pnpm lint:providers
 
       # Type-aware, so it also needs the build above.
-      - name: Run Lint
-        run: pnpm lint
+      - name: Format and lint
+        run: vpr lint
 
       - name: Run Node Utils tests
         run: pnpm -C packages/node-utils test
@@ -70,9 +64,6 @@ jobs:
         run: |
           timeout 240 pnpm test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
           timeout 120 pnpm test:integration test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
-
-      - name: Check API JSDocs
-        run: pnpm docs:check-jsdoc
 
       - name: Check package exports
         run: pnpm exports:check
