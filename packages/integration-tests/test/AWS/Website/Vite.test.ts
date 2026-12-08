@@ -17,7 +17,7 @@ const { test } = Test.make({ providers: AWS.providers() });
 const runLive = !process.env.FAST;
 
 // The emulated pipeline test runs under the floci runner
-// (`pnpm test:aws:floci`), where every pipeline provider resolves its local
+// (`vp run @alchemy.run/integration-tests#test:aws:floci`), where every pipeline provider resolves its local
 // (emulator-backed) variant.
 const runEmulated = process.env.ALCHEMY_TEST_DEV === "1";
 

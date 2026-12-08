@@ -49,7 +49,7 @@ const workerConfig = (
   },
 });
 
-// Declarations are emitted by tsrs, the same checker `pnpm typecheck` runs.
+// Declarations are emitted by tsrs, the same checker `vp run typecheck` runs.
 const DTS = { incremental: false, generator: "tsrs" } as const;
 
 const packs: Array<UserConfig> = [
