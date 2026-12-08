@@ -27,11 +27,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: ./.github/actions/setup-pnpm
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       - name: Mount the Astro build cache from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
