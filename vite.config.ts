@@ -6,7 +6,6 @@ const lintCommands = [
   "vp fmt --check",
   buildPackages,
   "vp lint --type-aware --report-unused-disable-directives-severity=error",
-  "vp lint -c vite.lint-plugins.config.ts",
 ];
 const typecheckCommands = [
   "tsrs --noEmit",

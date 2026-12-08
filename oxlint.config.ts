@@ -1,6 +1,13 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { erased, nativeOverrides, plugins, source, tooling } from "@alchemy.run/lints/configs";
+import {
+  erased,
+  jsPlugins,
+  nativeRulesOff,
+  plugins,
+  source,
+  tooling,
+} from "@alchemy.run/lints/configs";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 import benchmark from "./benchmark/container/oxlint.config.ts";
 import onePassword from "./packages/1password/oxlint.config.ts";
@@ -68,7 +75,7 @@ const blocksInternal = readdirSync(packagesDir, { withFileTypes: true })
   .map((manifest) => manifest.name.replaceAll(".", "\\."))
   .sort();
 
-export const internalImports = {
+const internalImports = {
   "no-restricted-imports": [
     "error",
     {
@@ -82,7 +89,7 @@ export const internalImports = {
   ],
 } satisfies OxlintConfig["rules"];
 
-export const overrides: OxlintOverride[] = [
+const overrides: OxlintOverride[] = [
   { files: ["packages/*/scripts/**"], rules: tooling.rules },
   { files: ["packages/*/src/Bootstrap.ts", "packages/*/src/Bootstrap/**"], rules: erased.rules },
   ...onePassword,
@@ -136,29 +143,50 @@ export const overrides: OxlintOverride[] = [
   ...stacks,
 ];
 
+const rules: NonNullable<OxlintConfig["rules"]> = {
+  ...source.rules,
+  // Published packages block `internal/` and `internal.ts`, so only tests may reach into them.
+  ...internalImports,
+};
+
 const config: OxlintConfig = {
   plugins: [...plugins],
+  jsPlugins,
   ignorePatterns: [
-    "submodules/**",
     "packages/alchemy/test/**",
     "packages/integration-tests/test/**",
     "packages/domain/test/**",
     "packages/alchemy-test/**",
     "examples/**",
-    "demos/**",
-    "**/fixtures/**",
     "**/*.test.ts",
     "packages/*/test/types/**",
     "**/vite.config.ts",
     "**/oxlint.config.ts",
     "vite.*.config.ts",
+    "!packages/alchemy/test/**",
+    "!packages/integration-tests/test/**",
+    "!packages/better-auth/test/**",
+    "!examples/**",
+    "submodules/**",
+    "demos/**",
+    "**/fixtures/**",
+    "examples/**/*.test.ts",
   ],
-  rules: {
-    ...source.rules,
-    // Published packages block `internal/` and `internal.ts`, so only tests may reach into them.
-    ...internalImports,
-  },
-  overrides: nativeOverrides(overrides),
+  rules,
+  overrides: [
+    {
+      files: [
+        "packages/alchemy/test/**",
+        "packages/integration-tests/test/**",
+        "packages/better-auth/test/**/*.test.ts",
+        "examples/**",
+      ],
+      rules: nativeRulesOff(rules),
+    },
+    { files: ["examples/**"], rules: internalImports },
+    ...overrides,
+    { files: ["**/*.d.ts"], rules: { "alchemy/api-jsdoc-layout": "off" } },
+  ],
 };
 
 export default config;

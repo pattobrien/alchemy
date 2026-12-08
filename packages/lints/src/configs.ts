@@ -1,28 +1,91 @@
-import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
-import plugin from "./index.ts";
+import type { OxlintConfig } from "vite-plus/lint";
 
 type Rules = NonNullable<OxlintConfig["rules"]>;
 
 export const jsPlugins = ["@alchemy.run/lints"];
 
-const isJsPluginRule = (rule: string) => rule.startsWith(`${plugin.meta.name}/`);
+const correctness = [
+  "constructor-super",
+  "for-direction",
+  "getter-return",
+  "import/default",
+  "import/namespace",
+  "no-async-promise-executor",
+  "no-caller",
+  "no-class-assign",
+  "no-compare-neg-zero",
+  "no-cond-assign",
+  "no-const-assign",
+  "no-constant-binary-expression",
+  "no-constant-condition",
+  "no-control-regex",
+  "no-debugger",
+  "no-delete-var",
+  "no-dupe-class-members",
+  "no-dupe-else-if",
+  "no-dupe-keys",
+  "no-duplicate-case",
+  "no-empty-character-class",
+  "no-empty-pattern",
+  "no-empty-static-block",
+  "no-eval",
+  "no-ex-assign",
+  "no-extra-boolean-cast",
+  "no-func-assign",
+  "no-global-assign",
+  "no-import-assign",
+  "no-invalid-regexp",
+  "no-iterator",
+  "no-loss-of-precision",
+  "no-misleading-character-class",
+  "no-new-native-nonconstructor",
+  "no-nonoctal-decimal-escape",
+  "no-obj-calls",
+  "no-self-assign",
+  "no-setter-return",
+  "no-shadow-restricted-names",
+  "no-sparse-arrays",
+  "no-this-before-super",
+  "no-unassigned-vars",
+  "no-unreachable",
+  "no-unsafe-finally",
+  "no-unsafe-negation",
+  "no-unsafe-optional-chaining",
+  "no-unused-expressions",
+  "no-unused-labels",
+  "no-unused-private-class-members",
+  "no-useless-backreference",
+  "no-useless-catch",
+  "no-useless-rename",
+  "no-with",
+  "oxc/bad-array-method-on-arguments",
+  "oxc/bad-char-at-comparison",
+  "oxc/bad-comparison-sequence",
+  "oxc/bad-match-all-arg",
+  "oxc/bad-min-max-func",
+  "oxc/bad-object-literal-comparison",
+  "oxc/bad-replace-all-arg",
+  "oxc/const-comparisons",
+  "oxc/double-comparisons",
+  "oxc/erasing-op",
+  "oxc/missing-throw",
+  "oxc/number-arg-out-of-range",
+  "oxc/only-used-in-recursion",
+  "oxc/uninvoked-array-callback",
+  "unicorn/no-await-in-promise-methods",
+  "unicorn/no-empty-file",
+  "unicorn/no-invalid-fetch-options",
+  "unicorn/no-invalid-remove-event-listener",
+  "unicorn/no-single-promise-in-promise-methods",
+  "unicorn/no-thenable",
+  "unicorn/no-unnecessary-await",
+  "unicorn/prefer-set-size",
+  "use-isnan",
+  "valid-typeof",
+];
 
-const keepRules = (
-  overrides: ReadonlyArray<OxlintOverride>,
-  keep: (rule: string) => boolean,
-): OxlintOverride[] =>
-  overrides.flatMap((override) => {
-    const rules = Object.fromEntries(
-      Object.entries(override.rules ?? {}).filter(([rule]) => keep(rule)),
-    );
-    return Object.keys(rules).length === 0 ? [] : [{ ...override, rules }];
-  });
-
-export const nativeOverrides = (overrides: ReadonlyArray<OxlintOverride>) =>
-  keepRules(overrides, (rule) => !isJsPluginRule(rule));
-
-export const jsPluginOverrides = (overrides: ReadonlyArray<OxlintOverride>) =>
-  keepRules(overrides, isJsPluginRule);
+export const nativeRulesOff = (rules: Rules): Rules =>
+  Object.fromEntries([...correctness, ...Object.keys(rules)].map((rule) => [rule, "off"]));
 
 export const plugins = [
   "import",
