@@ -14,7 +14,7 @@ the asset layer.
 ## Status: ENABLED
 
 The assets-only static-output wave landed: the suite runs ungated
-(`bun run test` calls `playwright test` directly).
+(`vpr @alchemy.run/cloudflare-test-tools#e2e:astro-static` calls `playwright test` directly).
 
 ## The assets-only seam
 
@@ -54,5 +54,5 @@ the Vite assets-only fixture):
 bun run dev       # astro dev (port 3107)
 bun run build     # astro build -> dist/ + dist/build.json
 bun run preview   # miniflare over dist/build.json (assets-only + synthesized stub)
-bun run test      # playwright e2e over dev + live
+vpr @alchemy.run/cloudflare-test-tools#e2e:astro-static      # playwright e2e over dev + live
 ```
