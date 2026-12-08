@@ -29,12 +29,12 @@ jobs:
     steps:
       - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
       - uses: ./.github/actions/setup
-      - name: Mount the build and test caches from the cache volume
+        with:
+          task-cache: true
+      - name: Mount the browser cache from the cache volume
         uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
         with:
-          path: |
-            node_modules/.vite/task-cache
-            ~/.cache/.wrangler/chrome
+          path: ~/.cache/.wrangler/chrome
       - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
       - run: vpr build:packages
