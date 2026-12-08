@@ -1,9 +1,9 @@
-import { forms, surface } from "@alchemy.run/domain/Prove/Surface";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import { forms, surface } from "../src/Prove/Surface.ts";
 import { groups } from "./conformance/cases.ts";
 import * as Modules from "./conformance/modules.ts";
 import { chunksOf, sourceOf } from "./conformance/run.ts";

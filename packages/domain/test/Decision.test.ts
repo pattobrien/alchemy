@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
-import { Story } from "@alchemy.run/domain/Story";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Prove from "../src/Prove.ts";
+import { Story } from "../src/Story.ts";
+import * as Verify from "../src/Verify.ts";
 import { Charge, Move, Overdraw, Payout, Purse, Skim } from "./fixtures/Purse.decision.ts";
 import { Capped, Tipping } from "./fixtures/Slip.decision.ts";
 import { Leaky, LeakyApi, Tills, TillsApi, TitheLive } from "./fixtures/Till.model.ts";

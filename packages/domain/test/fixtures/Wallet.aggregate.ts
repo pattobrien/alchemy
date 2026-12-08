@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class BalanceSet extends Domain.Event("BalanceSet", { balance: Schema.Int }) {}
 

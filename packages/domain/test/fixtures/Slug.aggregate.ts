@@ -1,5 +1,5 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 // The usual ways to take a part of an id an input holds: before a separator,
 // after one, and the parts between them.

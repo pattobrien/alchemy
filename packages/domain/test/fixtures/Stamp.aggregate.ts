@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 /** The time now, as text: a new value each call. */
 export const now = () => new Date().toISOString();
