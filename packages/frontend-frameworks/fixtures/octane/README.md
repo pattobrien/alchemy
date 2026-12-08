@@ -15,4 +15,4 @@ and maps the on-disk output onto the `BuildOutput` contract.
   middleware). No `context.platform` in dev (upstream limitation), so the
   binding assertions are live-only.
 
-Run the smoke tests with `bun run test` (from this directory).
+Run the smoke tests with `vpr @alchemy.run/cloudflare-test-tools#e2e:octane` (from this directory).

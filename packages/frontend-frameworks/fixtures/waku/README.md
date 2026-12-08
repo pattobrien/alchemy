@@ -54,7 +54,7 @@ worker-scoped server fixture per mode — no per-test servers.
 bun run dev      # waku dev over workerd (port 3101)
 bun run build    # programmatic waku build -> dist/ + dist/build.json
 bun run preview  # miniflare over dist/build.json
-bun run test     # playwright: live (built worker) + dev
+vpr @alchemy.run/cloudflare-test-tools#e2e:waku     # playwright: live (built worker) + dev
 ```
 
 ## SSG-in-workerd note

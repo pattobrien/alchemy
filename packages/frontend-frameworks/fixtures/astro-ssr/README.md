@@ -12,7 +12,7 @@ on-demand unless it opts into prerendering.
 
 The user-config wave landed: the integration loads the project's
 `astro.config.*` natively and injects the toolchain as an inline overlay, so
-this suite runs ungated (`bun run test` calls `playwright test` directly).
+this suite runs ungated (`vpr @alchemy.run/cloudflare-test-tools#e2e:astro-ssr` calls `playwright test` directly).
 
 ## What the app exercises
 
@@ -43,5 +43,5 @@ this suite runs ungated (`bun run test` calls `playwright test` directly).
 bun run dev       # astro dev with the ssr environment in workerd (port 3106)
 bun run build     # astro build -> dist/ + dist/build.json
 bun run preview   # miniflare over dist/build.json
-bun run test      # playwright e2e over dev + live
+vpr @alchemy.run/cloudflare-test-tools#e2e:astro-ssr      # playwright e2e over dev + live
 ```

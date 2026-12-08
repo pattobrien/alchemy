@@ -52,5 +52,5 @@ on-demand routes (prerendered pages are static files in production).
 bun run dev       # astro dev with the ssr environment in workerd (port 3102)
 bun run build     # astro build -> dist/ + dist/build.json
 bun run preview   # miniflare over dist/build.json
-bun run test      # playwright: live (miniflare) + dev projects
+vpr @alchemy.run/cloudflare-test-tools#e2e:astro      # playwright: live (miniflare) + dev projects
 ```

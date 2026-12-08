@@ -41,7 +41,7 @@ Deliberate choices:
 - `live`: `dist/build.json`'s `externalWorkspaces` contains the absolute path
   of `lib/` — and does NOT contain `app/` or the fixture root.
 
-The suite runs ungated (`bun run test` → `playwright test`). The two harness
+The suite runs ungated (`vpr @alchemy.run/cloudflare-test-tools#e2e:monorepo-workspace` → `playwright test`). The two harness
 gaps the original scaffold worked around are fixed upstream:
 
 1. `writeBuildOutput` now `mkdir -p`s its target's parent, so the nested-root
