@@ -54,23 +54,13 @@ jobs:
             } | tee -a "$GITHUB_STEP_SUMMARY"
           }
 
-          run single-ta-3 3 vp lint --type-aware "$report" -f json
-          run single-nojs-ta-3 3 vp lint -c vite.measure-single-nojs.config.ts --type-aware "$report" -f json
-          run typed-js-ta-3 3 vp lint -c vite.measure-typed-js.config.ts --type-aware "$report" -f json
-          run typed-nojs-ta-3 3 vp lint -c vite.measure-typed-nojs.config.ts --type-aware "$report" -f json
-          run single-plain-3 3 vp lint -f json
-          run typed-js-plain-3 3 vp lint -c vite.measure-typed-js.config.ts -f json
           run typed-nojs-plain-3 3 vp lint -c vite.measure-typed-nojs.config.ts -f json
-          run single-ta-1 1 vp lint --type-aware "$report" -f json
-          run single-ta-4 4 vp lint --type-aware "$report" -f json
-          run typed-js-ta-1 1 vp lint -c vite.measure-typed-js.config.ts --type-aware "$report" -f json
-          run typed-nojs-ta-1 1 vp lint -c vite.measure-typed-nojs.config.ts --type-aware "$report" -f json
-
-          git checkout 68429f6d72 -- oxlint.config.ts packages/lints/src/configs.ts vite.lint-plugins.config.ts
-          run pass1-ta-3 3 vp lint --type-aware "$report" -f json
-          run pass2-3 3 vp lint -c vite.lint-plugins.config.ts -f json
-          run pass1-ta-1 1 vp lint --type-aware "$report" -f json
-
-          node .github/scripts/lint-findings.ts "two-pass (left) vs single (right)" "$out/pass1-ta-3.json,$out/pass2-3.json" "$out/single-ta-3.json" || failed=1
-          node .github/scripts/lint-findings.ts "pass1 (left) vs derived typed-nojs (right)" "$out/pass1-ta-3.json" "$out/typed-nojs-ta-3.json" || failed=1
+          run typed-js-plain-3 3 vp lint -c vite.measure-typed-js.config.ts -f json
+          run typed-jsloaded-plain-3 3 vp lint -c vite.measure-typed-jsloaded.config.ts -f json
+          run typed-nojs-noimport-plain-3 3 vp lint -c vite.measure-typed-nojs-noimport.config.ts -f json
+          run typed-js-noimport-plain-3 3 vp lint -c vite.measure-typed-js-noimport.config.ts -f json
+          run typed-js-plain-1 1 vp lint -c vite.measure-typed-js.config.ts -f json
+          run typed-jsloaded-plain-1 1 vp lint -c vite.measure-typed-jsloaded.config.ts -f json
+          run typed-js-noimport-ta-3 3 vp lint -c vite.measure-typed-js-noimport.config.ts --type-aware "$report" -f json
+          run typed-nojs-noimport-ta-3 3 vp lint -c vite.measure-typed-nojs-noimport.config.ts --type-aware "$report" -f json
           exit "$failed"

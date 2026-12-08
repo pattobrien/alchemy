@@ -49,3 +49,17 @@ export const typedScopeNoJs: OxlintConfig = {
   ignorePatterns: typedIgnores,
   overrides: keep(rest, (rule) => !isJs(rule)),
 };
+
+const withoutImport = (config: OxlintConfig): OxlintConfig => ({
+  ...config,
+  plugins: (config.plugins ?? []).filter((plugin) => plugin !== "import"),
+});
+
+export const typedScopeJsNoImport = withoutImport(typedScopeJs);
+
+export const typedScopeNoJsNoImport = withoutImport(typedScopeNoJs);
+
+export const typedScopeJsLoadedNoRules: OxlintConfig = {
+  ...typedScopeNoJs,
+  jsPlugins: single.jsPlugins,
+};
