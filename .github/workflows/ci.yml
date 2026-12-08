@@ -37,6 +37,7 @@ jobs:
           path: |
             ~/.cache/.wrangler/chrome
             ~/.cache/ms-playwright
+            website/node_modules/.astro
       - run: vpr @alchemy.run/scripts#validate:publish-packages
       - run: pnpm change check
       - run: vpr build:packages
