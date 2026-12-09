@@ -27,14 +27,41 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": "./src/index.ts",
-    "./AWS": "./src/AWS/index.ts",
-    "./Cloudflare": "./src/Cloudflare/index.ts",
-    "./EffectCluster": "./src/EffectCluster/index.ts",
-    "./GCP": "./src/GCP/index.ts",
-    "./Rivet": "./src/Rivet/index.ts",
-    "./Workerd": "./src/Workerd/index.ts",
-    "./*": "./src/*.ts",
+    ".": {
+      "types": "./lib/index.d.ts",
+      "bun": "./src/index.ts",
+      "default": "./lib/index.js"
+    },
+    "./AWS": {
+      "types": "./lib/AWS/index.d.ts",
+      "bun": "./src/AWS/index.ts",
+      "default": "./lib/AWS/index.js"
+    },
+    "./Cloudflare": {
+      "types": "./lib/Cloudflare/index.d.ts",
+      "bun": "./src/Cloudflare/index.ts",
+      "default": "./lib/Cloudflare/index.js"
+    },
+    "./EffectCluster": {
+      "types": "./lib/EffectCluster/index.d.ts",
+      "bun": "./src/EffectCluster/index.ts",
+      "default": "./lib/EffectCluster/index.js"
+    },
+    "./GCP": {
+      "types": "./lib/GCP/index.d.ts",
+      "bun": "./src/GCP/index.ts",
+      "default": "./lib/GCP/index.js"
+    },
+    "./Rivet": {
+      "types": "./lib/Rivet/index.d.ts",
+      "bun": "./src/Rivet/index.ts",
+      "default": "./lib/Rivet/index.js"
+    },
+    "./*": {
+      "types": "./lib/*.d.ts",
+      "bun": "./src/*.ts",
+      "default": "./lib/*.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -90,10 +117,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "test": "vitest run",
-    "test:coverage": "MISUSE=1 vitest run --coverage"
+    "dev": "vp pack --watch"
   },
   "dependencies": {
     "oxc-parser": "catalog:",
@@ -106,7 +130,9 @@
     "@alchemy.run/gcp": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
     "@alchemy.run/workerd": "workspace:*",
+    "@alchemy.run/vite-configs": "workspace:*",
     "@distilled.cloud/cloudflare": "workspace:*",
+    "@distilled.cloud/core": "workspace:*",
     "@domain-test/rules": "workspace:*",
     "@effect/platform-node": "catalog:",
     "@effect/sql-pg": "catalog:",
@@ -118,6 +144,7 @@
     "effect": "catalog:",
     "foldkit": "catalog:",
     "typescript": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
   "peerDependencies": {

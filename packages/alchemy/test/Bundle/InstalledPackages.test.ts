@@ -1,10 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Effect from "effect/Effect";
-import * as FileSystem from "effect/FileSystem";
-import * as Path from "effect/Path";
-import { strFromU8, unzipSync } from "fflate";
 import {
   hashPackageInstallIdentity,
   installPackages,
@@ -18,8 +14,12 @@ import {
   parsePackageRootFromSpecifier,
   resolveInstallTargets,
   resolvePackageInstallIdentity,
-} from "@/Bundle/InstalledPackages";
-import { zipCode } from "@/Util/zip";
+} from "alchemy/Bundle/InstalledPackages";
+import { zipCode } from "alchemy/Util/zip";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+import { strFromU8, unzipSync } from "fflate";
 
 const integrationEnabled =
   process.env.ALCHEMY_TEST_LAMBDA_EXTERNAL_PACKAGES === "1" &&

@@ -21,35 +21,37 @@ jobs:
     name: Build and publish to GitHub Packages
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
+      - uses: ./.github/actions/setup
         with:
-          cache: true
-          install: true
-          require-lockfile: true
+          pnpm-store: actions-cache
 
       - name: Resolve the fork version
         id: version
         run: |
+          set -euo pipefail
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            VERSION="${GITHUB_REF_NAME#v}"
+            version="${GITHUB_REF_NAME#v}"
           else
-            VERSION="$(node scripts/release/fork-next-version.ts)"
+            upstream="$(node -p 'require("./packages/alchemy/package.json").version')"
+            last="$(git ls-remote --tags --refs origin 'refs/tags/v*-fork.*' | sed -n 's/.*-fork\.\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)"
+            version="$upstream-fork.$(( ${last:-0} + 1 ))"
           fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Publishing $VERSION"
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Build release packages
+      - name: Stamp the fork version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          vp pm version "$VERSION" -- -r --filter './packages/*'
+          pnpm change check
+
+      - name: Build packages
         env:
           GOMEMLIMIT: 6GiB
           GOGC: "40"
-        run: pnpm build:pkg
+        run: vpr build:packages
 
       - name: Authenticate to GitHub Packages
         env:
@@ -67,6 +69,6 @@ jobs:
           git push origin "v$VERSION"
 
       - name: Publish to GitHub Packages
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: node scripts/release/fork-publish.ts "$VERSION"
+        run: >-
+          pnpm publish -r --filter './packages/*' --no-git-checks --tag latest
+          --config.pnpmfile="$GITHUB_WORKSPACE/scripts/release/fork.pnpmfile.mjs"

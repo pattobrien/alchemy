@@ -9,10 +9,11 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "build": "vite build",
+    "build": "vp build",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
@@ -30,7 +31,8 @@
     "@tailwindcss/vite": "catalog:",
     "@vercel/nft": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=24"

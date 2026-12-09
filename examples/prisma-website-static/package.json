@@ -9,12 +9,13 @@
   },
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev:site": "vite --host 127.0.0.1",
+    "build": "vp build",
+    "dev:site": "vp dev --host 127.0.0.1",
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "devDependencies": {
     "@alchemy.run/frontend-frameworks": "workspace:*",
@@ -25,7 +26,8 @@
     "alchemy": "workspace:*",
     "effect": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22"

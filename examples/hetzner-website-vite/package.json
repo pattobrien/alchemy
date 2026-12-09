@@ -10,13 +10,14 @@
   },
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "dev:vite": "vite",
-    "preview": "vite preview",
+    "build": "vp build",
+    "dev:vite": "vp dev",
+    "preview": "vp preview",
     "deploy": "alchemy deploy",
     "dev": "alchemy dev",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/drizzle": "workspace:*",
@@ -40,6 +41,7 @@
     "@vitejs/plugin-react": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

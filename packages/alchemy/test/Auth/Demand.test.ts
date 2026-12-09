@@ -9,15 +9,15 @@ import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { AuthProviderLayer, AuthProvidersLive, NeedsReauth } from "@/Auth/AuthProvider.ts";
+import { AuthProviderLayer, AuthProvidersLive, NeedsReauth } from "alchemy/Auth/AuthProvider";
 import {
   type CredentialDemand,
   type CredentialsRequired,
   demandCredentials,
   failCredentialsRequired,
-} from "@/Auth/Demand.ts";
-import { ProfileStore, ProfileStoreLive } from "@/Auth/Profile.ts";
-import { CredentialsUnavailable } from "@/Auth/Resolve.ts";
+} from "alchemy/Auth/Demand";
+import { ProfileStore, ProfileStoreLive } from "alchemy/Auth/Profile";
+import { CredentialsUnavailable } from "alchemy/Auth/Resolve";
 
 it.effect(
   "leaves all failures intact when no credentials are missing",

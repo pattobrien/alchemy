@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import { PlanTree } from "@/Cli/components/view/PlanView.tsx";
-import { formatPlanLines } from "@/Cli/LoggingCli.ts";
+import { PlanTree } from "alchemy/Cli/components/view/PlanView";
+import { formatPlanLines } from "alchemy/Cli/LoggingCli";
 /**
  * Local-vs-live mode indicators in the plan/deploy renderers.
  *
@@ -15,9 +15,9 @@ import { formatPlanLines } from "@/Cli/LoggingCli.ts";
  *   - mode-agnostic rows (no resolved mode) are never tagged
  *   - mode-switch replacements always show the transition (`local → live`)
  */
-import { formatModeNote, modeLabel } from "@/Cli/ModeTag.ts";
-import type { CRUD, Plan } from "@/Plan.ts";
-import type { ProviderMode } from "@/ProviderMode.ts";
+import { formatModeNote, modeLabel } from "alchemy/Cli/ModeTag";
+import type { CRUD, Plan } from "alchemy/Plan";
+import type { ProviderMode } from "alchemy/ProviderMode";
 
 describe("formatModeNote", { tags: ["unit", "local"] }, () => {
   test("mode-agnostic rows (no resolved mode) show nothing", () => {

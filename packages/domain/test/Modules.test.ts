@@ -1,9 +1,9 @@
-import * as Prove from "@alchemy.run/domain/Prove";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
+import * as Prove from "../src/Prove.ts";
 import { cases, sources } from "./conformance/modules.ts";
 
 // A file and the files it reads. `conformance/modules.ts` is the table: each

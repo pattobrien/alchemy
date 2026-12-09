@@ -12,10 +12,7 @@
     "./miniflare-module": "./src/miniflare/miniflare-module.ts"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "e2e": "bun run src/e2e/Cli.ts",
-    "typecheck": "bun run build"
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/cloudflare-runtime": "workspace:*",
@@ -29,6 +26,7 @@
     "@types/node": "catalog:",
     "rolldown": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

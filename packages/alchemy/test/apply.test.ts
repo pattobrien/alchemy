@@ -1,5 +1,30 @@
 import { assert, describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import { Action } from "alchemy/Action";
+import { adopt, AdoptPolicy, OwnedBySomeoneElse, Unowned, Unresolved } from "alchemy/AdoptPolicy";
+import { apply, DestroyError } from "alchemy/Apply";
+import { isResolved } from "alchemy/Diff";
+import * as ProviderLayer from "alchemy/Local/ProviderLayer";
+import * as Namespace from "alchemy/Namespace";
+import * as Output from "alchemy/Output";
+import * as Plan from "alchemy/Plan";
+import * as Provider from "alchemy/Provider";
+import { remote } from "alchemy/ProviderMode";
+import * as RemovalPolicy from "alchemy/RemovalPolicy";
+import { renamedFrom } from "alchemy/Rename";
+import { Cli } from "alchemy/Report";
+import { type LookupOfManagedResourceError, Resource } from "alchemy/Resource";
+import { Stack, make as makeStack } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import {
+  type ActionState,
+  type CreatingResourceState,
+  type ReplacedResourceState,
+  type ReplacingResourceState,
+  type ResourceState,
+  State,
+  StateStoreError,
+} from "alchemy/State";
 import { Data, Layer } from "effect";
 import * as ByteSize from "effect/ByteSize";
 import * as Cause from "effect/Cause";
@@ -11,31 +36,6 @@ import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import { Action } from "@/Action";
-import { adopt, AdoptPolicy, OwnedBySomeoneElse, Unowned, Unresolved } from "@/AdoptPolicy";
-import { apply, DestroyError } from "@/Apply";
-import { isResolved } from "@/Diff";
-import * as ProviderLayer from "@/Local/ProviderLayer";
-import * as Namespace from "@/Namespace.ts";
-import * as Output from "@/Output";
-import * as Plan from "@/Plan";
-import * as Provider from "@/Provider";
-import { remote } from "@/ProviderMode.ts";
-import * as RemovalPolicy from "@/RemovalPolicy.ts";
-import { renamedFrom } from "@/Rename.ts";
-import { Cli } from "@/Report.ts";
-import { type LookupOfManagedResourceError, Resource } from "@/Resource";
-import { Stack, make as makeStack } from "@/Stack";
-import { Stage } from "@/Stage";
-import {
-  type ActionState,
-  type CreatingResourceState,
-  type ReplacedResourceState,
-  type ReplacingResourceState,
-  type ResourceState,
-  State,
-  StateStoreError,
-} from "@/State";
 import {
   AliasedWidget,
   aliasedWidgetDeletes,

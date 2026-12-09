@@ -159,7 +159,7 @@ describe("Foldkit deployment targets", () => {
       // Add only a readiness notification, leaving the generated request handling intact.
       await fs.appendFile(
         servePath,
-        '\nserver.on("listening", () => console.log(server.address().port));\n',
+        '\nserver.on("listening", () => process.stdout.write(server.address().port + "\\n"));\n',
       );
       const child = spawn(process.execPath, [servePath], {
         env: { ...process.env, PORT: "0", HOST: "127.0.0.1" },

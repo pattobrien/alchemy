@@ -1,4 +1,11 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import * as Output from "alchemy/Output";
+import { ref as makeRef } from "alchemy/Ref";
+import type { ResourceLike } from "alchemy/Resource";
+import { Stack } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import { inMemoryState } from "alchemy/State/InMemoryState";
+import type { ResourceState } from "alchemy/State/ResourceState";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -7,13 +14,6 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
-import * as Output from "@/Output";
-import { ref as makeRef } from "@/Ref";
-import type { ResourceLike } from "@/Resource";
-import { Stack } from "@/Stack";
-import { Stage } from "@/Stage";
-import { inMemoryState } from "@/State/InMemoryState";
-import type { ResourceState } from "@/State/ResourceState";
 import { LookupTarget } from "./test.resources.ts";
 
 const provideState = <A, E, R>(effect: Effect.Effect<A, E, R>) =>

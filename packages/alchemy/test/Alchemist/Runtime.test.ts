@@ -4,11 +4,11 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
-import { Action } from "@/Action";
-import * as Alchemist from "@/Alchemist/index.ts";
-import { Stack } from "@/index.ts";
-import { inMemoryState } from "@/State/index.ts";
-import { ReadOnlyStateAccess, StateAccess, type StateAccessMode } from "@/State/State.ts";
+import { Action } from "alchemy/Action";
+import * as Alchemist from "alchemy/Alchemist";
+import { Stack } from "alchemy";
+import { inMemoryState } from "alchemy/State";
+import { ReadOnlyStateAccess, StateAccess, type StateAccessMode } from "alchemy/State/State";
 
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

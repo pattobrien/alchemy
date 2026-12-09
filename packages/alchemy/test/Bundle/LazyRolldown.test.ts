@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { exec } from "alchemy/Util/exec";
 import * as Effect from "effect/Effect";
 import { ChildProcess } from "effect/process";
-import { exec } from "@/Util/exec.ts";
 
 /**
  * Regression tests for #562: importing alchemy's CLI or provider modules

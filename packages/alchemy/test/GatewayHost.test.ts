@@ -1,12 +1,12 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { Building, makeHost, ProgramConfig, type SandboxOptions } from "alchemy/Gateway/Host";
+import * as Output from "alchemy/Output";
+import type { BaseRuntimeContext } from "alchemy/RuntimeContext";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Redacted from "effect/Redacted";
 import * as Ref from "effect/Ref";
-import { Building, makeHost, ProgramConfig, type SandboxOptions } from "@/Gateway/Host.ts";
-import * as Output from "@/Output.ts";
-import type { BaseRuntimeContext } from "@/RuntimeContext.ts";
 
 // ---------------------------------------------------------------------------
 // Where a value a program binds at deploy goes: onto its host, or onto the

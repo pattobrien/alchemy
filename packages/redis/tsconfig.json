@@ -1,11 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "scripts", "oxlint.config.ts", "vite.config.ts"],
   "compilerOptions": {
-    "composite": true,
-    "noEmit": false,
-    "outDir": "./lib",
-    "rootDir": "./src",
+    "noEmit": true,
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "target": "ESNext",

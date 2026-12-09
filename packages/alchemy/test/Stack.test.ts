@@ -9,15 +9,15 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as EffectExit from "effect/Exit";
 import * as Layer from "effect/Layer";
-import * as Alchemist from "@/Alchemist/index.ts";
-import * as Deploy from "@/Deploy.ts";
-import * as Destroy from "@/Destroy.ts";
-import * as Alchemy from "@/index.ts";
-import * as Output from "@/Output.ts";
-import * as Plan from "@/Plan.ts";
-import * as Stack from "@/Stack.ts";
-import { Stage } from "@/Stage.ts";
-import * as State from "@/State/index.ts";
+import * as Alchemist from "alchemy/Alchemist";
+import * as Deploy from "alchemy/Deploy";
+import * as Destroy from "alchemy/Destroy";
+import * as Alchemy from "alchemy";
+import * as Output from "alchemy/Output";
+import * as Plan from "alchemy/Plan";
+import * as Stack from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import * as State from "alchemy/State";
 import { TestLayers, TestResource } from "./test.resources.ts";
 
 // These tests are compile-time assertions: they verify that the

@@ -1,5 +1,5 @@
-import { forms, surface } from "@alchemy.run/domain/Prove/Surface";
 import { expect, it } from "@effect/vitest";
+import { forms, surface } from "../src/Prove/Surface.ts";
 import { type Group, groups } from "./conformance/cases.ts";
 import {
   type Block,

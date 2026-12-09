@@ -1,8 +1,8 @@
+import * as BetterAuthClient from "@alchemy.run/better-auth/Client";
 import { describe, expect, it } from "@alchemy.run/test";
 import { betterAuth } from "better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import * as Effect from "effect/Effect";
-import * as BetterAuthClient from "@/Client.ts";
 
 // A real Better Auth server, answering the client's requests in process.
 const server = betterAuth({
@@ -14,7 +14,10 @@ const server = betterAuth({
 
 const auth = BetterAuthClient.make({
   baseURL: "http://localhost:3000",
-  fetchOptions: { customFetchImpl: (input, init) => server.handler(new Request(input, init)) },
+  fetchOptions: {
+    customFetchImpl: (input: RequestInfo | URL, init?: RequestInit) =>
+      server.handler(new Request(input, init)),
+  },
 });
 
 describe("BetterAuthClient", { tags: ["unit"] }, () => {

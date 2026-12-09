@@ -1,0 +1,17 @@
+{
+  "name": "@alchemy.run/vite-configs",
+  "version": "0.0.0",
+  "private": true,
+  "bin": {
+    "alchemy-declarations": "./src/declarations.ts"
+  },
+  "type": "module",
+  "exports": {
+    "./pack": "./src/pack.ts"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsrs": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

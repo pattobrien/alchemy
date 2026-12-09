@@ -11,11 +11,11 @@
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
-    "build": "vite build",
-    "preview": "vite preview",
+    "build": "vp build",
+    "preview": "vp preview",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "workspace:*",
@@ -31,6 +31,7 @@
     "@types/bun": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vite-plugin-solid": "catalog:"
+    "vite-plugin-solid": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

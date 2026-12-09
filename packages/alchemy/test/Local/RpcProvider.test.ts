@@ -1,15 +1,15 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { AlchemyContext } from "alchemy/AlchemyContext";
+import * as Artifacts from "alchemy/Artifacts";
+import * as RpcProvider from "alchemy/Local/RpcProvider";
+import type { ProviderService } from "alchemy/Provider";
+import { Resource } from "alchemy/Resource";
+import { ResourceContext } from "alchemy/ResourceContext";
+import { Stack, type StackSpec } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
-import { AlchemyContext } from "@/AlchemyContext.ts";
-import * as Artifacts from "@/Artifacts.ts";
-import * as RpcProvider from "@/Local/RpcProvider.ts";
-import type { ProviderService } from "@/Provider.ts";
-import { Resource } from "@/Resource.ts";
-import { ResourceContext } from "@/ResourceContext.ts";
-import { Stack, type StackSpec } from "@/Stack.ts";
-import { Stage } from "@/Stage.ts";
 
 interface TestResource extends Resource<
   "Local.RpcProvider.Test",

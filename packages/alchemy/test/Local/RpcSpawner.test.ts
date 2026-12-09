@@ -1,5 +1,17 @@
 import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@alchemy.run/test";
+import { unwrapRpcHandlers } from "alchemy/Local/RpcSerialization";
+import type { RpcProxyApi } from "alchemy/Local/RpcServer";
+import { encodeSessionEnvironment, SESSION_ENV_PARAM } from "alchemy/Local/RpcServerEnvironment";
+import {
+  layerServer,
+  RpcSpawner,
+  spawnerLogsUrl,
+  parseSidecarLogLine,
+  type RpcSpawnPayload,
+} from "alchemy/Local/RpcSpawner";
+import { rpcSubpath } from "alchemy/Local/RpcToken";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import { newWebSocketRpcSession, type RpcStub } from "capnweb";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -12,18 +24,6 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import { unwrapRpcHandlers } from "@/Local/RpcSerialization.ts";
-import type { RpcProxyApi } from "@/Local/RpcServer.ts";
-import { encodeSessionEnvironment, SESSION_ENV_PARAM } from "@/Local/RpcServerEnvironment.ts";
-import {
-  layerServer,
-  RpcSpawner,
-  spawnerLogsUrl,
-  parseSidecarLogLine,
-  type RpcSpawnPayload,
-} from "@/Local/RpcSpawner.ts";
-import { rpcSubpath } from "@/Local/RpcToken.ts";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 import {
   assertPidExited,
   canOpenWebSocket,

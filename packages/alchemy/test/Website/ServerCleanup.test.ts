@@ -1,10 +1,10 @@
 import { expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import { noopSession } from "alchemy/Report";
+import { Server, ServerProviderLive } from "alchemy/Website/Server";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import { noopSession } from "@/Report";
-import { Server, ServerProviderLive } from "@/Website/Server";
 
 const { test } = Test.make({ providers: ServerProviderLive() });
 

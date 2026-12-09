@@ -8,7 +8,7 @@ import { Environment } from "@alchemy.run/railway/ProjectEnvironment";
  * tests pass it as `project:` so `stack.destroy()` cannot delete it.
  *
  * Named so `matchesAlchemyPhysicalName` still lists it (service `list()`
- * walks owned projects) and `pnpm nuke` can reclaim it.
+ * walks owned projects) and `vp run @alchemy.run/stacks#nuke` can reclaim it.
  */
 import { Query } from "@distilled.cloud/core/query";
 import { GraphQLLive, Railway } from "@distilled.cloud/railway";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it } from "vite-plus/test";
 import ignore, { isPathValid } from "../src/ignore.ts";
 
 describe("ignore v7.0.5 options and public methods", () => {

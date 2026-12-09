@@ -105,7 +105,7 @@ export const from = (source: PipeSource, options: PipeSourceOptions = {}): PipeB
 // self-recursive `makePipeBuilder` (TS5088 "cyclic structure which cannot be
 // trivially serialized" on `from`), so the builder type is written out here.
 // To revert, drop this interface and the `PipeBuilder` annotations on `from`
-// and `makePipeBuilder`, and check that `pnpm exec tsrs -b` emits
+// and `makePipeBuilder`, and check that `vp run build` emits
 // declarations for `packages/aws` without TS5088.
 /**
  * The fluent pipe builder returned by {@link from}. Narrow it with

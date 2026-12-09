@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { Artifacts, cached, createArtifactStore, makeScopedArtifacts } from "alchemy/Artifacts";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
-import { Artifacts, cached, createArtifactStore, makeScopedArtifacts } from "@/Artifacts";
 
 const withArtifacts = <A, E>(effect: Effect.Effect<A, E, Artifacts>) =>
   effect.pipe(Effect.provideService(Artifacts, makeScopedArtifacts(createArtifactStore(), "R")));

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@alchemy.run/test";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
-import { Callbacks } from "@/Callback.ts";
-import { createHostRuntimeContext } from "@/Runtime/Process.ts";
-import { RuntimeContext } from "@/RuntimeContext.ts";
-import { type CallbackStorage, storageCallbacks } from "@/Workers/StorageCallbacks.ts";
+import { Callbacks } from "alchemy/Callback";
+import { createHostRuntimeContext } from "alchemy/Runtime/Process";
+import { RuntimeContext } from "alchemy/RuntimeContext";
+import { type CallbackStorage, storageCallbacks } from "alchemy/Workers/StorageCallbacks";
 
 /** An instance's storage, in memory, and the time its one alarm is set for. */
 const makeInstance = () => {

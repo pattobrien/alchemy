@@ -1,5 +1,40 @@
 import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
+import { Action } from "alchemy/Action";
+import { adopt, AdoptPolicy, Unowned } from "alchemy/AdoptPolicy";
+import { AuthProviders } from "alchemy/Auth/AuthProvider";
+import { dedupeBindings, isResolved } from "alchemy/Diff";
+import { onEvent, type Event } from "alchemy/Events";
+import type { Input, InputProps } from "alchemy/Input";
+import * as Namespace from "alchemy/Namespace";
+import * as Output from "alchemy/Output";
+import * as Plan from "alchemy/Plan";
+import {
+  type DeclarationCycleError,
+  type RefCycleError,
+  UnsatisfiedResourceCycle,
+} from "alchemy/Plan";
+import * as Provider from "alchemy/Provider";
+import { remote } from "alchemy/ProviderMode";
+import * as RemovalPolicy from "alchemy/RemovalPolicy";
+import { renamedFrom } from "alchemy/Rename";
+import {
+  type LookupNotFoundError,
+  type LookupNotSupportedError,
+  Resource,
+  type ResourceBinding,
+} from "alchemy/Resource";
+import { packEnvValue } from "alchemy/RuntimeContext";
+import * as Stack from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
+import {
+  InMemoryService,
+  inMemoryState,
+  State,
+  type ResourceState,
+  type ResourceStatus,
+} from "alchemy/State";
+import { hashInput } from "alchemy/Util/sha256";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -10,37 +45,6 @@ import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
-import { Action } from "@/Action";
-import { adopt, AdoptPolicy, Unowned } from "@/AdoptPolicy";
-import { AuthProviders } from "@/Auth/AuthProvider.ts";
-import { dedupeBindings, isResolved } from "@/Diff";
-import { onEvent, type Event } from "@/Events.ts";
-import type { Input, InputProps } from "@/Input";
-import * as Namespace from "@/Namespace.ts";
-import * as Output from "@/Output";
-import * as Plan from "@/Plan";
-import { type DeclarationCycleError, type RefCycleError, UnsatisfiedResourceCycle } from "@/Plan";
-import * as Provider from "@/Provider";
-import { remote } from "@/ProviderMode.ts";
-import * as RemovalPolicy from "@/RemovalPolicy.ts";
-import { renamedFrom } from "@/Rename.ts";
-import {
-  type LookupNotFoundError,
-  type LookupNotSupportedError,
-  Resource,
-  type ResourceBinding,
-} from "@/Resource";
-import { packEnvValue } from "@/RuntimeContext.ts";
-import * as Stack from "@/Stack";
-import { Stage } from "@/Stage";
-import {
-  InMemoryService,
-  inMemoryState,
-  State,
-  type ResourceState,
-  type ResourceStatus,
-} from "@/State";
-import { hashInput } from "@/Util/sha256";
 import {
   AliasedWidget,
   aliasedWidgetProvider,

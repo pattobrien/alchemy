@@ -52,7 +52,7 @@ Run the offline tests and the real SDK authentication-rejection test from the
 repository root:
 
 ```sh
-pnpm test:integration test/1password
+vp run @alchemy.run/integration-tests#test test/1password
 ```
 
 Live tests are opt-in and read-only. Create an Environment containing

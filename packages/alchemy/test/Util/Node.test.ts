@@ -1,7 +1,7 @@
 import * as NodeNet from "node:net";
 import { describe, expect, test } from "@alchemy.run/test";
+import { findAvailablePort, isRegisterHooksSupported, nodeLoaderArgs } from "alchemy/Util/Node";
 import * as Effect from "effect/Effect";
-import { findAvailablePort, isRegisterHooksSupported, nodeLoaderArgs } from "@/Util/Node";
 
 describe("Node utilities", { tags: ["unit", "local"] }, () => {
   test("module hooks are supported from 22.22.3, 24.11.1, 25.1 and 26", () => {

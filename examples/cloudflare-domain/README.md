@@ -31,7 +31,7 @@ The stack needs Cloudflare, Stripe (test mode) and Axiom credentials: an alchemy
 
 ```sh
 pnpm deploy            # or: pnpm dev, to run it locally
-pnpm test:integ        # deploy, drive it, destroy it
+pnpm test:live         # deploy, drive it, destroy it
 ```
 
 Traces land in `bank-<stage>-traces` in Axiom: one trace per click, from the app's command through every policy and Durable Object it reaches. See [Observability](https://alchemy.run/domain/observability).

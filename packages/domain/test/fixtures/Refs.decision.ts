@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 import { countOf, nameOf, partsOf, versionOf } from "./refs.ts";
 
 const Amount = Schema.Int.check(Schema.isGreaterThan(0));

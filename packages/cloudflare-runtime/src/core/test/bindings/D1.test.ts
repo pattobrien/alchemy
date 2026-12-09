@@ -251,8 +251,8 @@ function utf8Encode(value: string): Uint8Array {
 
 function throwCause<T>(promise: Promise<T>): Promise<T> {
   return promise.catch((error) => {
-    assert.strictEqual(error.message, "D1_ERROR");
     assert.notStrictEqual(error.cause, undefined);
+    assert.strictEqual(error.message, `D1_ERROR: ${error.cause.message}`);
     throw error.cause;
   });
 }

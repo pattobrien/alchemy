@@ -1,8 +1,8 @@
 import { expect, test } from "@alchemy.run/test";
+import { sha256 } from "alchemy/Util/sha256";
+import { zipCode, zipFiles } from "alchemy/Util/zip";
 import * as Effect from "effect/Effect";
 import { strFromU8, unzipSync } from "fflate";
-import { sha256 } from "@/Util/sha256";
-import { zipCode, zipFiles } from "@/Util/zip";
 
 test(
   "zipCode is deterministic for identical inputs",

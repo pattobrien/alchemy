@@ -1,11 +1,11 @@
 import { expect, it } from "@alchemy.run/test";
+import { onEvent } from "alchemy/Events";
+import * as Nuke from "alchemy/Nuke";
+import type { ProviderService } from "alchemy/Provider";
 import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import { onEvent } from "@/Events.ts";
-import * as Nuke from "@/Nuke.ts";
-import type { ProviderService } from "@/Provider.ts";
 
 it.effect(
   "reports each deletion before a slow coordinated pass finishes",

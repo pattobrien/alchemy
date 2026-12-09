@@ -1,8 +1,8 @@
-import { Story } from "@alchemy.run/domain/Story";
-import * as Verify from "@alchemy.run/domain/Verify";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import { Story } from "../src/Story.ts";
+import * as Verify from "../src/Verify.ts";
 import {
   Careless,
   CarelessApi,

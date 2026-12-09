@@ -1,12 +1,12 @@
 import * as NodeFs from "node:fs/promises";
 import { assert, describe, expect, it, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Bundle from "alchemy/Bundle/Bundle";
+import { RAW_RE, rawPlugin, splitFileAndPostfix } from "alchemy/Bundle/RawPlugin";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Predicate from "effect/Predicate";
-import * as Bundle from "@/Bundle/Bundle";
-import { RAW_RE, rawPlugin, splitFileAndPostfix } from "@/Bundle/RawPlugin";
 
 layer(NodeServices.layer)("Bundle.build with rawPlugin", (it) => {
   it.effect(

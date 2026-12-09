@@ -75,7 +75,7 @@ When the provider already exists (a PR in progress, or a package on
 1. Merge `origin/main` into the branch and type-check the package (see
    **Branch, checkpoints, and PRs**).
 2. Run every check in [review.md](review.md) against the code as it is,
-   and port `scripts/audit-service.ts` (step 2) to get per-service
+   and port `packages/aws/scripts/audit-service.ts` (step 2) to get per-service
    operation coverage.
 3. Rebuild `INDEX.md` from the results: one row per missing resource,
    binding, runtime form, event source, workflow engine, website
@@ -140,16 +140,16 @@ Coordinator duties during a long run:
   the whole skill and review.md before the next wave. Add an index row for
   every new deliverable, then build those rows and run review.md with a
   fresh reviewer.
-- `pnpm exec tsrs -b` reads distilled's built declarations (`lib/`), while
+- `vp run typecheck` reads distilled's built declarations (`lib/`), while
   the test runner reads its `src/`. After distilled patches or a pin bump,
   rebuild that package before the type check, or new error types show up
   as false type errors.
 - After merging `main`, type-check the provider package on its own first
-  (`cd packages/<provider> && pnpm exec tsrs -b`), then the workspace. A
+  (`vp run @alchemy.run/<provider>#build && vp run @alchemy.run/<provider>#typecheck`), then the workspace. A
   newer distilled pin is the usual break: a shape that became open
   (`[key: string]: unknown`) or a renamed error tag.
 - Commit with the repo's hooks. If signing or a hook hangs, ask the user;
-  if they approve skipping it, run `pnpm exec oxfmt` yourself and say the
+  if they approve skipping it, run `vp fmt` yourself and say the
   commits are unsigned.
 
 ## Step 0 — get credentials first
@@ -255,7 +255,7 @@ lifecycle-to-operation mapping, bindings, testability, and priority.
 committed record of scope is the overview page below.
 
 Each catalog file also lists **every operation** in the service module,
-classified the way `scripts/audit-service.ts` classifies AWS:
+classified the way `packages/aws/scripts/audit-service.ts` classifies AWS:
 
 | Category | Meaning | Becomes |
 | --- | --- | --- |
@@ -266,7 +266,7 @@ classified the way `scripts/audit-service.ts` classifies AWS:
 
 Read operations a user calls at runtime (get an item, list objects,
 describe a queue's depth) are bindings even when a lifecycle uses them
-too. Port `scripts/audit-service.ts` to the provider before the first
+too. Port `packages/aws/scripts/audit-service.ts` to the provider before the first
 wave (it reads the distilled module and the package and prints the gaps),
 and run it per service at every wave boundary.
 
@@ -330,8 +330,8 @@ Declare it in `package.json`:
 "alchemy": { "contributes": ["@alchemy.run/<provider>/Contributions"] }
 ```
 
-Never hand-edit `exports`. Run `pnpm exports:sync` after adding or
-removing a service directory; CI runs `pnpm exports:check`. Modules other
+Never hand-edit `exports`. Run `vp run build` in the package after adding or
+removing a service directory; CI fails when the build changes a committed `package.json`. Modules other
 packages must not import are named `internal.ts` or live under
 `internal/`. Dependencies: `@distilled.cloud/<pkg>` and
 `@distilled.cloud/core` are `dependencies`; `alchemy` and `effect` are
@@ -343,7 +343,7 @@ full list by grepping for an existing package (`git grep -il hetzner --
 ':!packages/hetzner' ':!submodules' ':!examples'`); at the time of
 writing it is:
 
-- `package.json` — the `build:pkg` filter list and a root
+- `package.json` — a root
   `@alchemy.run/<provider>` devDependency (the CLI finds `Contributions`
   through the project's dependencies);
 - `tsconfig.json` — project references to the package and its distilled
@@ -352,14 +352,14 @@ writing it is:
   package, its distilled package, and the project reference;
 - `.github/workflows/pkg.yml` — the `@alchemy.run[Collapsed]` group;
 - `.gitignore` — `!packages/<provider>/src/globals.d.ts`;
-- `stacks/nuke.ts` — `<Provider>.providers()`;
-- `scripts/with-fake-profiles.sh` — fake CI credentials;
-- `scripts/generate-api-reference.ts` and `scripts/fix-api-jsdocs.ts` —
-  the package's `src` root and provider prefix;
+- `stacks/src/nuke.ts` — `<Provider>.providers()`;
+- `packages/integration-tests/scripts/with-fake-profiles.ts` — fake CI credentials;
+- `scripts/generate-api-reference.ts` — the package's `src` root and provider prefix;
+- `packages/<provider>/oxlint.config.ts` (the `apiDocs` rule on its `src`) and its import in the root `oxlint.config.ts`;
 - `packages/integration-tests/test/Bundle/ProviderBootstraps.test.ts` —
   every `Bootstrap` the package ships;
 - `website/astro.config.ts`, `website/src/components/ProviderDirectory.astro`,
-  `website/scripts/generate-llms-txt.ts`, and
+  `website/src/llms.ts`, and
   `website/src/content/docs/<provider>/` (`index.mdx`, `setup.mdx`) —
   sidebar, directory card, llms.txt, overview, and setup page.
 
@@ -387,7 +387,7 @@ If `providers()` wires hundreds of resources, memoize it
 (`let cached; export const providers = () => (cached ??= make())`) and keep
 nested `Layer.mergeAll` groups of about 90; an unmemoized collection
 rebuilds every layer per call and runs the test process out of memory.
-`pnpm lint:providers` fails when a `providers()` layer leaks an `unknown`
+`vp run typecheck` fails on the package's `test/types/Providers.ts` when a `providers()` layer leaks an `unknown`
 requirement.
 
 ## Step 4 — resources
@@ -465,7 +465,7 @@ Read/Write/ReadWrite services from `AGENTS.md` on top of the per-operation ones.
 Least privilege depends on the cloud's permission model:
 
 - **Per-action permissions** (AWS IAM): grant the operation's actions on
-  the resource ARN, as `scripts/audit-service.ts` checks.
+  the resource ARN, as `packages/aws/scripts/audit-service.ts` checks.
 - **Role-based** (GCP IAM, Azure RBAC): grant the smallest predefined
   role that covers the operation, on the resource, never the project or
   subscription. If the smallest predefined role covers much more than the
@@ -718,7 +718,7 @@ verification through distilled, typed wait-until-gone). Run with the
 profile from step 0:
 
 ```sh
-pnpm test:integration test/<Provider>/<Service>/<Resource>.test.ts --profile testing --retry 0
+vp run @alchemy.run/integration-tests#test test/<Provider>/<Service>/<Resource>.test.ts --profile testing --retry 0
 ```
 
 What a test must prove:
@@ -756,7 +756,7 @@ costs. Run them only after the user says so.
 
 Scarce account quotas (networks, clusters, IP addresses) are shared with a
 semaphore in a test helper, or moved to less-used regions. The suite still
-runs in one process: `pnpm test:integration test/<Provider> --profile testing`.
+runs in one process: `vp run @alchemy.run/integration-tests#test test/<Provider> --profile testing`.
 
 Unblock account prerequisites in the dedicated test account yourself as
 soon as a test hits them. Request quota increases and register preview
@@ -880,7 +880,7 @@ that asserts the response comes through the CDN (a cache header, or the
 CDN hostname) and that a server-rendered route hits the function; a
 `<Framework>.local.test.ts` for `alchemy dev`; and a shared
 `PropSurface.test.ts`. It also gets an `examples/<provider>-website-<framework>`
-example listed in `scripts/test-examples.ts`, and a page under
+example listed in `packages/integration-tests/scripts/test-examples.ts`, and a page under
 `website/src/content/docs/<provider>/frontend/`.
 
 ## Step 8 — close the loop
@@ -903,7 +903,7 @@ with `pnpm patches:audit`, and ship them as a distilled PR, then bump the
 pin (step 1).
 
 After a full run, list what is still alive in the test account
-(`pnpm nuke --dry-run --profile testing --include <Provider>.*` or the
+(`vp run @alchemy.run/stacks#nuke --dry-run --profile testing --include <Provider>.*` or the
 provider's list calls). A green test that
 leaves resources behind is a provider bug.
 
@@ -919,15 +919,15 @@ counts, so they can see what was checked without re-reviewing by hand.
   [docs.md](docs.md#api-reference-jsdoc): runtimes as complete as
   `AWS.Lambda.Function`, fat-head resources as complete as S3 Bucket or
   R2 Bucket, and a creation example plus replacement cautions for the
-  long tail. Then run `pnpm docs:check-jsdoc` and `pnpm docs:gen`.
+  long tail. Then run `vp lint -c vite.lint-plugins.config.ts` and `vp run website#build`.
 - The hand-written hub at `website/src/content/docs/<provider>/`, built
   to [docs.md](docs.md): the AWS hub's structure (Overview, Setup, a
   five-part tutorial, sections by concern), code taken from tested
   examples, and the voice rules there. A hub of loose "guides" that walk
   the examples is not done; GCP's had to be rebuilt.
 - The example set described under **Examples** below.
-- Type-check with `pnpm exec tsrs -b`, run `pnpm exports:check` and
-  `pnpm lint:providers`, and format with `pnpm exec oxfmt`.
+- Type-check with `vp run typecheck` (it covers `test/types/Providers.ts`), run
+  `vp run --filter "{packages/*}..." build` and `git diff --exit-code -- 'packages/*/package.json'`, and format with `vp fmt`.
 - Open the alchemy PR per **Pull Request Conventions**, linking the
   distilled PRs it depends on. The description shows the provider's DX,
   not a list of what was built:
@@ -1002,7 +1002,7 @@ workspace project with the layout of `examples/gcp-pubsub-worker`:
   `test/dev.test.ts`.
 
 Register every example in the root `tsconfig.json` references and in
-`scripts/test-examples.ts`, and run its test against the testing profile
+`packages/integration-tests/scripts/test-examples.ts`, and run its test against the testing profile
 before you call it done. Track examples as rows in `INDEX.md` like any
 other deliverable.
 

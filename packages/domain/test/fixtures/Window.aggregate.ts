@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 export class WindowReset extends Domain.Event("WindowReset", { bucket: Schema.Int }) {}
 

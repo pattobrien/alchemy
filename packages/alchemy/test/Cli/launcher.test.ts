@@ -1,11 +1,11 @@
 import { spawn } from "node:child_process";
 import { describe, expect, it } from "@alchemy.run/test";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as Stream from "effect/Stream";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 import { nodePath, nodeSupportsDevMode } from "../nodeProbe.ts";
 
 // Use the published bin layout but replace the entry with a real progress

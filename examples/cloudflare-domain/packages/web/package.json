@@ -10,9 +10,10 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "test": "vitest run"
+    "dev": "vp dev",
+    "build": "vp build",
+    "test": "vitest run",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/domain": "workspace:*",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   }
 }

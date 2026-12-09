@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@alchemy.run/test";
-import { isLoopbackHost } from "@/Local/DockerHostGateway";
+import { isLoopbackHost } from "alchemy/Local/DockerHostGateway";
 
 describe("Docker loopback hosts", { tags: ["unit", "local"] }, () => {
   it("recognizes loopback and localhost-looking hosts", () => {

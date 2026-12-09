@@ -1,9 +1,9 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@alchemy.run/test";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Effect from "effect/Effect";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as Stream from "effect/Stream";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 import { nodePath, nodeSupportsDevMode } from "../nodeProbe.ts";
 
 const fixture = fileURLToPath(new URL("./fixtures/stdio-teardown.ts", import.meta.url));

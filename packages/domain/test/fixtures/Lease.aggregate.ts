@@ -1,9 +1,9 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 /** How long a renewal adds. */
 const TERM = Duration.days(30);

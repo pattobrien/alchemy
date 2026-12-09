@@ -486,7 +486,9 @@ class RuleManager {
   }
 
   // @param {Array<string> | string | Ignore} pattern
-  add(pattern: string | Ignore | PatternParams | readonly (string | Ignore)[]): boolean {
+  add(
+    pattern: string | Ignore | PatternParams | readonly (string | Ignore | PatternParams)[],
+  ): boolean {
     this._added = false;
 
     const patterns: readonly (string | Ignore | PatternParams)[] = isString(pattern)
@@ -625,7 +627,9 @@ class Ignore {
     this._testCache = Object.create(null);
   }
 
-  add(pattern: string | Ignore | readonly (string | Ignore)[] | PatternParams): this {
+  add(
+    pattern: string | Ignore | readonly (string | Ignore | PatternParams)[] | PatternParams,
+  ): this {
     if (this._rules.add(pattern)) {
       // Some rules have just added to the ignore,
       //   making the behavior changed,
@@ -805,7 +809,11 @@ export interface IgnoreOptions {
 
 export interface IgnoreInstance {
   add(
-    patterns: string | IgnoreInstance | readonly (string | IgnoreInstance)[] | PatternParams,
+    patterns:
+      | string
+      | IgnoreInstance
+      | readonly (string | IgnoreInstance | PatternParams)[]
+      | PatternParams,
   ): this;
   filter(pathnames: readonly Pathname[]): Pathname[];
   createFilter(): (pathname: Pathname) => boolean;

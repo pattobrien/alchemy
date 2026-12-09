@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "typecheck": "tsrs --noEmit"
+  },
   "devDependencies": {
     "@alchemy.run/agent37": "workspace:*",
     "@alchemy.run/archil": "workspace:*",
@@ -27,9 +30,11 @@
     "@alchemy.run/railway": "workspace:*",
     "@alchemy.run/stripe": "workspace:*",
     "@alchemy.run/turso": "workspace:*",
+    "@effect/platform-node": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "alchemy": "workspace:*",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "vite-plus": "catalog:"
   }
 }

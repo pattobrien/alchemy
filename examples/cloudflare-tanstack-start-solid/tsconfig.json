@@ -21,11 +21,5 @@
     },
     "noEmit": true,
     "types": ["bun", "vite/client", "@cloudflare/workers-types"]
-  },
-  "references": [
-    {
-      "path": "../../packages/alchemy/tsconfig.json"
-    },
-    { "path": "../../packages/cloudflare/tsconfig.json" }
-  ]
+  }
 }

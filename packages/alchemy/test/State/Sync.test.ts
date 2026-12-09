@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { InMemoryService, syncState, type ResourceState, type StateService } from "alchemy/State";
 import * as Effect from "effect/Effect";
-import { InMemoryService, syncState, type ResourceState, type StateService } from "@/State";
 
 describe("syncState", { tags: ["unit", "local"] }, () => {
   it.effect("copies source resources and overwrites matching destination resources", () =>

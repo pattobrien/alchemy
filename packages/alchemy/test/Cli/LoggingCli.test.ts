@@ -1,11 +1,11 @@
 import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it, test } from "@alchemy.run/test";
+import { LoggingCli, formatPlanLines } from "alchemy/Cli/LoggingCli";
+import { Cli } from "alchemy/Report";
+import { PlatformServices } from "alchemy/Util/PlatformServices";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { LoggingCli, formatPlanLines } from "@/Cli/LoggingCli.ts";
-import { Cli } from "@/Report.ts";
-import { PlatformServices } from "@/Util/PlatformServices.ts";
 import { createNode, deleteNode, planWith, replaceNode, updateNode } from "./PlanTestNodes.ts";
 
 /**

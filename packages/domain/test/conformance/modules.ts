@@ -23,7 +23,7 @@ export const files: Readonly<Record<string, string>> = {
     `export class Fault extends Data.TaggedError("Fault")<{ readonly n: number }> {}`,
     `export class Point extends Data.Class<{ readonly x: number }> {}`,
     `import * as Schema from "effect/Schema";`,
-    `import * as Domain from "@alchemy.run/domain";`,
+    `import * as Domain from "../../../src/index.ts";`,
     `export class Boxed extends Schema.Class<Boxed>("Boxed")({ n: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 5 })), text: Schema.declare((u): u is string => typeof u === "string") }) {}`,
     `export class Pinged extends Domain.Event("Pinged", { n: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 5 })) }) {}`,
     `export const Digit = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 9 }));`,
@@ -249,7 +249,7 @@ export const cases: ReadonlyArray<Case> = [
 export const aggregate = (): string =>
   [
     "// @ts-nocheck",
-    `import * as Domain from "@alchemy.run/domain";`,
+    `import * as Domain from "../../../src/index.ts";`,
     `import * as Data from "effect/Data";`,
     `import * as Schema from "effect/Schema";`,
     ...imports,

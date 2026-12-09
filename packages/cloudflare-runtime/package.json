@@ -704,12 +704,6 @@
       "worker": "./src/rolldown/plugin.ts",
       "import": "./dist/rolldown/plugin.js"
     },
-    "./rolldown/plugins": {
-      "types": "./dist/rolldown/plugins/index.d.ts",
-      "bun": "./src/rolldown/plugins/index.ts",
-      "worker": "./src/rolldown/plugins/index.ts",
-      "import": "./dist/rolldown/plugins/index.js"
-    },
     "./rolldown/export-types": {
       "types": "./dist/rolldown/export-types.d.ts",
       "bun": "./src/rolldown/export-types.ts",
@@ -721,6 +715,12 @@
       "bun": "./src/rolldown/options.ts",
       "worker": "./src/rolldown/options.ts",
       "import": "./dist/rolldown/options.js"
+    },
+    "./rolldown/plugins": {
+      "types": "./dist/rolldown/plugins/index.d.ts",
+      "bun": "./src/rolldown/plugins/index.ts",
+      "worker": "./src/rolldown/plugins/index.ts",
+      "import": "./dist/rolldown/plugins/index.js"
     },
     "./rolldown/utils": {
       "types": "./dist/rolldown/utils.d.ts",
@@ -740,15 +740,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "clean": "rm -rf dist",
-    "test": "vitest run",
-    "test:rolldown": "vitest run --project rolldown",
-    "test:core": "vitest run --project core",
-    "test:vite": "vitest run --project vite",
-    "test:workers-shared": "vitest run --project 'workers-shared-*'",
-    "test:workflows-shared": "vitest run --project workflows-shared",
+    "dev": "vp pack --watch",
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
@@ -788,7 +780,8 @@
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
-    "vitest": "catalog:cloudflare-test-compat",
+    "vite-plus": "catalog:",
+    "vitest": "catalog:",
     "ws": "catalog:"
   },
   "peerDependencies": {
@@ -814,10 +807,23 @@
     }
   },
   "inlinedDependencies": {
-    "capnp-es": "0.0.14",
-    "capnweb": "0.8.0",
-    "effect": "catalog:effect",
-    "http-cache-semantics": "4.2.0",
-    "postal-mime": "2.7.5"
+    "@nodable/entities": "3.1.0",
+    "@sentry/core": "8.9.2",
+    "@sentry/utils": "8.9.2",
+    "@voidzero-dev/vite-plus-core": "8.4.0",
+    "anynum": "1.0.1",
+    "capnweb": "0.12.0",
+    "effect": "4.2.0",
+    "fast-xml-builder": "1.3.0",
+    "fast-xml-parser": "5.11.2",
+    "heap-js": "2.7.1",
+    "http-cache-semantics": "4.3.0",
+    "is-unsafe": "2.0.0",
+    "itty-time": "2.0.2",
+    "path-expression-matcher": "1.6.2",
+    "postal-mime": "2.7.5",
+    "strnum": "2.5.1",
+    "toucan-js": "4.1.1",
+    "xml-naming": "0.3.0"
   }
 }

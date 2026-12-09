@@ -2,8 +2,8 @@ import { describe, expect, test } from "@alchemy.run/test";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
-import { makeBucketState, type BucketObjects } from "@/State/BucketState.ts";
-import { ReadOnlyStateAccess } from "@/State/State.ts";
+import { makeBucketState, type BucketObjects } from "alchemy/State/BucketState";
+import { ReadOnlyStateAccess } from "alchemy/State/State";
 
 /** A bucket held in memory, with versioned conditional writes. */
 const memoryObjects = (): BucketObjects => {

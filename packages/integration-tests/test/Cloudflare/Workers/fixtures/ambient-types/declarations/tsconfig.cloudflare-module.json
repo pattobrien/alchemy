@@ -18,9 +18,5 @@
       "alchemy/*": ["../../../../../../../alchemy/lib/*.d.ts"],
       "@alchemy.run/cloudflare": ["../../../../../../../cloudflare/lib/index.d.ts"]
     }
-  },
-  "references": [
-    { "path": "../../../../../../../alchemy/tsconfig.json" },
-    { "path": "../../../../../../../cloudflare/tsconfig.json" }
-  ]
+  }
 }
