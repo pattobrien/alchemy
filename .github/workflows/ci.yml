@@ -59,7 +59,7 @@ jobs:
         timeout-minutes: 5
       - run: vpr alchemy#test test/Cli/launcher.test.ts test/Cli/exitCodes.test.ts --retry 0 --concurrency 1
         timeout-minutes: 4
-      - run: vpr @alchemy.run/integration-tests#test test/Domain --retry 0
+      - run: vpr @alchemy.run/integration-tests#test test/Domain --retry 0 --concurrency 8
         timeout-minutes: 4
       - run: vpr @alchemy.run/integration-tests#test test/Cli/ProviderCheckEnv.test.ts --retry 0 --concurrency 1
         timeout-minutes: 2
