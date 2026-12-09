@@ -5,12 +5,12 @@ import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as HttpEffect from "effect/http/HttpEffect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
-import { safeHttpEffect } from "@/Http";
-import { makeFetchRpcStub } from "@/Rpc";
-import { createHostRuntimeContext } from "@/Runtime/Process";
-import { RuntimeContext } from "@/RuntimeContext";
-import { serveSandboxAgent } from "@/SandboxAgent";
-import { makeSandboxAgentClient, type SandboxAgentRpc } from "@/SandboxAgentClient";
+import { safeHttpEffect } from "alchemy/Http";
+import { makeFetchRpcStub } from "alchemy/Rpc";
+import { createHostRuntimeContext } from "alchemy/Runtime/Process";
+import { RuntimeContext } from "alchemy/RuntimeContext";
+import { serveSandboxAgent } from "alchemy/SandboxAgent";
+import { makeSandboxAgentClient, type SandboxAgentRpc } from "alchemy/SandboxAgentClient";
 
 const token = "test-token";
 
