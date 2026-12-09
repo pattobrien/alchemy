@@ -1,16 +1,11 @@
+import { alchemyTest } from "@alchemy.run/vite-configs/pack";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   test: { include: [] },
   run: {
     tasks: {
-      test: {
-        command: "alchemy-test",
-        cache: false,
-        dependsOn: [
-          { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
-        ],
-      },
+      test: alchemyTest(),
       "test:aws:floci": {
         command: "node scripts/test-aws-floci.ts",
         cache: false,

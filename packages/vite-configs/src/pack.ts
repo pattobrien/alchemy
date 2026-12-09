@@ -149,3 +149,41 @@ export const libraryTypecheck = (projects: ReadonlyArray<string> = []): TaskDefi
   dependsOn: ["build", dependencyBuilds],
   cache: { input: [{ auto: true }, "!.alchemy/**"], output: [] },
 });
+
+const workspace = (pattern: string) => ({ pattern, base: "workspace" as const });
+
+export const alchemyTest = (): TaskDefinition => ({
+  command: "alchemy-test",
+  dependsOn: [dependencyBuilds],
+  cache: {
+    env: [
+      "FAST",
+      "NO_DESTROY",
+      "ALCHEMY_PROFILE",
+      "ALCHEMY_STAGE",
+      "ALCHEMY_TEST_*",
+      "*_TEST",
+      "*_TEST_*",
+    ],
+    untrackedEnv: ["*"],
+    input: [
+      "test/**",
+      ...[
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        ".pnpmfile.mjs",
+        ".node-version",
+        "patches/**",
+        "packages/*/package.json",
+        "packages/*/tsconfig.json",
+        "packages/*/bin/**",
+        "packages/*/src/**",
+        "!packages/*/src/**/.cache/**",
+        "submodules/distilled/packages/*/package.json",
+        "submodules/distilled/packages/*/src/**",
+      ].map(workspace),
+    ],
+    output: [],
+  },
+});

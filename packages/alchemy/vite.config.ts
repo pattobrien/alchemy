@@ -1,5 +1,5 @@
 import {
-  dependencyBuilds,
+  alchemyTest,
   libraryBuild,
   libraryPack,
   libraryTypecheck,
@@ -13,11 +13,7 @@ export default defineConfig({
     tasks: {
       build: libraryBuild(),
       typecheck: libraryTypecheck(),
-      test: {
-        command: "alchemy-test",
-        cache: false,
-        dependsOn: [dependencyBuilds],
-      },
+      test: alchemyTest(),
     },
   },
 });
