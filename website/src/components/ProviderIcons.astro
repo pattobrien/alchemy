@@ -27,7 +27,7 @@ const {
 } = Astro.props;
 
 const icons = names
-  .map((name) => ({ name, body: TAB_ICONS[name] }))
+  .map((name) => ({ name, body: TAB_ICONS[name]?.body }))
   .filter((i): i is { name: string; body: string } => Boolean(i.body));
 ---
 

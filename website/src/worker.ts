@@ -1,4 +1,5 @@
 import type { WorkerEnv } from "../alchemy.run.ts";
+import referenceRedirects from "./generated/reference-redirects.json";
 import { referenceDestination } from "./reference-links.ts";
 import { SOCIAL_REDIRECTS } from "./social-redirects.ts";
 
@@ -279,7 +280,7 @@ const REDIRECTS: Record<string, string> = {
 const resolveRedirect = (url: URL): string | undefined => {
   const social = SOCIAL_REDIRECTS[url.pathname.replace(/\/$/, "")];
   if (social) return social;
-  const reference = referenceDestination(url.pathname + url.search);
+  const reference = referenceDestination(referenceRedirects, url.pathname + url.search);
   if (reference) return reference;
   let p = url.pathname.replace(/\/$/, "");
   const isMarkdown = p.endsWith(".md");

@@ -25,10 +25,13 @@ const Website = Cloudflare.Website.StaticSite(
             ? "alchemy-website-prod"
             : undefined;
     const pullRequest = yield* Config.String("PULL_REQUEST").pipe(Config.withDefault(undefined));
+    const previewPackageTag = yield* Config.String("PREVIEW_PACKAGE_TAG").pipe(
+      Config.withDefault(undefined),
+    );
 
     return {
       name,
-      command: "bun run build",
+      command: previewPackageTag ? "PREVIEW_PACKAGES=1 vp run build:preview" : "vp run build",
       main: "./src/worker.ts",
       outdir: "dist",
       preview: previewParent
@@ -52,12 +55,13 @@ const Website = Cloudflare.Website.StaticSite(
       memo: {
         include: [
           "src/**",
-          "astro.config.mjs",
+          "astro.config.ts",
+          "vite.config.ts",
           "package.json",
           "plugins/**",
           "public/**",
           "scripts/**",
-          "../bun.lock",
+          "../pnpm-lock.yaml",
         ],
       },
       compatibility: {

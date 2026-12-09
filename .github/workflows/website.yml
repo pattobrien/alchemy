@@ -124,7 +124,9 @@ jobs:
         if: steps.mode.outputs.mode == 'deploy'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: website/node_modules/.astro
+          path: |
+            website/node_modules/.astro
+            website/node_modules/.astro-preview
           key: website-astro-full-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-${{ github.workflow }}-${{ github.run_attempt }}
           restore-keys: |
             website-astro-full-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}-
@@ -148,8 +150,7 @@ jobs:
       # Main/prod use the production account; PR stages use the test account.
       - name: Deploy
         if: steps.mode.outputs.mode == 'deploy'
-        working-directory: website
-        run: bun alchemy deploy --stage "$STAGE" --yes
+        run: vp run website#infra:deploy --stage "$STAGE" --yes
         env:
           PULL_REQUEST: ${{ github.event.number }}
           CLOUDFLARE_API_TOKEN: ${{ (env.STAGE == 'main' || env.STAGE == 'prod') && secrets.PROD_CLOUDFLARE_API_TOKEN || secrets.TEST_CLOUDFLARE_API_TOKEN }}
@@ -161,8 +162,7 @@ jobs:
       # parent from merged main using the same test account as PR previews.
       - name: Deploy preview parent
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        working-directory: website
-        run: bun alchemy deploy --stage preview-base --yes
+        run: vp run website#infra:deploy --stage preview-base --yes
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.TEST_CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.TEST_CLOUDFLARE_ACCOUNT_ID }}
@@ -184,8 +184,7 @@ jobs:
 
       - name: Destroy preview
         if: steps.mode.outputs.mode == 'destroy'
-        working-directory: website
-        run: bun alchemy destroy --stage "$STAGE" --yes
+        run: vp run website#infra:destroy --stage "$STAGE" --yes
         env:
           PULL_REQUEST: ${{ github.event.number }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.TEST_CLOUDFLARE_API_TOKEN }}

@@ -5,6 +5,7 @@ import type { AstroIntegration } from "astro";
 import { rewriteReferenceLinks } from "../src/reference-links.ts";
 import { SOCIAL_REDIRECTS } from "../src/social-redirects.ts";
 import { rewriteForPagefind } from "./pagefind-ignore-noise.ts";
+import { readReferenceRedirects } from "./reference-files.ts";
 
 /** Populated before the sitemap integration runs. */
 export const noindexPaths = new Set();
@@ -42,6 +43,7 @@ export function buildOutputChecks(): AstroIntegration {
       "astro:build:done": async ({ dir, logger }) => {
         const started = performance.now();
         const distPath = fileURLToPath(dir);
+        const redirects = await readReferenceRedirects();
         noindexPaths.clear();
 
         const paths = new Set<string>();
@@ -71,7 +73,7 @@ export function buildOutputChecks(): AstroIntegration {
 
         async function checkFile(htmlFile: string) {
           const before = await fs.readFile(path.join(distPath, htmlFile.slice(1)), "utf8");
-          const html = rewriteForPagefind(rewriteReferenceLinks(before));
+          const html = rewriteForPagefind(rewriteReferenceLinks(redirects, before));
           if (noindexRegex.test(html)) {
             noindexPaths.add(
               htmlFile.endsWith("/index.html") ? htmlFile.slice(0, -"index.html".length) : htmlFile,

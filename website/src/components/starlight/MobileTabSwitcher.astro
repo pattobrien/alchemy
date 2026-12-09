@@ -11,6 +11,7 @@
  */
 import { DOCS_TABS, DOCS_TAB_GROUPS, activeTab, groupTabs } from "../../docs-tabs";
 import { TAB_ICONS } from "../../docs-icons";
+import SpriteIcon from "../SpriteIcon.astro";
 
 const current = activeTab(Astro.url.pathname);
 
@@ -25,18 +26,7 @@ const grouped: { heading?: string; tabs: typeof DOCS_TABS }[] = [
 
 <details class="alc-switcher">
   <summary class="alc-switcher__current">
-    {
-      TAB_ICONS[current.label] && (
-        <svg
-          class="alc-switcher__icon"
-          aria-hidden="true"
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          set:html={TAB_ICONS[current.label]}
-        />
-      )
-    }
+    <SpriteIcon class="alc-switcher__icon" icon={TAB_ICONS[current.label]} size={16} />
     <span>{current.label}</span>
     <svg
       class="alc-switcher__chevron"
@@ -66,16 +56,7 @@ const grouped: { heading?: string; tabs: typeof DOCS_TABS }[] = [
               class:list={["alc-switcher__item", { "alc-switcher__item--active": tab.label === current.label }]}
               aria-current={tab.label === current.label ? "true" : undefined}
             >
-              {TAB_ICONS[tab.label] && (
-                <svg
-                  class="alc-switcher__icon"
-                  aria-hidden="true"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  set:html={TAB_ICONS[tab.label]}
-                />
-              )}
+              <SpriteIcon class="alc-switcher__icon" icon={TAB_ICONS[tab.label]} size={15} />
               <span>{tab.label}</span>
             </a>
           ))}

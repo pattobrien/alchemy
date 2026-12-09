@@ -1,19 +1,10 @@
-// Generates the provider API reference under website/src/content/docs/providers
-// (plus the providers sidebar and reference redirects) from source JSDoc.
-//
-// Usage: node scripts/generate-api-reference.ts [--copy-markers]
-//   --copy-markers (or API_REFERENCE_COPY_MARKERS=1) emits the website's
-//   dev-time copy-editor markers.
-import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Command, Flag } from "effect/cli";
-import * as Config from "effect/Config";
+// Generates the provider API reference (pages, sidebar and redirects) from
+// source JSDoc.
 import * as Console from "effect/Console";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
-import type * as PlatformError from "effect/PlatformError";
 import * as ts from "tsrs/ast";
 import type { Node, SourceFile } from "tsrs/ast";
 import {
@@ -26,7 +17,7 @@ import {
 } from "./jsdoc-blocks.ts";
 import { createSyntaxProject } from "./typescript-source.ts";
 
-interface SourceRoot {
+export interface SourceRoot {
   /** Directory scanned for documented source files (repo-relative). */
   srcRoot: string;
   /**
@@ -39,8 +30,8 @@ interface SourceRoot {
   sourceDisplayPrefix: string;
 }
 
-/** Source roots, relative to the repo root (resolved in `main`). */
-const sourceRoots: SourceRoot[] = [
+/** Source roots, relative to the repo root. */
+export const sourceRoots: SourceRoot[] = [
   { srcRoot: "packages/alchemy/src", providerPrefix: "", sourceDisplayPrefix: "src" },
   {
     srcRoot: "packages/better-auth/src",
@@ -901,6 +892,17 @@ function renderPageBody(doc: PageDoc): string {
   return parts.join("\n\n");
 }
 
+function referenceFrontmatter(title: string) {
+  return {
+    title: `${title} reference`,
+    description: `Resources and capabilities for ${title}.`,
+    head: [{ tag: "meta", attrs: { name: "robots", content: "noindex, follow" } }],
+    prev: false,
+    next: false,
+    tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
+  };
+}
+
 function renderReferenceFrontmatter(title: string): string {
   return [
     "---",
@@ -995,16 +997,16 @@ function nestResourceHeadings(markdown: string, resource: string): string {
 /** Providers shown first in the sidebar; the rest follow alphabetically. */
 const PROVIDER_ORDER = ["AWS", "Cloudflare"];
 
-interface SidebarLeaf {
+export interface SidebarLeaf {
   label: string;
   link: string;
 }
-interface SidebarGroup {
+export interface SidebarGroup {
   label: string;
   collapsed: true;
   items: SidebarItem[];
 }
-type SidebarItem = SidebarLeaf | SidebarGroup;
+export type SidebarItem = SidebarLeaf | SidebarGroup;
 
 interface PageEntry {
   provider: string;
@@ -1092,251 +1094,167 @@ function assertNoDuplicateSiblings(items: SidebarItem[], path: string[]) {
   }
 }
 
-/**
- * Writes `content` only when it differs from what's on disk, so a dev server
- * watching the output reloads just the pages that changed.
- */
-const writeIfChanged = Effect.fn(function* (file: string, content: string) {
-  const fs = yield* FileSystem.FileSystem;
-  const path = yield* Path.Path;
-  const current = yield* fs
-    .readFileString(file)
-    .pipe(Effect.orElseSucceed((): string | undefined => undefined));
-  if (current === content) return false;
-  yield* fs.makeDirectory(path.dirname(file), { recursive: true });
-  yield* fs.writeFileString(file, content);
-  return true;
-});
-
-/** Deletes files under `dir` not in `keep`, then any directories left empty. */
-const pruneOutput = (
-  dir: string,
-  keep: Set<string>,
-): Effect.Effect<void, PlatformError.PlatformError, FileSystem.FileSystem | Path.Path> =>
-  Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
-    const path = yield* Path.Path;
-    const entries = yield* fs.readDirectory(dir).pipe(Effect.orElseSucceed((): string[] => []));
-    for (const name of entries) {
-      const full = path.join(dir, name);
-      const info = yield* fs.stat(full);
-      if (info.type === "Directory") {
-        yield* pruneOutput(full, keep);
-        const left = yield* fs.readDirectory(full).pipe(Effect.orElseSucceed((): string[] => []));
-        if (left.length === 0) yield* fs.remove(full, { recursive: true }).pipe(Effect.ignore);
-      } else if (!keep.has(full)) {
-        yield* fs.remove(full, { force: true });
-      }
-    }
-  });
-
 class DuplicateReferenceAnchor extends Data.TaggedError("DuplicateReferenceAnchor")<{
   readonly message: string;
 }> {}
 
-const command = Command.make(
-  "generate-api-reference",
-  {
-    copyMarkers: Flag.Boolean("copy-markers").pipe(
-      Flag.withDefault(false),
-      Flag.withDescription(
-        "Emit copy-editor markers for the website's dev server (also API_REFERENCE_COPY_MARKERS=1)",
-      ),
-    ),
-  },
-  Effect.fn(function* (flags) {
-    const path = yield* Path.Path;
-    const fs = yield* FileSystem.FileSystem;
-    const repoRoot = path.resolve(import.meta.dirname, "..");
-    const websiteRoot = path.join(repoRoot, "website");
-    const envCopyMarkers = yield* Config.String("API_REFERENCE_COPY_MARKERS").pipe(
-      Config.withDefault(""),
-    );
-    const config = {
-      outRoot: path.join(websiteRoot, "src/content/docs/providers"),
-      /**
-       * Emit `<!--copy:jsdoc:...-->` markers after each prose block so the
-       * website's dev-time copy editor can map rendered text back to the JSDoc
-       * it came from. Dev only — production builds never set this.
-       */
-      copyMarkers: envCopyMarkers === "1" || flags.copyMarkers,
-    };
+export interface ApiReferenceOptions {
+  /**
+   * Emit `<!--copy:jsdoc:...-->` markers after each prose block so the
+   * website's dev-time copy editor can map rendered text back to the JSDoc
+   * it came from. Dev only.
+   */
+  readonly copyMarkers?: boolean;
+}
 
-    yield* fs.makeDirectory(config.outRoot, { recursive: true });
-    const outputs = new Set<string>();
+export interface ApiReferencePage {
+  /** Path below the reference root, e.g. `AWS/S3.md`. */
+  readonly path: string;
+  /** The frontmatter of `content`, as data. */
+  readonly data: ReturnType<typeof referenceFrontmatter>;
+  /** The markdown below the frontmatter. */
+  readonly body: string;
+  /** The whole markdown file: frontmatter and body. */
+  readonly content: string;
+}
 
-    const seen = new Map<string, string>();
-    const pageEntries: PageEntry[] = [];
-    const pending: { outputRelative: string; product: string; doc: PageDoc }[] = [];
-    let written = 0;
-    const redirects: Record<string, string> = {};
-    const anchors = new Set<string>();
-    let skipped = 0;
+export interface ApiReference {
+  readonly pages: ReadonlyArray<ApiReferencePage>;
+  readonly sidebar: ReadonlyArray<SidebarItem>;
+  readonly redirects: Readonly<Record<string, string>>;
+  readonly resources: number;
+  readonly skipped: number;
+  readonly unresolvedLinks: ReadonlyArray<readonly [target: string, count: number]>;
+}
 
-    for (const root of sourceRoots) {
-      const entries = yield* discoverFiles(repoRoot, root);
-      yield* Console.log(`Discovered ${entries.length} source files in ${root.srcRoot}.`);
+export const generateApiReference = Effect.fn(function* (
+  roots: ReadonlyArray<SourceRoot>,
+  options: ApiReferenceOptions = {},
+) {
+  const path = yield* Path.Path;
+  const repoRoot = path.resolve(import.meta.dirname, "..");
+  const copyMarkers = options.copyMarkers ?? false;
+  unresolvedLinkTargets.clear();
 
-      yield* Effect.scoped(
-        Effect.gen(function* () {
-          const syntax = yield* createSyntaxProject(entries.map((entry) => entry.absolutePath));
+  const seen = new Map<string, string>();
+  const pageEntries: PageEntry[] = [];
+  const pending: { outputRelative: string; product: string; doc: PageDoc }[] = [];
+  const redirects: Record<string, string> = {};
+  const anchors = new Set<string>();
+  let skipped = 0;
 
-          for (const entry of entries) {
-            const sourceFile = yield* syntax.getSourceFile(entry.absolutePath);
+  for (const root of roots) {
+    const entries = yield* discoverFiles(repoRoot, root);
 
-            const primary = findTaggedPrimary(
-              sourceFile,
-              config.copyMarkers
-                ? {
-                    file: normalizeSlashes(path.relative(repoRoot, entry.absolutePath)),
-                    text: sourceFile.text,
-                  }
-                : undefined,
+    yield* Effect.scoped(
+      Effect.gen(function* () {
+        const syntax = yield* createSyntaxProject(entries.map((entry) => entry.absolutePath));
+
+        for (const entry of entries) {
+          const sourceFile = yield* syntax.getSourceFile(entry.absolutePath);
+
+          const primary = findTaggedPrimary(
+            sourceFile,
+            copyMarkers
+              ? {
+                  file: normalizeSlashes(path.relative(repoRoot, entry.absolutePath)),
+                  text: sourceFile.text,
+                }
+              : undefined,
+          );
+          if (!primary) {
+            skipped++;
+            continue;
+          }
+
+          // Only emit a page when there's actual documented content; a bare
+          // frontmatter + source link stub is noise.
+          if (!primary.doc.summary && primary.doc.sections.length === 0) {
+            skipped++;
+            continue;
+          }
+
+          // Mirror the source directory structure; name the page after the
+          // tagged declaration (e.g. Cloudflare.AI.Search/AiSearchInstance.md).
+          const relDir = path.dirname(entry.relativePath);
+          const outputRelative = path.join(relDir, `${primary.name}.md`);
+
+          const existing = seen.get(outputRelative);
+          if (existing) {
+            yield* Console.warn(
+              `  collision: ${outputRelative} from ${entry.relativePath} (already from ${existing})`,
             );
-            if (!primary) {
-              skipped++;
-              continue;
-            }
+          }
+          seen.set(outputRelative, entry.relativePath);
 
-            // Only emit a page when there's actual documented content; a bare
-            // frontmatter + source link stub is noise.
-            if (!primary.doc.summary && primary.doc.sections.length === 0) {
-              skipped++;
-              continue;
-            }
+          const doc: PageDoc = {
+            title: primary.name,
+            sourceDisplay: entry.sourceDisplay,
+            summary: primary.doc.summary,
+            sections: primary.doc.sections,
+            isLayer: primary.doc.hasLayerTag,
+            provides: primary.doc.provides,
+            peers: primary.doc.peers,
+          };
+          pending.push({ outputRelative, product: primary.product, doc });
 
-            // Mirror the source directory structure; name the page after the
-            // tagged declaration (e.g. Cloudflare.AI.Search/AiSearchInstance.md).
-            const relDir = path.dirname(entry.relativePath);
-            const outputRelative = path.join(relDir, `${primary.name}.md`);
+          const exportNames = exportedNames(sourceFile);
 
-            const existing = seen.get(outputRelative);
-            if (existing) {
-              yield* Console.warn(
-                `  collision: ${outputRelative} from ${entry.relativePath} (already from ${existing})`,
-              );
-            }
-            seen.set(outputRelative, entry.relativePath);
-
-            const doc: PageDoc = {
-              title: primary.name,
-              sourceDisplay: entry.sourceDisplay,
-              summary: primary.doc.summary,
-              sections: primary.doc.sections,
-              isLayer: primary.doc.hasLayerTag,
-              provides: primary.doc.provides,
-              peers: primary.doc.peers,
-            };
-            pending.push({ outputRelative, product: primary.product, doc });
-
-            const exportNames = exportedNames(sourceFile);
-
-            const segments = normalizeSlashes(outputRelative).split("/");
-            const location = referenceLocation(outputRelative, primary.product);
-            const oldLink = `/providers/${normalizeSlashes(outputRelative).replace(/\.md$/, "").toLowerCase()}`;
-            if (anchors.has(location.link)) {
-              return yield* new DuplicateReferenceAnchor({
-                message: `Duplicate reference anchor: ${location.link}`,
-              });
-            }
-            anchors.add(location.link);
-            // A resource whose page kept its old URL needs no redirect.
-            if (oldLink !== location.link.split("#")[0]) redirects[oldLink] = location.link;
-            pageEntries.push({
-              provider: segments[0] ?? "",
-              service: segments.length > 2 ? segments[1] : "",
-              resource: primary.name,
-              category: primary.category,
-              product: primary.product,
-              link: location.link,
-              dir: normalizeSlashes(relDir),
-              exports: exportNames,
+          const segments = normalizeSlashes(outputRelative).split("/");
+          const location = referenceLocation(outputRelative, primary.product);
+          const oldLink = `/providers/${normalizeSlashes(outputRelative).replace(/\.md$/, "").toLowerCase()}`;
+          if (anchors.has(location.link)) {
+            return yield* new DuplicateReferenceAnchor({
+              message: `Duplicate reference anchor: ${location.link}`,
             });
           }
-        }),
-      );
-    }
-
-    // Second pass: render with `{@link}` resolution — the full page set must be
-    // known before symbol targets can resolve to their pages.
-    const resolverFor = makeLinkResolverFactory(pageEntries);
-    const groups = new Map<string, { title: string; sections: string[] }>();
-    for (const page of pending) {
-      const location = referenceLocation(page.outputRelative, page.product);
-      const resolve = resolverFor(normalizeSlashes(path.dirname(page.outputRelative)));
-      const group = groups.get(location.outputRelative) ?? { title: location.title, sections: [] };
-      group.sections.push(
-        `## ${location.resourceTitle}\n\n${nestResourceHeadings(renderResource(page.doc, resolve), location.resourceTitle)}`,
-      );
-      groups.set(location.outputRelative, group);
-    }
-    for (const [relative, group] of groups) {
-      const outputPath = path.join(config.outRoot, relative);
-      outputs.add(outputPath);
-      if (
-        yield* writeIfChanged(
-          outputPath,
-          `${renderReferenceFrontmatter(group.title)}\n\n${group.sections.join("\n\n")}\n`,
-        )
-      ) {
-        written++;
-      }
-    }
-
-    const sidebar = buildProvidersSidebar(pageEntries);
-
-    // Landing page for the Reference tab (/providers): a provider directory.
-    // Each provider's reference belongs to its docs hub — the directory just
-    // routes there (or into the tree, for providers without a hub). The
-    // ProviderDirectory component reads the generated sidebar for counts.
-    // Regenerated with the rest of the tree on every run.
-    const referenceIndex = [
-      "---",
-      "title: API Reference",
-      "description: Every provider alchemy can manage — pick a provider to open its docs hub and resource reference.",
-      "---",
-      "",
-      'import ProviderDirectory from "../../../components/ProviderDirectory.astro";',
-      "",
-      "Every resource alchemy can manage, documented from the source JSDoc and",
-      "organized by provider. A provider's reference lives in its docs hub —",
-      "pick one below, or search with `⌘K`.",
-      "",
-      "<ProviderDirectory />",
-      "",
-    ].join("\n");
-    const indexPath = path.join(config.outRoot, "index.mdx");
-    outputs.add(indexPath);
-    yield* writeIfChanged(indexPath, referenceIndex);
-    yield* pruneOutput(config.outRoot, outputs);
-
-    const sidebarPath = path.join(websiteRoot, "src/generated/providers-sidebar.json");
-    yield* writeIfChanged(
-      path.join(websiteRoot, "src/generated/reference-redirects.json"),
-      `${JSON.stringify(redirects, null, 2)}\n`,
+          anchors.add(location.link);
+          // A resource whose page kept its old URL needs no redirect.
+          if (oldLink !== location.link.split("#")[0]) redirects[oldLink] = location.link;
+          pageEntries.push({
+            provider: segments[0] ?? "",
+            service: segments.length > 2 ? segments[1] : "",
+            resource: primary.name,
+            category: primary.category,
+            product: primary.product,
+            link: location.link,
+            dir: normalizeSlashes(relDir),
+            exports: exportNames,
+          });
+        }
+      }),
     );
-    // astro.config imports the sidebar, so rewriting it restarts a dev server.
-    yield* writeIfChanged(sidebarPath, `${JSON.stringify(sidebar, null, 2)}\n`);
+  }
 
-    yield* Console.log(
-      `Done. Wrote ${written} changed reference pages containing ${pending.length} resources (skipped ${skipped} untagged${
-        config.copyMarkers ? ", with copy markers" : ""
-      }) to ${normalizeSlashes(path.relative(repoRoot, config.outRoot))}.`,
+  // Second pass: render with `{@link}` resolution — the full page set must be
+  // known before symbol targets can resolve to their pages.
+  const resolverFor = makeLinkResolverFactory(pageEntries);
+  const groups = new Map<string, { title: string; sections: string[] }>();
+  for (const page of pending) {
+    const location = referenceLocation(page.outputRelative, page.product);
+    const resolve = resolverFor(normalizeSlashes(path.dirname(page.outputRelative)));
+    const group = groups.get(location.outputRelative) ?? { title: location.title, sections: [] };
+    group.sections.push(
+      `## ${location.resourceTitle}\n\n${nestResourceHeadings(renderResource(page.doc, resolve), location.resourceTitle)}`,
     );
-    if (unresolvedLinkTargets.size > 0) {
-      const list = [...unresolvedLinkTargets.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .map(([target, n]) => (n > 1 ? `${target} ×${n}` : target))
-        .join(", ");
-      yield* Console.log(`{@link} targets without a page (rendered as inline code): ${list}`);
-    }
-    yield* Console.log(
-      `Wrote provider sidebar to ${normalizeSlashes(path.relative(repoRoot, sidebarPath))}.`,
-    );
-  }),
-).pipe(Command.withDescription("Generate the provider API reference from source JSDoc"));
+    groups.set(location.outputRelative, group);
+  }
 
-Command.run(command, { version: "0.0.0" }).pipe(
-  Effect.provide(NodeServices.layer),
-  NodeRuntime.runMain,
-);
+  const reference: ApiReference = {
+    pages: [...groups].map(([relative, group]) => {
+      const body = `${group.sections.join("\n\n")}\n`;
+      return {
+        path: normalizeSlashes(relative),
+        data: referenceFrontmatter(group.title),
+        body,
+        content: `${renderReferenceFrontmatter(group.title)}\n\n${body}`,
+      };
+    }),
+    sidebar: buildProvidersSidebar(pageEntries),
+    redirects,
+    resources: pending.length,
+    skipped,
+    unresolvedLinks: [...unresolvedLinkTargets.entries()].sort((a, b) => b[1] - a[1]),
+  };
+  return reference;
+});
