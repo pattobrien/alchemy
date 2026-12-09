@@ -54,12 +54,8 @@ itself defaults to `@alchemy.run/frontend-frameworks/sveltekit/cloudflare`.
 bun run build    # e2e build — kit build + in-memory adapt() + rolldown re-bundle -> dist/build.json
 bun run preview  # e2e preview — miniflare over dist/build.json + .svelte-kit/cloudflare assets
 bun run dev      # e2e dev --port 3103 — kit's own Vite dev server (Node SSR, proxy-backed platform)
-bun run test     # playwright: the same suite against both `live` (miniflare) and `dev`
+vpr @alchemy.run/cloudflare-test-tools#e2e:sveltekit     # playwright: the same suite against both `live` (miniflare) and `dev`
 ```
-
-`bun run test` goes through `scripts/e2e.mjs`, which skips the suite on
-Windows CI only (runner-level socket exhaustion outside this repo — see the
-comment in that file).
 
 ## Modes
 

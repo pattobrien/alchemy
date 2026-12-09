@@ -62,6 +62,7 @@ export default defineConfig({
       "**/__snapshots__/**",
       "**/.svelte-kit/**",
       "**/routeTree.gen.ts",
+      "**/pages.gen.ts",
       "**/test-results/**",
       "examples/prisma-tanstack-start/src/prisma/contract.d.ts",
       "examples/prisma-tanstack-start/src/prisma/contract.json",
