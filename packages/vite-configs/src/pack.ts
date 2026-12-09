@@ -157,8 +157,13 @@ export const libraryTypecheck = (projects: ReadonlyArray<string> = []): TaskDefi
 
 const workspace = (pattern: string) => ({ pattern, base: "workspace" as const });
 
-export const alchemyTest = (): TaskDefinition => ({
-  command: "alchemy-test",
+export const alchemyTest = (
+  options: { readonly defaultPaths?: ReadonlyArray<string> } = {},
+): TaskDefinition => ({
+  command: [
+    "alchemy-test",
+    ...(options.defaultPaths ?? []).flatMap((path) => ["--default-path", path]),
+  ].join(" "),
   dependsOn: [dependencyBuilds],
   cache: {
     env: [
