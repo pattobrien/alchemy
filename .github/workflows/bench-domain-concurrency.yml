@@ -1,0 +1,82 @@
+name: Bench Domain concurrency (temporary)
+
+on:
+  push:
+    branches:
+      - bench/domain-concurrency
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-domain-concurrency
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    runs-on: namespace-profile-linux-default;overrides.cache-tag=alchemy
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VP_REMOTE_CACHE_URL: https://vp-cache.finedesigns.io/projects/alchemy
+      VP_REMOTE_CACHE: read
+      VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_ID: ${{ secrets.VP_CACHE_ACCESS_CLIENT_ID }}
+      VP_REMOTE_CACHE_HEADER_CF_ACCESS_CLIENT_SECRET: ${{ secrets.VP_CACHE_ACCESS_CLIENT_SECRET }}
+    steps:
+      - uses: namespacelabs/nscloud-checkout-action@c79409f8642d7fca9c1169a97f84d7ada5de1f9e # v9.0.2
+      - uses: ./.github/actions/setup
+        with:
+          task-cache: true
+      - run: vpr build:packages
+      - name: Runner shape
+        run: |
+          nproc
+          grep -E 'MemTotal|MemAvailable' /proc/meminfo
+      - name: Time the Domain suite at each concurrency
+        working-directory: packages/integration-tests
+        env:
+          ROUNDS: "3"
+          LEVELS: "32 16 8 4"
+          BUDGET_SECONDS: "1200"
+        run: |
+          set +e +o pipefail
+          out="$RUNNER_TEMP/bench.tsv"
+          printf 'conc\tround\trc\twall_s\treported_s\tfiles\tpassed\tfailed\tpeak_used_mb\tload1\tfailed_tests\n' > "$out"
+          began=$(date +%s)
+          total_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
+          run() {
+            c=$1; i=$2; log="$RUNNER_TEMP/c$c-r$i.log"; mem="$RUNNER_TEMP/c$c-r$i.mem"
+            load=$(cut -d' ' -f1 /proc/loadavg)
+            ( while :; do awk '/MemAvailable/ {print $2}' /proc/meminfo; sleep 1; done ) > "$mem" &
+            sampler=$!
+            start=$(date +%s.%N)
+            timeout 900 ./node_modules/.bin/alchemy-test test/Domain --retry 0 --concurrency "$c" > "$log" 2>&1
+            rc=$?
+            end=$(date +%s.%N)
+            kill "$sampler"; wait "$sampler" 2>/dev/null
+            peak=$(sort -n "$mem" | awk -v t="$total_kb" 'NR==1 {printf "%d", (t - $1) / 1024}')
+            wall=$(awk -v a="$start" -v b="$end" 'BEGIN {printf "%.1f", b - a}')
+            line=$(grep -a '^Tests: ' "$log" | tail -1)
+            rep=$(echo "$line" | sed -nE 's/.*files, ([0-9.]+)s\).*/\1/p')
+            files=$(echo "$line" | sed -nE 's/.*\(([0-9]+) files.*/\1/p')
+            passed=$(echo "$line" | sed -nE 's/.*[^0-9]([0-9]+) passed.*/\1/p')
+            failed=$(echo "$line" | sed -nE 's/.*[^0-9]([0-9]+) failed.*/\1/p')
+            ft=$(grep -a '^  ✗ ' "$log" | sed 's/^  ✗ //' | tr '\n' ';')
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$c" "$i" "$rc" "$wall" "$rep" "$files" "$passed" "${failed:-0}" "$peak" "$load" "$ft" >> "$out"
+            tail -1 "$out"
+            if [ "$rc" != 0 ]; then tail -60 "$log"; fi
+          }
+          export PATH="$PWD/node_modules/.bin:$GITHUB_WORKSPACE/node_modules/.bin:$PATH"
+          for i in $(seq 1 "$ROUNDS"); do
+            for c in $LEVELS; do
+              if [ $(( $(date +%s) - began )) -gt "$BUDGET_SECONDS" ]; then echo "budget reached before c=$c round=$i"; break 2; fi
+              run "$c" "$i"
+            done
+          done
+          if [ $(( $(date +%s) - began )) -le "$BUDGET_SECONDS" ]; then run 2 1; fi
+          if [ $(( $(date +%s) - began )) -le $(( BUDGET_SECONDS + 120 )) ]; then run 1 1; fi
+          echo '--- results'
+          cat "$out"
+          { echo '```'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
