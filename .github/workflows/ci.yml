@@ -55,8 +55,9 @@ jobs:
           --filter "!@alchemy.run/domain" test
       - run: vpr @alchemy.run/cloudflare-runtime#test:docker
       - run: >-
-          vpr --fail-if-no-match --log labeled --filter alchemy --filter @alchemy.run/better-auth
-          --filter @alchemy.run/integration-tests test --tags '!live' --retry 0 --concurrency 8
+          vpr --fail-if-no-match --parallel --ignore-depends-on --log labeled
+          --filter alchemy --filter @alchemy.run/better-auth --filter @alchemy.run/integration-tests
+          test --tags '!live' --concurrency 16
         timeout-minutes: 8
       - run: vpr --fail-if-no-match --concurrency-limit 1 @alchemy.run/cloudflare-test-tools#e2e:fixtures
       - if: >-
