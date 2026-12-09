@@ -2,8 +2,8 @@
  * The `alchemy-test` CLI.
  *
  * ```sh
- * alchemy-test [paths...] [-t pattern] [--exclude path]... [--timeout ms]
- *              [--retry n] [--concurrency n] [--sequential] [--tui]
+ * alchemy-test [paths...] [-t pattern] [--exclude path]... [--default-path path]...
+ *              [--timeout ms] [--retry n] [--concurrency n] [--sequential] [--tui]
  *              [--profile name] [--stage name] [--fast]
  *              [--tags 'unit || (e2e && !live)']
  * ```
@@ -55,6 +55,13 @@ const testNamePattern = Flag.String("test-name-pattern").pipe(
 const exclude = Flag.String("exclude").pipe(
   Flag.withDescription(
     "Skip test files under this path (repeatable). Existing files/directories exclude by prefix; anything else is a case-insensitive substring filter. Explicitly passing an excluded path as a positional argument overrides the exclusion.",
+  ),
+  Flag.atLeast(0),
+);
+
+const defaultPath = Flag.String("default-path").pipe(
+  Flag.withDescription(
+    "Path to run when no positional argument is given (repeatable, default: ./test). Lets a package script choose what a bare run covers; any positional path or filter searches ./test as usual.",
   ),
   Flag.atLeast(0),
 );
@@ -187,6 +194,7 @@ const rootCommand = Command.make(
     plan,
     dryRun,
     exclude,
+    defaultPath,
     timeout,
     retry,
     concurrency,
@@ -255,6 +263,7 @@ const rootCommand = Command.make(
       root,
       paths: args.paths,
       exclude: args.exclude,
+      defaultPaths: args.defaultPath,
       filter: toFilter(args.testNamePattern),
       tagsFilter: args.tagsFilter,
       dryRun: args.dryRun,

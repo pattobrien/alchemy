@@ -5,7 +5,9 @@ export default defineConfig({
   test: { include: [] },
   run: {
     tasks: {
-      test: alchemyTest(),
+      test: alchemyTest({
+        defaultPaths: ["test/Domain", "test/Cli/ProviderCheckEnv.test.ts"],
+      }),
       "test:aws:floci": {
         command: "node scripts/test-aws-floci.ts",
         cache: false,
