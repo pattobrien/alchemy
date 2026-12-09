@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -788,6 +788,60 @@ it(
       expect(output).toContain("Tests: 1 failed | 2 passed");
       expect(output).toMatch(/✗ .*returns an effect/);
       expect(output).toContain("Use `it.effect`");
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+  { tags: ["unit", "local"] },
+);
+
+it(
+  "default paths apply to a bare run and give way to any positional argument",
+  async () => {
+    const root = await mkdtemp(resolve(tmpdir(), "alchemy-test-default-path-"));
+    try {
+      for (const suite of ["kept", "other"]) {
+        await mkdir(resolve(root, "test", suite), { recursive: true });
+        await writeFile(
+          resolve(root, "test", suite, `${suite}.test.ts`),
+          `
+          import { it } from ${JSON.stringify(apiUrl)};
+          it(${JSON.stringify(`${suite} case`)}, () => {});
+          `,
+        );
+      }
+      const run = async (args: string[]) => {
+        const child = Bun.spawn(
+          [process.execPath, cli, "--default-path", "test/kept", "--retry", "0", ...args],
+          { cwd: root, stdout: "pipe", stderr: "pipe", env: { ...process.env, NO_COLOR: "1" } },
+        );
+        const [exitCode, stdout, stderr] = await Promise.all([
+          child.exited,
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+        ]);
+        return { exitCode, output: `${stdout}\n${stderr}` };
+      };
+
+      const bare = await run([]);
+      expect(bare.exitCode).toBe(0);
+      expect(bare.output).toContain("1 passed");
+      expect(bare.output).toContain("kept case");
+
+      const filtered = await run(["other"]);
+      expect(filtered.exitCode).toBe(0);
+      expect(filtered.output).toContain("1 passed");
+      expect(filtered.output).toContain("other case");
+
+      const everything = await run(["test"]);
+      expect(everything.exitCode).toBe(0);
+      expect(everything.output).toContain("2 passed");
+
+      const missing = await Bun.spawn(
+        [process.execPath, cli, "--default-path", "test/absent", "--retry", "0"],
+        { cwd: root, stdout: "pipe", stderr: "pipe", env: { ...process.env, NO_COLOR: "1" } },
+      ).exited;
+      expect(missing).not.toBe(0);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
