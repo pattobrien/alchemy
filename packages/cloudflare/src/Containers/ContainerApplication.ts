@@ -521,6 +521,8 @@ export interface DurableObjectContainerProps
    * `--platform linux/amd64`, the platform Cloudflare runs.
    */
   image?: string;
+  /** Credentials for pulling a private {@link image}, used instead of an ambient `docker login`. */
+  registry?: ImageRegistry;
   /**
    * Docker build context. Setting `context` or `dockerfile` builds the image;
    * `context` defaults to the current directory.
@@ -970,7 +972,10 @@ export interface ContainerApplication<Shape = unknown> extends Resource<
      * Durable Object-managed applications configure each instance at start().
      */
     configuration: Partial<ContainerApplication.Configuration> &
-      Containers.DurableObjectContainerConfiguration;
+      Pick<
+        Containers.DurableObjectContainerConfiguration,
+        "authorizedKeys" | "wranglerSsh" | "experimentalFlags"
+      >;
     /** Application-wide logging declared by a Durable Object-managed Container. */
     observability?: Containers.ContainerApplicationObservability;
     /**
@@ -1065,6 +1070,8 @@ export declare namespace DevContainerImage {
   }
   export interface Pull extends Base {
     readonly imageUri: string;
+    /** Credentials the local runtime pulls {@link imageUri} with. */
+    readonly registry?: ImageRegistry;
   }
   export interface Ref extends Base {
     readonly tag: string;

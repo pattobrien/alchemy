@@ -1,13 +1,13 @@
+import * as Dependabot from "@distilled.cloud/github/dependabot";
 import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
-import { gitHubBaseUrlChanged } from "./BaseUrl.ts";
-import { octokitFor, unlessStatus } from "./Octokit.ts";
+import { withBaseUrl, gitHubBaseUrlChanged } from "./BaseUrl.ts";
+import { encryptValue } from "./internal.ts";
 import type * as GitHub from "./Providers.ts";
-import { encryptValue } from "./Secret.ts";
 
 export interface DependabotSecretProps {
   /**
@@ -59,7 +59,12 @@ export interface DependabotSecret extends Resource<
  * Workflow runs that Dependabot triggers read secrets from the Dependabot
  * store instead of the Actions store, so a secret those runs need must be
  * declared here as well as in `GitHub.Secret`. The value is sealed with the
- * repository's Dependabot public key before upload.
+ * repository's Dependabot public key before upload. Changing `owner`,
+ * `repository`, `name` or `baseUrl` replaces the secret; a new `value`
+ * updates it in place.
+ *
+ * ### Repository Secrets
+ * Store a secret that workflow runs triggered by Dependabot can read.
  *
  * **Example:** Create a Dependabot Secret
  * ```typescript
@@ -69,6 +74,23 @@ export interface DependabotSecret extends Resource<
  *   name: "NPM_TOKEN",
  *   value: Redacted.make(npmToken),
  * });
+ * ```
+ *
+ * ### Sharing a Secret with Actions
+ * A workflow that runs on both Dependabot and regular pushes needs the
+ * same secret in both stores.
+ *
+ * **Example:** Declare the Same Secret for Actions and Dependabot
+ * ```typescript
+ * const npm = {
+ *   owner: "my-org",
+ *   repository: "my-repo",
+ *   name: "NPM_TOKEN",
+ *   value: Redacted.make(npmToken),
+ * };
+ *
+ * yield* GitHub.Secret("npm-token", npm);
+ * yield* GitHub.DependabotSecret("npm-token-dependabot", npm);
  * ```
  *
  * @resource
@@ -105,18 +127,11 @@ export const DependabotSecretProvider = () =>
     }),
 
     delete: Effect.fn(function* ({ olds }) {
-      const octokit = yield* octokitFor(olds.baseUrl);
-      yield* unlessStatus([404], () =>
-        octokit.rest.dependabot.deleteRepoSecret({
-          owner: olds.owner,
-          repo: olds.repository,
-          secret_name: olds.name,
-        }),
-      );
+      yield* deleteSecret(olds);
     }),
   });
 
-export class DependabotSecretMissing extends Data.TaggedError("GitHub.DependabotSecretMissing")<{
+export class DependabotSecretMissing extends Data.TaggedError("DependabotSecretMissing")<{
   readonly secretName: string;
 }> {
   override get message(): string {
@@ -124,33 +139,42 @@ export class DependabotSecretMissing extends Data.TaggedError("GitHub.Dependabot
   }
 }
 
-const readSecret = Effect.fn(function* (props: DependabotSecretProps) {
-  const octokit = yield* octokitFor(props.baseUrl);
-  const response = yield* unlessStatus([404], () =>
-    octokit.rest.dependabot.getRepoSecret({
+const readSecret = Effect.fn(
+  function* (props: DependabotSecretProps) {
+    const secret = yield* Dependabot.getRepoSecret({
       owner: props.owner,
       repo: props.repository,
       secret_name: props.name,
-    }),
-  );
-  return response === undefined ? undefined : { updatedAt: response.data.updated_at };
-});
+    }).pipe(Effect.catchTag("NotFound", () => Effect.undefined));
+    return secret === undefined ? undefined : { updatedAt: secret.updated_at };
+  },
+  (effect, props) => effect.pipe(withBaseUrl(props.baseUrl)),
+);
 
-const upsertSecret = Effect.fn(function* (props: DependabotSecretProps) {
-  const octokit = yield* octokitFor(props.baseUrl);
-  const { data: publicKey } = yield* Effect.tryPromise(() =>
-    octokit.rest.dependabot.getRepoPublicKey({ owner: props.owner, repo: props.repository }),
-  );
-  const encrypted = yield* Effect.tryPromise(() =>
-    encryptValue(Redacted.value(props.value), publicKey.key),
-  );
-  yield* Effect.tryPromise(() =>
-    octokit.rest.dependabot.createOrUpdateRepoSecret({
-      owner: props.owner,
-      repo: props.repository,
+const upsertSecret = Effect.fn(
+  function* (props: DependabotSecretProps) {
+    const scope = { owner: props.owner, repo: props.repository };
+    const publicKey = yield* Dependabot.getRepoPublicKey(scope);
+    const encrypted = yield* Effect.tryPromise(() =>
+      encryptValue(Redacted.value(props.value), publicKey.key),
+    );
+    yield* Dependabot.createOrUpdateRepoSecret({
+      ...scope,
       secret_name: props.name,
       encrypted_value: encrypted,
       key_id: publicKey.key_id,
-    }),
-  );
-});
+    });
+  },
+  (effect, props) => effect.pipe(withBaseUrl(props.baseUrl)),
+);
+
+const deleteSecret = Effect.fn(
+  function* (props: DependabotSecretProps) {
+    yield* Dependabot.deleteRepoSecret({
+      owner: props.owner,
+      repo: props.repository,
+      secret_name: props.name,
+    }).pipe(Effect.catchTag("NotFound", () => Effect.void));
+  },
+  (effect, props) => effect.pipe(withBaseUrl(props.baseUrl)),
+);

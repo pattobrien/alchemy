@@ -93,6 +93,25 @@ test.provider(
       expect(refetched.volume.labels.env).toEqual("prod");
       expect(refetched.volume.labels.role).toEqual("data");
 
+      yield* expectDeleteRefused(stack, {
+        logicalId: "Data",
+        tag: "Hetzner.VolumeDeleteProtected",
+      });
+      const unprotected = yield* stack.deploy(
+        Effect.gen(function* () {
+          return yield* Hetzner.Volume("Data", {
+            size: 20,
+            format: "ext4",
+            location: "nbg1",
+            labels: { env: "prod", role: "data" },
+            deleteProtection: false,
+          });
+        }),
+      );
+      expect(unprotected.deleteProtection).toEqual(false);
+      const unprotectedVolume = yield* volumes.getVolume({ id: updated.id });
+      expect(unprotectedVolume.volume.protection.delete).toEqual(false);
+
       // Delete protection turned on outside the stack refuses the destroy too:
       // the provider never lifts it. Turn it off the same way, then destroy.
       const setProtection = (enabled: boolean) =>
