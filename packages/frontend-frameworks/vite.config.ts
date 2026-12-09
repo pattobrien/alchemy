@@ -215,6 +215,7 @@ export default defineConfig({
         command: ["vp pack", "tsrs -b --force --noCheck tsconfig.json"],
         dependsOn: [
           { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+          { task: "pack", from: ["dependencies", "devDependencies", "peerDependencies"] },
         ],
         cache: {
           input: [{ auto: true }, "!dist/**", "!.cache/**", "!src/.cache/**"],

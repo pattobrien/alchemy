@@ -11,6 +11,11 @@ export const dependencyBuilds: TaskDependency = {
   from: ["dependencies", "devDependencies", "peerDependencies"],
 };
 
+const dependencyPacks: TaskDependency = {
+  task: "pack",
+  from: ["dependencies", "devDependencies", "peerDependencies"],
+};
+
 export interface LibraryPackOptions {
   readonly generate?: boolean;
   readonly worker?: boolean;
@@ -136,7 +141,7 @@ export const libraryBuild = (options: Pick<LibraryPackOptions, "outDir"> = {}): 
   const outDir = options.outDir ?? "lib";
   return {
     command: ["vp pack", `alchemy-declarations --outDir ${outDir}`],
-    dependsOn: [dependencyBuilds],
+    dependsOn: [dependencyBuilds, dependencyPacks],
     cache: {
       input: [{ auto: true }, `!${outDir}/**`, "!.alchemy/**"],
       output: [{ auto: true }, `${outDir}/**/*.d.ts`, `${outDir}/**/*.d.ts.map`],

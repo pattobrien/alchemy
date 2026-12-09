@@ -407,6 +407,7 @@ export default defineConfig({
         command: "vp pack",
         dependsOn: [
           { task: "build", from: ["dependencies", "devDependencies", "peerDependencies"] },
+          { task: "pack", from: ["dependencies", "devDependencies", "peerDependencies"] },
         ],
         cache: { input: [...trackedInput, "!dist/**"] },
       },
