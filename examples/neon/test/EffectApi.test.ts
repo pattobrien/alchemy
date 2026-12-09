@@ -135,52 +135,57 @@ const events = (wire: string) =>
     Stream.runCollect,
   );
 
-for (const [name, authorization] of [
-  ["missing", undefined],
-  ["wrong", "Bearer wrong"],
-] as const) {
-  test.effect(`Effect example returns 401 for ${name} authorization before validation`, () =>
-    Effect.gen(function* () {
-      const mock = mockModel();
-      const response = yield* invoke(mock.ai, environment, "not JSON", authorization ?? null);
-      expect(response.status).toBe(401);
-      expect(mock.calls).toHaveLength(0);
-    }).pipe(Effect.scoped),
-  );
-}
+bunTest.concurrent.each([
+  { name: "missing", authorization: undefined },
+  { name: "wrong", authorization: "Bearer wrong" },
+] as const)(
+  "Effect example returns 401 for $name authorization before validation",
+  ({ authorization }) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const mock = mockModel();
+        const response = yield* invoke(mock.ai, environment, "not JSON", authorization ?? null);
+        expect(response.status).toBe(401);
+        expect(mock.calls).toHaveLength(0);
+      }).pipe(Effect.scoped),
+    ),
+);
 
-for (const [name, body] of [
-  ["malformed JSON", "{"],
-  ["missing prompt", "{}"],
-  ["null", "null"],
-  ["non-string prompt", '{"prompt":4}'],
-  ["blank prompt", '{"prompt":"   "}'],
-  ["oversized prompt", JSON.stringify({ prompt: "x".repeat(4001) })],
-] as const) {
-  test.effect(`Effect example returns 400 for ${name} before the paid gate`, () =>
+bunTest.concurrent.each([
+  { name: "malformed JSON", body: "{" },
+  { name: "missing prompt", body: "{}" },
+  { name: "null", body: "null" },
+  { name: "non-string prompt", body: '{"prompt":4}' },
+  { name: "blank prompt", body: '{"prompt":"   "}' },
+  { name: "oversized prompt", body: JSON.stringify({ prompt: "x".repeat(4001) }) },
+] as const)("Effect example returns 400 for $name before the paid gate", ({ body }) =>
+  Effect.runPromise(
     Effect.gen(function* () {
       const mock = mockModel();
       const response = yield* invoke(mock.ai, environment, body);
       expect(response.status).toBe(400);
       expect(mock.calls).toHaveLength(0);
     }).pipe(Effect.scoped),
-  );
-}
+  ),
+);
 
-for (const [name, env] of [
-  ["disabled inference", environment],
-  ["missing model", { ...environment, NEON_AI_ALLOW_PAID: "true", NEON_AI_MODEL: undefined }],
-  ["non-explicit opt-in", { ...environment, NEON_AI_ALLOW_PAID: "1" }],
-] as const) {
-  test.effect(`Effect example returns 503 for ${name} without constructing a model`, () =>
+bunTest.concurrent.each([
+  { name: "disabled inference", env: environment },
+  {
+    name: "missing model",
+    env: { ...environment, NEON_AI_ALLOW_PAID: "true", NEON_AI_MODEL: undefined },
+  },
+  { name: "non-explicit opt-in", env: { ...environment, NEON_AI_ALLOW_PAID: "1" } },
+] as const)("Effect example returns 503 for $name without constructing a model", ({ env }) =>
+  Effect.runPromise(
     Effect.gen(function* () {
       const mock = mockModel();
       const response = yield* invoke(mock.ai, env);
       expect(response.status).toBe(503);
       expect(mock.calls).toHaveLength(0);
     }).pipe(Effect.scoped),
-  );
-}
+  ),
+);
 
 test.effect(
   "Effect example calls the bound LanguageModel and preserves context in its deferred SSE body",

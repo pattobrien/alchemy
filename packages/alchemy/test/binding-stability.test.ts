@@ -184,23 +184,30 @@ const shapes: Record<string, () => Effect.Effect<any, any, any>> = {
     }),
 };
 
-for (const kind of ["in-memory", "json"] as StoreKind[]) {
-  describe(`no-change redeploy is all-noop (${kind} state)`, { tags: ["unit", "local"] }, () => {
-    for (const [shape, program] of Object.entries(shapes)) {
-      test(
-        shape,
-        Effect.gen(function* () {
-          const { deploy, plan } = makeHarness(
-            `bind-${kind}-${shape.replaceAll(/[^a-zA-Z0-9]/g, "-")}`,
-            kind,
+describe.concurrent("no-change redeploy is all-noop", () => {
+  describe.concurrent.each(["in-memory", "json"] as StoreKind[])(
+    "no-change redeploy is all-noop (%s state)",
+    (kind) => {
+      describe.each(Object.entries(shapes).map(([shape, program]) => ({ shape, program })))(
+        "$shape",
+        ({ shape, program }) => {
+          test(
+            shape,
+            Effect.gen(function* () {
+              const { deploy, plan } = makeHarness(
+                `bind-${kind}-${shape.replaceAll(/[^a-zA-Z0-9]/g, "-")}`,
+                kind,
+              );
+              yield* deploy(program());
+              expectAllNoop(yield* plan(program()));
+            }),
           );
-          yield* deploy(program());
-          expectAllNoop(yield* plan(program()));
-        }),
+        },
       );
-    }
-  });
-}
+    },
+    { tags: ["unit", "local"] },
+  );
+});
 
 describe("binding rows are deterministically ordered", { tags: ["unit", "local"] }, () => {
   // Bindings are registered by concurrently-built layers doing real IO before

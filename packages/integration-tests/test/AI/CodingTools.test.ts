@@ -60,103 +60,118 @@ const home = Effect.gen(function* () {
   return dir;
 });
 
-for (const [name, tools] of [
-  ["Pi", Layer.mergeAll(Pi.Grep, Pi.Glob)],
-  ["OpenCode", Layer.mergeAll(OpenCode.Grep, OpenCode.Glob)],
-] as const) {
-  describe(`${name}'s search tools`, { tags: ["local"] }, () => {
-    const run = <A, E>(
-      effect: (
-        call: (
-          tool: string,
-          parameters: unknown,
-        ) => Effect.Effect<ToolResult, never, RuntimeContext>,
-      ) => Effect.Effect<A, E, RuntimeContext>,
-    ) =>
-      Effect.suspend(() => {
-        const harness = recording();
-        return Effect.gen(function* () {
-          const dir = yield* home;
-          // Sending a message opens the harness, which is given the tools.
-          yield* (yield* Searcher).get("s").send("search");
-          return yield* effect((tool, parameters) =>
-            Effect.orDie(harness.call(tool, parameters, "call-1", "c", machine(dir))),
-          );
-        }).pipe(
-          Effect.scoped,
-          Effect.provide(
-            Layer.mergeAll(
-              harness.layer,
-              AI.DefaultModel(Smart),
-              tools,
-              RuntimeContext.phantom,
-            ).pipe(
-              Layer.provideMerge(
-                // The tools ask for a place to open sandboxes. None is opened here.
-                Layer.mergeAll(ModelsLive, Layer.succeed(AI.Sandboxes, undefined as never)),
+describe.concurrent("search tools", () => {
+  describe.concurrent.each([
+    { name: "Pi", tools: Layer.mergeAll(Pi.Grep, Pi.Glob) },
+    { name: "OpenCode", tools: Layer.mergeAll(OpenCode.Grep, OpenCode.Glob) },
+  ])(
+    "$name's search tools",
+    ({ tools }) => {
+      const run = <A, E>(
+        effect: (
+          call: (
+            tool: string,
+            parameters: unknown,
+          ) => Effect.Effect<ToolResult, never, RuntimeContext>,
+        ) => Effect.Effect<A, E, RuntimeContext>,
+      ) =>
+        Effect.suspend(() => {
+          const harness = recording();
+          return Effect.gen(function* () {
+            const dir = yield* home;
+            // Sending a message opens the harness, which is given the tools.
+            yield* (yield* Searcher).get("s").send("search");
+            return yield* effect((tool, parameters) =>
+              Effect.orDie(harness.call(tool, parameters, "call-1", "c", machine(dir))),
+            );
+          }).pipe(
+            Effect.scoped,
+            Effect.provide(
+              Layer.mergeAll(
+                harness.layer,
+                AI.DefaultModel(Smart),
+                tools,
+                RuntimeContext.phantom,
+              ).pipe(
+                Layer.provideMerge(
+                  // The tools ask for a place to open sandboxes. None is opened here.
+                  Layer.mergeAll(ModelsLive, Layer.succeed(AI.Sandboxes, undefined as never)),
+                ),
               ),
             ),
-          ),
-          Effect.provide(NodeServices.layer),
-        );
-      });
+            Effect.provide(NodeServices.layer),
+          );
+        });
 
-    it.live("grep searches a path under ~, as a process's prose names it", () =>
-      run((call) =>
-        Effect.gen(function* () {
-          const found = yield* call("grep", { pattern: "needle", path: "~/repo" });
-          expect(found.isError).toBe(false);
-          expect(found.text).toContain("src/export.ts:1:export const needle = 7391;");
-        }),
-      ),
-    );
+      it.live("grep searches a path under ~, as a process's prose names it", () =>
+        run((call) =>
+          Effect.gen(function* () {
+            const found = yield* call("grep", { pattern: "needle", path: "~/repo" });
+            expect(found.isError).toBe(false);
+            expect(found.text).toContain("src/export.ts:1:export const needle = 7391;");
+          }),
+        ),
+      );
 
-    it.live("a parameter a model sends as null is read as left out", () =>
-      run((call) =>
-        Effect.gen(function* () {
-          // What Llama 3.3 sends for the optional `include` and `path`.
-          const found = yield* call("grep", { pattern: "needle", path: "~/repo", include: null });
-          expect(found.text).toContain("export.ts");
-          const everywhere = yield* call("grep", { pattern: "needle", path: null, include: null });
-          expect(everywhere.text).toContain("repo/src/export.ts");
-        }),
-      ),
-    );
+      it.live("a parameter a model sends as null is read as left out", () =>
+        run((call) =>
+          Effect.gen(function* () {
+            // What Llama 3.3 sends for the optional `include` and `path`.
+            const found = yield* call("grep", { pattern: "needle", path: "~/repo", include: null });
+            expect(found.text).toContain("export.ts");
+            const everywhere = yield* call("grep", {
+              pattern: "needle",
+              path: null,
+              include: null,
+            });
+            expect(everywhere.text).toContain("repo/src/export.ts");
+          }),
+        ),
+      );
 
-    it.live("grep narrows to the files a glob includes", () =>
-      run((call) =>
-        Effect.gen(function* () {
-          const none = yield* call("grep", { pattern: "needle", path: "~/repo", include: "*.md" });
-          expect(JSON.parse(none.text)).toEqual({ matches: [], truncated: false });
-        }),
-      ),
-    );
+      it.live("grep narrows to the files a glob includes", () =>
+        run((call) =>
+          Effect.gen(function* () {
+            const none = yield* call("grep", {
+              pattern: "needle",
+              path: "~/repo",
+              include: "*.md",
+            });
+            expect(JSON.parse(none.text)).toEqual({ matches: [], truncated: false });
+          }),
+        ),
+      );
 
-    it.live("a search of a path that is not there fails, and says why", () =>
-      run((call) =>
-        Effect.gen(function* () {
-          const exit = yield* Effect.exit(call("grep", { pattern: "needle", path: "~/missing" }));
-          expect(String(exit)).toContain("No such file or directory");
-        }),
-      ),
-    );
+      it.live("a search of a path that is not there fails, and says why", () =>
+        run((call) =>
+          Effect.gen(function* () {
+            const exit = yield* Effect.exit(call("grep", { pattern: "needle", path: "~/missing" }));
+            expect(String(exit)).toContain("No such file or directory");
+          }),
+        ),
+      );
 
-    it.live.skipIf(!globstar)("a glob of a path that is not there fails, and says why", () =>
-      run((call) =>
-        Effect.gen(function* () {
-          const exit = yield* Effect.exit(call("glob", { pattern: "*", path: "~/missing" }));
-          expect(String(exit)).toContain("No such file or directory");
-        }),
-      ),
-    );
+      it.live.skipIf(!globstar)("a glob of a path that is not there fails, and says why", () =>
+        run((call) =>
+          Effect.gen(function* () {
+            const exit = yield* Effect.exit(call("glob", { pattern: "*", path: "~/missing" }));
+            expect(String(exit)).toContain("No such file or directory");
+          }),
+        ),
+      );
 
-    it.live.skipIf(!globstar)("glob finds files under ~", () =>
-      run((call) =>
-        Effect.gen(function* () {
-          const found = yield* call("glob", { pattern: "**/*.ts", path: "~/repo" });
-          expect(JSON.parse(found.text)).toEqual({ matches: ["src/export.ts"], truncated: false });
-        }),
-      ),
-    );
-  });
-}
+      it.live.skipIf(!globstar)("glob finds files under ~", () =>
+        run((call) =>
+          Effect.gen(function* () {
+            const found = yield* call("glob", { pattern: "**/*.ts", path: "~/repo" });
+            expect(JSON.parse(found.text)).toEqual({
+              matches: ["src/export.ts"],
+              truncated: false,
+            });
+          }),
+        ),
+      );
+    },
+    { tags: ["local"] },
+  );
+});

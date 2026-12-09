@@ -98,11 +98,13 @@ const watch = (url: string, path: string, answers: Array<{ status: number; body:
 const classes = (scriptName: string) =>
   boundClasses(scriptName).pipe(Effect.provide(CloudflareApiLive()), Effect.scoped);
 
-for (const dev of [true, false]) {
-  describe(
-    dev ? "local view versions" : "live view versions",
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker", dev ? "local" : "live"] },
-    () => {
+describe.concurrent("view versions", () => {
+  describe.each([
+    { dev: true, mode: "local" },
+    { dev: false, mode: "live" },
+  ])(
+    "$mode view versions",
+    ({ dev }) => {
       const { test } = Test.make({
         providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
         dev,
@@ -165,8 +167,9 @@ for (const dev of [true, false]) {
 
             yield* stack.destroy();
           }),
-        { timeout: 900_000 },
+        { tags: [dev ? "local" : "live"], timeout: 900_000 },
       );
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
   );
-}
+});

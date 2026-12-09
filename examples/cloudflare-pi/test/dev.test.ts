@@ -179,8 +179,9 @@ test("a run interrupted by a crash resumes from the alarm", async () => {
 }, 240_000);
 
 // The same agent on each sandbox platform. Only the Layer its Durable Object is given differs.
-for (const platform of platforms) {
-  test(`the coding agent's tools run in a sandbox on ${platform}`, async () => {
+test.concurrent.each(platforms)(
+  "the coding agent's tools run in a sandbox on %s",
+  async (platform) => {
     const code = <A>(action: string, body?: unknown) =>
       call<A>(`/code/${platform}/${workspace}/${action}`, body);
 
@@ -215,5 +216,6 @@ for (const platform of platforms) {
     expect(after.at(-1)!.text).toContain("pi was here");
 
     await code("remove", {});
-  }, 420_000);
-}
+  },
+  420_000,
+);

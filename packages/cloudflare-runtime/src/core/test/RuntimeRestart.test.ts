@@ -10,7 +10,7 @@ import * as Queue from "effect/Queue";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { afterEach, vi } from "vitest";
+import { afterEach, describe, vi } from "vitest";
 import { WebSocket } from "ws";
 import * as DurableObjectNamespace from "../bindings/DurableObjectNamespace.ts";
 import * as Service from "../bindings/Service.ts";
@@ -522,207 +522,209 @@ layer(localRuntimeLayer, { excludeTestServices: true })("Runtime restart", (it) 
   // nor waits for a pending one, and a failure is logged as a warning per
   // event. Vitest fails the run on an unhandled rejection, so the rejecting
   // case also proves it is caught.
-  const callbacks = {
-    throws: {
+  const callbacks = [
+    {
+      behavior: "throws",
       callback: (event: WorkerdEvent) => {
         throw new Error(`host failed on ${event.type}`);
       },
       warns: true,
     },
-    rejects: {
+    {
+      behavior: "rejects",
       callback: (event: WorkerdEvent) => Promise.reject(new Error(`host failed on ${event.type}`)),
       warns: true,
     },
-    "never settles": { callback: () => new Promise<void>(() => {}), warns: false },
-  };
-  for (const [behavior, { callback, warns }] of Object.entries(callbacks)) {
-    it.effect(
-      `keeps recovering when the onEvent callback ${behavior}`,
-      () =>
-        Effect.gen(function* () {
-          vi.stubEnv(Workerd.V8_FLAGS_ENV, "--max-old-space-size=32");
-          const runtime = yield* Runtime.Runtime;
-          const recorder = yield* recordEvents;
-          const warnings: Array<string> = [];
-          const captureWarnings = Logger.make<unknown, void>(({ logLevel, message }) => {
-            const [text] = Array.isArray(message) ? message : [message];
-            if (logLevel === "Warn" && typeof text === "string" && text.includes("onEvent")) {
-              warnings.push(text);
-            }
-          });
-          const url = yield* runtime
-            .start({
-              name: "failing-callback",
-              compatibilityDate: "2026-03-10",
-              compatibilityFlags: [],
-              bindings: [],
-              modules: [{ name: "main.js", type: "ESModule", content: CRASHING_SCRIPT }],
-              onEvent: (event) => {
-                recorder.onEvent(event);
-                return callback(event);
-              },
-            })
-            .pipe(Effect.provide(Logger.layer([captureWarnings], { mergeWithExisting: true })));
-          yield* fetchText(new URL("/crash", url)).pipe(Effect.ignore);
-          expect(yield* recorder.restarted).toBe(1);
-          expect(yield* fetchText(new URL("/hello", url))).toBe("hello");
-          expect(recorder.events.map((event) => event.type)).toEqual<Array<WorkerdEvent["type"]>>([
-            "workerd.process.started",
-            "workerd.process.exited",
-            "workerd.restart.scheduled",
-            "workerd.process.started",
-          ]);
-          // A rejection is logged once it settles, after the event itself.
-          yield* Effect.sync(() => warnings.length).pipe(
-            Effect.repeat({
-              schedule: Schedule.spaced("50 millis"),
-              until: (count) => !warns || count === 4,
-              times: 20,
-            }),
-          );
-          expect(warnings).toEqual(
-            warns
-              ? recorder.events.map(
-                  (event) => `The onEvent callback for "failing-callback" failed on ${event.type}.`,
-                )
-              : [],
-          );
-        }),
-      { timeout: 30_000 },
-    );
-  }
+    { behavior: "never settles", callback: () => new Promise<void>(() => {}), warns: false },
+  ];
+  it.effect.each(callbacks)(
+    "keeps recovering when the onEvent callback $behavior",
+    ({ callback, warns }) =>
+      Effect.gen(function* () {
+        vi.stubEnv(Workerd.V8_FLAGS_ENV, "--max-old-space-size=32");
+        const runtime = yield* Runtime.Runtime;
+        const recorder = yield* recordEvents;
+        const warnings: Array<string> = [];
+        const captureWarnings = Logger.make<unknown, void>(({ logLevel, message }) => {
+          const [text] = Array.isArray(message) ? message : [message];
+          if (logLevel === "Warn" && typeof text === "string" && text.includes("onEvent")) {
+            warnings.push(text);
+          }
+        });
+        const url = yield* runtime
+          .start({
+            name: "failing-callback",
+            compatibilityDate: "2026-03-10",
+            compatibilityFlags: [],
+            bindings: [],
+            modules: [{ name: "main.js", type: "ESModule", content: CRASHING_SCRIPT }],
+            onEvent: (event) => {
+              recorder.onEvent(event);
+              return callback(event);
+            },
+          })
+          .pipe(Effect.provide(Logger.layer([captureWarnings], { mergeWithExisting: true })));
+        yield* fetchText(new URL("/crash", url)).pipe(Effect.ignore);
+        expect(yield* recorder.restarted).toBe(1);
+        expect(yield* fetchText(new URL("/hello", url))).toBe("hello");
+        expect(recorder.events.map((event) => event.type)).toEqual<Array<WorkerdEvent["type"]>>([
+          "workerd.process.started",
+          "workerd.process.exited",
+          "workerd.restart.scheduled",
+          "workerd.process.started",
+        ]);
+        // A rejection is logged once it settles, after the event itself.
+        yield* Effect.sync(() => warnings.length).pipe(
+          Effect.repeat({
+            schedule: Schedule.spaced("50 millis"),
+            until: (count) => !warns || count === 4,
+            times: 20,
+          }),
+        );
+        expect(warnings).toEqual(
+          warns
+            ? recorder.events.map(
+                (event) => `The onEvent callback for "failing-callback" failed on ${event.type}.`,
+              )
+            : [],
+        );
+      }),
+    { timeout: 30_000 },
+  );
 });
 
 // Replacement processes reach Durable Object proxies through registry updates,
 // which Windows delivers by polling rather than watching.
 const watcherModes = process.platform === "win32" ? [false] : [true, false];
 
-for (const fileSystemSupportsWatcher of watcherModes) {
-  layer(makeLocalRuntimeLayer({ fileSystemSupportsWatcher }), { excludeTestServices: true })(
-    `Runtime restart across scripts (fileSystemSupportsWatcher: ${fileSystemSupportsWatcher})`,
-    (it) => {
-      afterEach(() => vi.unstubAllEnvs());
-      it.effect(
-        "reconnects a cross-script Durable Object to its owner's replacement process",
-        () =>
-          Effect.gen(function* () {
-            vi.stubEnv(Workerd.V8_FLAGS_ENV, "--max-old-space-size=32");
-            const runtime = yield* Runtime.Runtime;
-            const recorder = yield* recordEvents;
-            const owner = yield* runtime.start({
-              name: "restart-durable-object-owner",
-              compatibilityDate: "2026-03-10",
-              compatibilityFlags: [],
-              bindings: [],
-              modules: [
-                { name: "main.js", type: "ESModule", content: CRASHING_DURABLE_OBJECT_SCRIPT },
-              ],
-              durableObjectNamespaces: [
-                { className: "Pinger", sql: false, uniqueKey: "restart-durable-object" },
-              ],
-              onEvent: recorder.onEvent,
-            });
-            const consumer = yield* runtime.start({
-              name: "restart-durable-object-consumer",
-              compatibilityDate: "2026-03-10",
-              compatibilityFlags: [],
-              bindings: [
-                DurableObjectNamespace.local({
-                  binding: "PINGER",
-                  className: "Pinger",
-                  scriptName: "restart-durable-object-owner",
-                  uniqueKey: "restart-durable-object",
-                }),
-              ],
-              modules: [
-                { name: "main.js", type: "ESModule", content: DURABLE_OBJECT_CONSUMER_SCRIPT },
-              ],
-            });
-            // Calls arrive well inside the proxy's idle eviction window, so a stale
-            // connection would fail every attempt.
-            const expectAnswer = (path: string, answer: string) =>
-              fetchText(new URL(path, consumer)).pipe(
-                Effect.filterOrFail(
-                  (text) => text === answer,
-                  (text) => new Error(text),
-                ),
-                Effect.retry({
-                  schedule: Schedule.spaced("250 millis"),
-                  times: 10,
-                }),
-                Effect.tap((text) => Effect.sync(() => expect(text).toBe(answer))),
+describe.each(watcherModes)(
+  "Runtime restart across scripts (fileSystemSupportsWatcher: %s)",
+  (fileSystemSupportsWatcher) => {
+    layer(makeLocalRuntimeLayer({ fileSystemSupportsWatcher }), { excludeTestServices: true })(
+      (it) => {
+        afterEach(() => vi.unstubAllEnvs());
+        it.effect(
+          "reconnects a cross-script Durable Object to its owner's replacement process",
+          () =>
+            Effect.gen(function* () {
+              vi.stubEnv(Workerd.V8_FLAGS_ENV, "--max-old-space-size=32");
+              const runtime = yield* Runtime.Runtime;
+              const recorder = yield* recordEvents;
+              const owner = yield* runtime.start({
+                name: "restart-durable-object-owner",
+                compatibilityDate: "2026-03-10",
+                compatibilityFlags: [],
+                bindings: [],
+                modules: [
+                  { name: "main.js", type: "ESModule", content: CRASHING_DURABLE_OBJECT_SCRIPT },
+                ],
+                durableObjectNamespaces: [
+                  { className: "Pinger", sql: false, uniqueKey: "restart-durable-object" },
+                ],
+                onEvent: recorder.onEvent,
+              });
+              const consumer = yield* runtime.start({
+                name: "restart-durable-object-consumer",
+                compatibilityDate: "2026-03-10",
+                compatibilityFlags: [],
+                bindings: [
+                  DurableObjectNamespace.local({
+                    binding: "PINGER",
+                    className: "Pinger",
+                    scriptName: "restart-durable-object-owner",
+                    uniqueKey: "restart-durable-object",
+                  }),
+                ],
+                modules: [
+                  { name: "main.js", type: "ESModule", content: DURABLE_OBJECT_CONSUMER_SCRIPT },
+                ],
+              });
+              // Calls arrive well inside the proxy's idle eviction window, so a stale
+              // connection would fail every attempt.
+              const expectAnswer = (path: string, answer: string) =>
+                fetchText(new URL(path, consumer)).pipe(
+                  Effect.filterOrFail(
+                    (text) => text === answer,
+                    (text) => new Error(text),
+                  ),
+                  Effect.retry({
+                    schedule: Schedule.spaced("250 millis"),
+                    times: 10,
+                  }),
+                  Effect.tap((text) => Effect.sync(() => expect(text).toBe(answer))),
+                );
+              yield* expectAnswer("/rpc", "rpc ok");
+              yield* expectAnswer("/fetch", "fetch ok");
+
+              // The replacement listens on the same debug port.
+              yield* fetchText(new URL("/crash", owner)).pipe(Effect.ignore);
+              yield* recorder.restarted;
+              yield* expectAnswer("/rpc", "rpc ok");
+              yield* expectAnswer("/fetch", "fetch ok");
+            }),
+          { timeout: 60_000 },
+        );
+
+        it.effect(
+          "keeps a cross-script Durable Object WebSocket open across calls and reconnects after a restart",
+          () =>
+            Effect.gen(function* () {
+              vi.stubEnv(Workerd.V8_FLAGS_ENV, "--max-old-space-size=32");
+              const runtime = yield* Runtime.Runtime;
+              const recorder = yield* recordEvents;
+              const owner = yield* runtime.start({
+                name: "restart-websocket-owner",
+                compatibilityDate: "2026-03-10",
+                compatibilityFlags: [],
+                bindings: [],
+                modules: [
+                  { name: "main.js", type: "ESModule", content: CRASHING_DURABLE_OBJECT_SCRIPT },
+                ],
+                durableObjectNamespaces: [
+                  { className: "Pinger", sql: false, uniqueKey: "restart-websocket" },
+                ],
+                onEvent: recorder.onEvent,
+              });
+              const consumer = yield* runtime.start({
+                name: "restart-websocket-consumer",
+                compatibilityDate: "2026-03-10",
+                compatibilityFlags: [],
+                bindings: [
+                  DurableObjectNamespace.local({
+                    binding: "PINGER",
+                    className: "Pinger",
+                    scriptName: "restart-websocket-owner",
+                    uniqueKey: "restart-websocket",
+                  }),
+                ],
+                modules: [
+                  { name: "main.js", type: "ESModule", content: DURABLE_OBJECT_CONSUMER_SCRIPT },
+                ],
+              });
+
+              const socket = yield* openSocket(new URL("/ws", consumer)).pipe(
+                Effect.retry({ schedule: Schedule.spaced("250 millis"), times: 10 }),
               );
-            yield* expectAnswer("/rpc", "rpc ok");
-            yield* expectAnswer("/fetch", "fetch ok");
+              expect(yield* echo(socket, "before")).toBe("before");
+              // Other calls through the proxy share the Durable Object without
+              // disturbing the open socket.
+              for (let i = 0; i < 20; i++) {
+                expect(yield* fetchText(new URL("/rpc", consumer))).toBe("rpc ok");
+              }
+              expect(yield* echo(socket, "between")).toBe("between");
 
-            // The replacement listens on the same debug port.
-            yield* fetchText(new URL("/crash", owner)).pipe(Effect.ignore);
-            yield* recorder.restarted;
-            yield* expectAnswer("/rpc", "rpc ok");
-            yield* expectAnswer("/fetch", "fetch ok");
-          }),
-        { timeout: 60_000 },
-      );
-
-      it.effect(
-        "keeps a cross-script Durable Object WebSocket open across calls and reconnects after a restart",
-        () =>
-          Effect.gen(function* () {
-            vi.stubEnv(Workerd.V8_FLAGS_ENV, "--max-old-space-size=32");
-            const runtime = yield* Runtime.Runtime;
-            const recorder = yield* recordEvents;
-            const owner = yield* runtime.start({
-              name: "restart-websocket-owner",
-              compatibilityDate: "2026-03-10",
-              compatibilityFlags: [],
-              bindings: [],
-              modules: [
-                { name: "main.js", type: "ESModule", content: CRASHING_DURABLE_OBJECT_SCRIPT },
-              ],
-              durableObjectNamespaces: [
-                { className: "Pinger", sql: false, uniqueKey: "restart-websocket" },
-              ],
-              onEvent: recorder.onEvent,
-            });
-            const consumer = yield* runtime.start({
-              name: "restart-websocket-consumer",
-              compatibilityDate: "2026-03-10",
-              compatibilityFlags: [],
-              bindings: [
-                DurableObjectNamespace.local({
-                  binding: "PINGER",
-                  className: "Pinger",
-                  scriptName: "restart-websocket-owner",
-                  uniqueKey: "restart-websocket",
-                }),
-              ],
-              modules: [
-                { name: "main.js", type: "ESModule", content: DURABLE_OBJECT_CONSUMER_SCRIPT },
-              ],
-            });
-
-            const socket = yield* openSocket(new URL("/ws", consumer)).pipe(
-              Effect.retry({ schedule: Schedule.spaced("250 millis"), times: 10 }),
-            );
-            expect(yield* echo(socket, "before")).toBe("before");
-            // Other calls through the proxy share the Durable Object without
-            // disturbing the open socket.
-            for (let i = 0; i < 20; i++) {
-              expect(yield* fetchText(new URL("/rpc", consumer))).toBe("rpc ok");
-            }
-            expect(yield* echo(socket, "between")).toBe("between");
-
-            // The owner's crash ends the socket; a new one reaches the replacement.
-            yield* fetchText(new URL("/crash", owner)).pipe(Effect.ignore);
-            yield* closed(socket);
-            yield* recorder.restarted;
-            const replacement = yield* openSocket(new URL("/ws", consumer)).pipe(
-              Effect.retry({ schedule: Schedule.spaced("250 millis"), times: 10 }),
-            );
-            expect(yield* echo(replacement, "after")).toBe("after");
-          }).pipe(Effect.scoped),
-        { timeout: 60_000 },
-      );
-    },
-  );
-}
+              // The owner's crash ends the socket; a new one reaches the replacement.
+              yield* fetchText(new URL("/crash", owner)).pipe(Effect.ignore);
+              yield* closed(socket);
+              yield* recorder.restarted;
+              const replacement = yield* openSocket(new URL("/ws", consumer)).pipe(
+                Effect.retry({ schedule: Schedule.spaced("250 millis"), times: 10 }),
+              );
+              expect(yield* echo(replacement, "after")).toBe("after");
+            }).pipe(Effect.scoped),
+          { timeout: 60_000 },
+        );
+      },
+    );
+  },
+);

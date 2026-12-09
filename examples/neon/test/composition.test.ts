@@ -134,43 +134,47 @@ const invokeNativeAI = Effect.fn(function* (options: {
   );
 });
 
-for (const authorization of [undefined, "Bearer wrong"]) {
-  test.serial(`native AI authenticates before parsing: ${authorization ?? "missing"}`, () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const response = yield* invokeNativeAI({
-          authorization,
-          body: "not-json",
-        });
-        expect(response.status).toBe(401);
-      }),
-    ),
-  );
-}
+test.serial.each(
+  [undefined, "Bearer wrong"].map((authorization) => ({
+    authorization,
+    label: authorization ?? "missing",
+  })),
+)("native AI authenticates before parsing: $label", ({ authorization }) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const response = yield* invokeNativeAI({
+        authorization,
+        body: "not-json",
+      });
+      expect(response.status).toBe(401);
+    }),
+  ),
+);
 
-for (const body of [
-  "{",
-  "{}",
-  "null",
-  '{"prompt":4}',
-  '{"prompt":" "}',
-  JSON.stringify({ prompt: "x".repeat(4001) }),
-]) {
-  test.serial(`native AI rejects invalid prompts before the paid gate: ${body.slice(0, 30)}`, () =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        const response = yield* invokeNativeAI({
-          authorization: "Bearer offline-example-secret",
-          body,
-        });
-        expect(response.status).toBe(400);
-      }),
-    ),
-  );
-}
+test.serial.each(
+  [
+    "{",
+    "{}",
+    "null",
+    '{"prompt":4}',
+    '{"prompt":" "}',
+    JSON.stringify({ prompt: "x".repeat(4001) }),
+  ].map((body) => ({ body, label: body.slice(0, 30) })),
+)("native AI rejects invalid prompts before the paid gate: $label", ({ body }) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const response = yield* invokeNativeAI({
+        authorization: "Bearer offline-example-secret",
+        body,
+      });
+      expect(response.status).toBe(400);
+    }),
+  ),
+);
 
-for (const paid of [undefined, "false", "1"]) {
-  test.serial(`native AI refuses inference without exact opt-in: ${paid ?? "unset"}`, () =>
+test.serial.each([undefined, "false", "1"].map((paid) => ({ paid, label: paid ?? "unset" })))(
+  "native AI refuses inference without exact opt-in: $label",
+  ({ paid }) =>
     Effect.runPromise(
       Effect.gen(function* () {
         const response = yield* invokeNativeAI({
@@ -182,8 +186,7 @@ for (const paid of [undefined, "false", "1"]) {
         expect(body).not.toContain("offline-example-secret");
       }),
     ),
-  );
-}
+);
 
 test.serial("native streaming UI and public handler forms remain usable offline", () =>
   Effect.runPromise(

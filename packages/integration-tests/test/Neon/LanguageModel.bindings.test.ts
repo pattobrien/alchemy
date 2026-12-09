@@ -60,97 +60,97 @@ const services = (injected: boolean, environment?: Record<string, string>) =>
     ),
   );
 
-for (const mode of ["injected", "managed", "managed-with-injection"] as const) {
-  test.effect(
-    `HTTP AI client uses ${mode} credentials without account keys`,
-    () =>
-      runtimeMode(
-        Effect.gen(function* () {
-          const client = yield* QueryAIGateway(gateway);
-          expect(Layer.isLayer(client.model({ model: "gpt-5-mini" }))).toBe(true);
-          expect(yield* client.chatBaseUrl).toBe("https://branch.invalid/v1");
-          expect(yield* client.responsesBaseUrl).toBe("https://branch.invalid/openai/v1");
-          expect(yield* client.anthropicBaseUrl).toBe("https://branch.invalid/anthropic");
-          const token = yield* client.token;
-          expect(Redacted.isRedacted(token)).toBe(true);
-          expect(Redacted.value(token)).toBe(
-            mode === "injected" ? "injected-scoped-token" : "managed-scoped-token",
-          );
-          expect(JSON.stringify(token)).not.toContain("scoped-token");
-        }).pipe(
-          Effect.provide(
-            services(
-              mode === "injected",
-              mode === "managed"
-                ? undefined
-                : {
-                    NEON_AI_GATEWAY_BASE_URL: "https://branch.invalid/",
-                    NEON_AI_GATEWAY_TOKEN: "injected-scoped-token",
-                    NEON_API_KEY: "DO_NOT_BIND_ACCOUNT_KEY",
-                  },
-            ),
+test.effect.each(["injected", "managed", "managed-with-injection"] as const)(
+  "HTTP AI client uses %s credentials without account keys",
+  (mode) =>
+    runtimeMode(
+      Effect.gen(function* () {
+        const client = yield* QueryAIGateway(gateway);
+        expect(Layer.isLayer(client.model({ model: "gpt-5-mini" }))).toBe(true);
+        expect(yield* client.chatBaseUrl).toBe("https://branch.invalid/v1");
+        expect(yield* client.responsesBaseUrl).toBe("https://branch.invalid/openai/v1");
+        expect(yield* client.anthropicBaseUrl).toBe("https://branch.invalid/anthropic");
+        const token = yield* client.token;
+        expect(Redacted.isRedacted(token)).toBe(true);
+        expect(Redacted.value(token)).toBe(
+          mode === "injected" ? "injected-scoped-token" : "managed-scoped-token",
+        );
+        expect(JSON.stringify(token)).not.toContain("scoped-token");
+      }).pipe(
+        Effect.provide(
+          services(
+            mode === "injected",
+            mode === "managed"
+              ? undefined
+              : {
+                  NEON_AI_GATEWAY_BASE_URL: "https://branch.invalid/",
+                  NEON_AI_GATEWAY_TOKEN: "injected-scoped-token",
+                  NEON_API_KEY: "DO_NOT_BIND_ACCOUNT_KEY",
+                },
           ),
         ),
       ),
-    {
-      tags: [
-        "unit",
-        "provider:neon",
-        "provider:neon:aigateway",
-        "provider:neon:backendconnection",
-        "provider:neon:function",
-        "provider:neon:languagemodel",
-        "local",
-      ],
-      exclusive: true,
-    },
-  );
-}
+    ),
+  {
+    tags: [
+      "unit",
+      "provider:neon",
+      "provider:neon:aigateway",
+      "provider:neon:backendconnection",
+      "provider:neon:function",
+      "provider:neon:languagemodel",
+      "local",
+    ],
+    exclusive: true,
+  },
+);
 
-for (const [name, environment, message] of [
-  [
-    "wrong branch",
-    {
+test.effect.each<{
+  readonly name: string;
+  readonly environment: Record<string, string> | undefined;
+  readonly message: string;
+}>([
+  {
+    name: "wrong branch",
+    environment: {
       NEON_AI_GATEWAY_BASE_URL: "https://other.invalid",
       NEON_AI_GATEWAY_TOKEN: "other-token",
     },
-    "does not match",
-  ],
-  [
-    "missing grant",
-    {
+    message: "does not match",
+  },
+  {
+    name: "missing grant",
+    environment: {
       NEON_AI_GATEWAY_BASE_URL: "https://branch.invalid",
       NEON_API_KEY: "DO_NOT_BIND_ACCOUNT_KEY",
     },
-    "did not inject",
-  ],
-  ["missing environment", undefined, "does not match"],
-] as const) {
-  test.effect(
-    `HTTP AI client rejects ${name} instead of falling back to another token`,
-    () =>
-      runtimeMode(
-        Effect.gen(function* () {
-          const client = yield* QueryAIGateway(gateway);
-          const result = yield* Effect.result(Effect.sandbox(client.token));
-          expect(Result.isFailure(result)).toBe(true);
-          if (Result.isFailure(result)) {
-            expect(String(result.failure)).toContain(message);
-            expect(String(result.failure)).not.toContain("DO_NOT_BIND_ACCOUNT_KEY");
-          }
-        }).pipe(Effect.provide(services(true, environment))),
-      ),
-    {
-      tags: [
-        "unit",
-        "provider:neon",
-        "provider:neon:aigateway",
-        "provider:neon:backendconnection",
-        "provider:neon:function",
-        "provider:neon:languagemodel",
-        "local",
-      ],
-      exclusive: true,
-    },
-  );
-}
+    message: "did not inject",
+  },
+  { name: "missing environment", environment: undefined, message: "does not match" },
+])(
+  "HTTP AI client rejects $name instead of falling back to another token",
+  ({ environment, message }) =>
+    runtimeMode(
+      Effect.gen(function* () {
+        const client = yield* QueryAIGateway(gateway);
+        const result = yield* Effect.result(Effect.sandbox(client.token));
+        expect(Result.isFailure(result)).toBe(true);
+        if (Result.isFailure(result)) {
+          expect(String(result.failure)).toContain(message);
+          expect(String(result.failure)).not.toContain("DO_NOT_BIND_ACCOUNT_KEY");
+        }
+      }).pipe(Effect.provide(services(true, environment))),
+    ),
+  {
+    tags: [
+      "unit",
+      "provider:neon",
+      "provider:neon:aigateway",
+      "provider:neon:backendconnection",
+      "provider:neon:function",
+      "provider:neon:languagemodel",
+      "local",
+    ],
+    exclusive: true,
+  },
+);

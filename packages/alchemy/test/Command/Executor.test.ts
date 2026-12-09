@@ -1,4 +1,4 @@
-import { assert, expect } from "@alchemy.run/test";
+import { assert, describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as Command from "alchemy/Command";
 import type { ScopedPlanStatusSession } from "alchemy/Report";
@@ -212,31 +212,33 @@ test(
   { tags: ["unit", "local"], timeout: 30_000 },
 );
 
-for (const mode of ["cooperative", "stubborn", "early-exit"]) {
-  test.skipIf(process.platform === "win32")(
-    `scoped cleanup uses TERM before bounded escalation (${mode})`,
-    withExecutor(
-      Effect.gen(function* () {
-        const fixture = yield* lifecycleFixture(mode);
-        const executor = yield* Command.CommandExecutor;
-        const scope = yield* Effect.acquireRelease(Scope.make(), (scope) =>
-          Scope.close(scope, Exit.void),
-        );
-        yield* executor.spawn(fixture.props).pipe(Scope.provide(scope));
-        const pids = yield* fixture.ready;
-        expect(yield* pgid(pids.leaf)).toBe(mode === "cooperative" ? pids.leaf : pids.wrapper);
-        const started = yield* Clock.currentTimeMillis;
-        yield* Scope.close(scope, Exit.void);
-        expect((yield* Clock.currentTimeMillis) - started).toBeLessThan(3500);
-        expect(yield* fixture.has("wrapper.term")).toBe(true);
-        expect(yield* fixture.has("wrapper.clean")).toBe(mode === "cooperative");
-        yield* assertDead(pids.wrapper);
-        yield* assertDead(pids.leaf);
-      }),
-    ),
-    { tags: ["unit", "local"], timeout: 20_000 },
-  );
-}
+describe.concurrent("scoped cleanup", () => {
+  describe.each(["cooperative", "stubborn", "early-exit"])("%s", (mode) => {
+    test.skipIf(process.platform === "win32")(
+      `scoped cleanup uses TERM before bounded escalation (${mode})`,
+      withExecutor(
+        Effect.gen(function* () {
+          const fixture = yield* lifecycleFixture(mode);
+          const executor = yield* Command.CommandExecutor;
+          const scope = yield* Effect.acquireRelease(Scope.make(), (scope) =>
+            Scope.close(scope, Exit.void),
+          );
+          yield* executor.spawn(fixture.props).pipe(Scope.provide(scope));
+          const pids = yield* fixture.ready;
+          expect(yield* pgid(pids.leaf)).toBe(mode === "cooperative" ? pids.leaf : pids.wrapper);
+          const started = yield* Clock.currentTimeMillis;
+          yield* Scope.close(scope, Exit.void);
+          expect((yield* Clock.currentTimeMillis) - started).toBeLessThan(3500);
+          expect(yield* fixture.has("wrapper.term")).toBe(true);
+          expect(yield* fixture.has("wrapper.clean")).toBe(mode === "cooperative");
+          yield* assertDead(pids.wrapper);
+          yield* assertDead(pids.leaf);
+        }),
+      ),
+      { tags: ["unit", "local"], timeout: 20_000 },
+    );
+  });
+});
 
 test.skipIf(process.platform === "win32")(
   "a nonzero leader exit hard-cleans its TERM-ignoring descendant before scope closure",

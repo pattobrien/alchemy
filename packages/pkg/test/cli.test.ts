@@ -304,139 +304,137 @@ const scenarios = [
   "closed during upload",
 ] as const;
 
-for (const scenario of scenarios) {
-  test(`publish: ${scenario}`, async () => {
-    const requests: string[] = [];
-    const reads: string[] = [];
-    let attempts = 0;
-    let puts = 0;
-    const http = HttpClient.make((request) =>
-      Effect.suspend(() => {
-        const query = UrlParams.toString(request.urlParams);
-        requests.push(`${request.method} ${request.url}${query ? `?${query}` : ""}`);
-        const respond = (response: Response) =>
-          Effect.succeed(HttpClientResponse.fromWeb(request, response));
-        if (request.method === "PUT") {
-          expect(request.headers["content-length"]).toBe("3");
-          puts++;
-          return respond(
-            scenario === "closed during upload"
+test.concurrent.each(scenarios)("publish: %s", async (scenario) => {
+  const requests: string[] = [];
+  const reads: string[] = [];
+  let attempts = 0;
+  let puts = 0;
+  const http = HttpClient.make((request) =>
+    Effect.suspend(() => {
+      const query = UrlParams.toString(request.urlParams);
+      requests.push(`${request.method} ${request.url}${query ? `?${query}` : ""}`);
+      const respond = (response: Response) =>
+        Effect.succeed(HttpClientResponse.fromWeb(request, response));
+      if (request.method === "PUT") {
+        expect(request.headers["content-length"]).toBe("3");
+        puts++;
+        return respond(
+          scenario === "closed during upload"
+            ? Response.json(
+                { _tag: "NoOpenPullRequest", message: "no open pull request" },
+                { status: 410 },
+              )
+            : scenario === "storage unavailable" && puts === 1
+              ? Response.json(
+                  { _tag: "Unavailable", message: "upload failed, try again" },
+                  { status: 503 },
+                )
+              : Response.json({ ...manifest.packages[1], uploaded: true }),
+        );
+      }
+      attempts++;
+      if (scenario === "flaky registry" && attempts === 2) {
+        return Effect.fail(
+          new HttpClientError.HttpClientError({
+            reason: new HttpClientError.TransportError({ request, description: "reset" }),
+          }),
+        );
+      }
+      return respond(
+        scenario === "rejected" || (scenario === "run catching up" && attempts <= 2)
+          ? Response.json(
+              { _tag: "RunNotInProgress", message: "run is not in progress" },
+              { status: 409 },
+            )
+          : scenario === "flaky registry" && attempts === 1
+            ? new Response("Internal Server Error", { status: 500 })
+            : scenario === "pull request closed"
               ? Response.json(
                   { _tag: "NoOpenPullRequest", message: "no open pull request" },
                   { status: 410 },
                 )
-              : scenario === "storage unavailable" && puts === 1
-                ? Response.json(
-                    { _tag: "Unavailable", message: "upload failed, try again" },
-                    { status: 503 },
-                  )
-                : Response.json({ ...manifest.packages[1], uploaded: true }),
-          );
-        }
-        attempts++;
-        if (scenario === "flaky registry" && attempts === 2) {
-          return Effect.fail(
-            new HttpClientError.HttpClientError({
-              reason: new HttpClientError.TransportError({ request, description: "reset" }),
-            }),
-          );
-        }
-        return respond(
-          scenario === "rejected" || (scenario === "run catching up" && attempts <= 2)
-            ? Response.json(
-                { _tag: "RunNotInProgress", message: "run is not in progress" },
-                { status: 409 },
-              )
-            : scenario === "flaky registry" && attempts === 1
-              ? new Response("Internal Server Error", { status: 500 })
-              : scenario === "pull request closed"
-                ? Response.json(
-                    { _tag: "NoOpenPullRequest", message: "no open pull request" },
-                    { status: 410 },
-                  )
-                : scenario === "still missing" ||
-                    ((scenario === "upload" ||
-                      scenario === "storage unavailable" ||
-                      scenario === "closed during upload") &&
-                      attempts === 1)
-                  ? Response.json(missing, { status: 409 })
-                  : Response.json(published),
-        );
-      }),
-    );
-    const result = await Effect.gen(function* () {
-      // Retries wait on the clock, so run against a test clock moved far
-      // enough for every retry to fire.
-      const fiber = yield* publish({
-        cwd: "/workspace",
-        dir: ".pkg",
-        registry: "https://pkg.ing/",
-      }).pipe(
-        Effect.provideService(HttpClient.HttpClient, http),
-        Effect.provide(
-          FileSystem.layerNoop({
-            readFileString: () => Effect.succeed(JSON.stringify(manifest)),
-            readFile: (path) =>
-              Effect.sync(() => {
-                reads.push(path);
-                return new Uint8Array([1, 2, 3]);
-              }),
-          }),
-        ),
-        Effect.provide(Path.layer),
-        Effect.result,
-        Effect.forkChild,
+              : scenario === "still missing" ||
+                  ((scenario === "upload" ||
+                    scenario === "storage unavailable" ||
+                    scenario === "closed during upload") &&
+                    attempts === 1)
+                ? Response.json(missing, { status: 409 })
+                : Response.json(published),
       );
-      yield* TestClock.adjust("10 minutes");
-      return yield* Fiber.join(fiber);
-    }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise);
-    const uploads =
-      scenario === "upload" ||
-      scenario === "still missing" ||
-      scenario === "storage unavailable" ||
-      scenario === "closed during upload";
-    // A run GitHub does not report as in progress yet is retried every five
-    // seconds for three minutes; a transient failure is sent again.
-    const publishes =
-      scenario === "rejected"
-        ? 37
-        : scenario === "run catching up" || scenario === "flaky registry"
-          ? 3
-          : uploads && scenario !== "closed during upload"
-            ? 2
-            : 1;
-    const put = `PUT https://pkg.ing/api/tarballs/%40alchemy.run%2Fpkg/${"1".repeat(64)}?repo=alchemy-run%2Falchemy&runId=123&attempt=2`;
-    expect(attempts).toBe(publishes);
-    expect(reads).toEqual(uploads ? ["/workspace/.pkg/1.tgz"] : []);
-    expect(requests).toEqual(
-      uploads
-        ? [
-            "POST https://pkg.ing/api/publish",
-            ...(scenario === "storage unavailable" ? [put, put] : [put]),
-            ...(scenario === "closed during upload" ? [] : ["POST https://pkg.ing/api/publish"]),
-          ]
-        : Array.from({ length: publishes }, () => "POST https://pkg.ing/api/publish"),
+    }),
+  );
+  const result = await Effect.gen(function* () {
+    // Retries wait on the clock, so run against a test clock moved far
+    // enough for every retry to fire.
+    const fiber = yield* publish({
+      cwd: "/workspace",
+      dir: ".pkg",
+      registry: "https://pkg.ing/",
+    }).pipe(
+      Effect.provideService(HttpClient.HttpClient, http),
+      Effect.provide(
+        FileSystem.layerNoop({
+          readFileString: () => Effect.succeed(JSON.stringify(manifest)),
+          readFile: (path) =>
+            Effect.sync(() => {
+              reads.push(path);
+              return new Uint8Array([1, 2, 3]);
+            }),
+        }),
+      ),
+      Effect.provide(Path.layer),
+      Effect.result,
+      Effect.forkChild,
     );
-    if (scenario === "still missing" || scenario === "rejected") {
-      expect(Result.isFailure(result)).toBe(true);
-      if (Result.isFailure(result)) {
-        expect(result.failure._tag).toBe("PublishError");
-        expect(String(result.failure)).toContain(
-          scenario === "rejected"
-            ? "run is not in progress"
-            : "registry still reports missing tarballs after upload",
-        );
-      }
-    } else {
-      // A pull request merged or closed while the job ran publishes nothing.
-      expect(Result.getOrThrow(result)).toEqual(
-        scenario === "pull request closed" || scenario === "closed during upload"
-          ? { packages: [] }
-          : published,
+    yield* TestClock.adjust("10 minutes");
+    return yield* Fiber.join(fiber);
+  }).pipe(Effect.provide(TestClock.layer()), Effect.runPromise);
+  const uploads =
+    scenario === "upload" ||
+    scenario === "still missing" ||
+    scenario === "storage unavailable" ||
+    scenario === "closed during upload";
+  // A run GitHub does not report as in progress yet is retried every five
+  // seconds for three minutes; a transient failure is sent again.
+  const publishes =
+    scenario === "rejected"
+      ? 37
+      : scenario === "run catching up" || scenario === "flaky registry"
+        ? 3
+        : uploads && scenario !== "closed during upload"
+          ? 2
+          : 1;
+  const put = `PUT https://pkg.ing/api/tarballs/%40alchemy.run%2Fpkg/${"1".repeat(64)}?repo=alchemy-run%2Falchemy&runId=123&attempt=2`;
+  expect(attempts).toBe(publishes);
+  expect(reads).toEqual(uploads ? ["/workspace/.pkg/1.tgz"] : []);
+  expect(requests).toEqual(
+    uploads
+      ? [
+          "POST https://pkg.ing/api/publish",
+          ...(scenario === "storage unavailable" ? [put, put] : [put]),
+          ...(scenario === "closed during upload" ? [] : ["POST https://pkg.ing/api/publish"]),
+        ]
+      : Array.from({ length: publishes }, () => "POST https://pkg.ing/api/publish"),
+  );
+  if (scenario === "still missing" || scenario === "rejected") {
+    expect(Result.isFailure(result)).toBe(true);
+    if (Result.isFailure(result)) {
+      expect(result.failure._tag).toBe("PublishError");
+      expect(String(result.failure)).toContain(
+        scenario === "rejected"
+          ? "run is not in progress"
+          : "registry still reports missing tarballs after upload",
       );
     }
-  });
-}
+  } else {
+    // A pull request merged or closed while the job ran publishes nothing.
+    expect(Result.getOrThrow(result)).toEqual(
+      scenario === "pull request closed" || scenario === "closed during upload"
+        ? { packages: [] }
+        : published,
+    );
+  }
+});
 
 describe("partial publication", () => {
   const packages = ["core", "aws", "cloudflare", "app", "unrelated"].map((name) => ({

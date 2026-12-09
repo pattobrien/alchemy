@@ -2944,11 +2944,12 @@ lifecycle(5, process.env.AWS_TEST_RDS_DBINSTANCE)(
 );
 
 describe.concurrent("lifecycle lanes", () => {
-  lanes.forEach((cases, index) =>
-    describe(`lane ${index + 1}`, () => {
-      for (const { enabled, args } of cases) {
+  describe.each(lanes.map((cases, index) => ({ lane: index + 1, cases })))(
+    "lane $lane",
+    ({ cases }) => {
+      describe.each(cases)("$args.0", ({ enabled, args }) => {
         test.provider.skipIf(!enabled)(...args);
-      }
-    }),
+      });
+    },
   );
 });

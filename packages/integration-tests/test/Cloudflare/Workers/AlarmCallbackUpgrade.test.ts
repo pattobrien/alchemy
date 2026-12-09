@@ -113,11 +113,13 @@ const count = (snapshot: Snapshot, channel: "legacy" | "callback", id: string) =
   snapshot.deliveries.filter((delivery) => delivery.channel === channel && delivery.id === id)
     .length;
 
-for (const dev of [true, false]) {
-  describe(
-    dev ? "local alarm upgrade" : "live alarm upgrade",
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
-    () => {
+describe.concurrent("alarm upgrade", () => {
+  describe.each([
+    { dev: true, mode: "local" },
+    { dev: false, mode: "live" },
+  ])(
+    "$mode alarm upgrade",
+    ({ dev }) => {
       const { test } = Test.make({ providers: Cloudflare.providers(), dev });
 
       test.provider(
@@ -432,5 +434,6 @@ for (const dev of [true, false]) {
         { tags: [...(dev ? ["local"] : ["live"])], timeout: 180_000 },
       );
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
   );
-}
+});

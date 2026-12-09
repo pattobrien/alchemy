@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { packageWebsiteArtifact, stageWebsiteArtifact } from "@alchemy.run/neon/Website/Artifact";
-import { expect, it } from "@alchemy.run/test";
+import { describe, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AlchemyContext } from "alchemy/AlchemyContext";
 import * as Effect from "effect/Effect";
@@ -23,42 +23,42 @@ const fixture = Effect.gen(function* () {
   return { fs, path, root, dist };
 });
 
-it.effect(
-  "static archives are deterministic and omit env and source maps",
-  () =>
-    Effect.gen(function* () {
-      const { fs, path, root, dist } = yield* fixture;
-      yield* fs.writeFileString(path.join(dist, ".env.production"), "TOKEN=do-not-package");
-      yield* fs.writeFileString(path.join(dist, "app.js.map"), "source-secret");
-      const props = { root, distDir: dist, static: { notFoundHandling: "spa" as const } };
-      const first = yield* packageWebsiteArtifact(props);
-      const second = yield* packageWebsiteArtifact(props);
-      expect(first.hash).toBe(second.hash);
-      const files = yield* Effect.sync(() => unzipSync(first.archive));
-      expect(files["index.mjs"]).toBeDefined();
-      expect(
-        Object.keys(files).some((name) => name.includes(".env") || name.endsWith(".map")),
-      ).toBe(false);
-      const source = yield* Effect.sync(() => new TextDecoder().decode(files["index.mjs"]));
-      expect(source).toContain("export default");
-      expect(source).not.toContain(".listen(");
-      yield* fs.writeFileString(path.join(dist, "index.html"), "<h1>Updated</h1>");
-      expect((yield* packageWebsiteArtifact(props)).hash).not.toBe(first.hash);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
-);
-
-for (const kind of [
-  "escape",
-  "native",
-  "executable",
-  "secret-alias",
-  "cycle",
-  "error-page",
-] as const) {
+describe.concurrent("Website artifact", () => {
   it.effect(
-    `rejects unsafe ${kind} output`,
+    "static archives are deterministic and omit env and source maps",
     () =>
+      Effect.gen(function* () {
+        const { fs, path, root, dist } = yield* fixture;
+        yield* fs.writeFileString(path.join(dist, ".env.production"), "TOKEN=do-not-package");
+        yield* fs.writeFileString(path.join(dist, "app.js.map"), "source-secret");
+        const props = { root, distDir: dist, static: { notFoundHandling: "spa" as const } };
+        const first = yield* packageWebsiteArtifact(props);
+        const second = yield* packageWebsiteArtifact(props);
+        expect(first.hash).toBe(second.hash);
+        const files = yield* Effect.sync(() => unzipSync(first.archive));
+        expect(files["index.mjs"]).toBeDefined();
+        expect(
+          Object.keys(files).some((name) => name.includes(".env") || name.endsWith(".map")),
+        ).toBe(false);
+        const source = yield* Effect.sync(() => new TextDecoder().decode(files["index.mjs"]));
+        expect(source).toContain("export default");
+        expect(source).not.toContain(".listen(");
+        yield* fs.writeFileString(path.join(dist, "index.html"), "<h1>Updated</h1>");
+        expect((yield* packageWebsiteArtifact(props)).hash).not.toBe(first.hash);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
+  );
+
+  it.effect.each([
+    "escape",
+    "native",
+    "executable",
+    "secret-alias",
+    "cycle",
+    "error-page",
+  ] as const)(
+    "rejects unsafe %s output",
+    (kind) =>
       Effect.gen(function* () {
         const { fs, path, root, dist } = yield* fixture;
         if (kind === "escape") {
@@ -82,92 +82,98 @@ for (const kind of [
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
   );
-}
 
-// `.alchemy-ci` is the runtime directory `ALCHEMY_DIR` moved it to.
-for (const sensitive of [
-  ".env.production",
-  ".alchemy/state file.json",
-  ".alchemy-ci/state file.json",
-  "private.pem",
-])
-  for (const alias of [false, true])
-    it.effect(
-      `rejects traced ${JSON.stringify(sensitive)}${alias ? " through a symlink" : ""} with a sanitized filename`,
-      () =>
-        Effect.gen(function* () {
-          const { fs, path, root, dist } = yield* fixture;
-          const secret = path.join(root, sensitive);
-          yield* fs.makeDirectory(path.dirname(secret), { recursive: true });
-          yield* fs.writeFileString(secret, "fixture-secret-do-not-log");
-          const dependency = alias ? "runtime-data.txt" : sensitive;
-          if (alias) yield* fs.symlink(secret, path.join(root, dependency));
-          const serverEntry = path.join(dist, "serve.mjs");
-          yield* fs.writeFileString(
-            serverEntry,
-            `import { readFileSync } from "node:fs";
+  // `.alchemy-ci` is the runtime directory `ALCHEMY_DIR` moved it to.
+  it.effect.each(
+    [
+      ".env.production",
+      ".alchemy/state file.json",
+      ".alchemy-ci/state file.json",
+      "private.pem",
+    ].flatMap((sensitive) =>
+      [false, true].map((alias) => ({
+        sensitive,
+        alias,
+        label: `${JSON.stringify(sensitive)}${alias ? " through a symlink" : ""}`,
+      })),
+    ),
+  )(
+    "rejects traced $label with a sanitized filename",
+    ({ sensitive, alias }) =>
+      Effect.gen(function* () {
+        const { fs, path, root, dist } = yield* fixture;
+        const secret = path.join(root, sensitive);
+        yield* fs.makeDirectory(path.dirname(secret), { recursive: true });
+        yield* fs.writeFileString(secret, "fixture-secret-do-not-log");
+        const dependency = alias ? "runtime-data.txt" : sensitive;
+        if (alias) yield* fs.symlink(secret, path.join(root, dependency));
+        const serverEntry = path.join(dist, "serve.mjs");
+        yield* fs.writeFileString(
+          serverEntry,
+          `import { readFileSync } from "node:fs";
 const value = readFileSync(new URL(${JSON.stringify(`../${dependency}`)}, import.meta.url), "utf8");
 export default { fetch: () => new Response(value) };`,
+        );
+        const result = yield* stageWebsiteArtifact({ root, distDir: dist, serverEntry }).pipe(
+          Effect.provideService(AlchemyContext, {
+            dotAlchemy: path.join(root, ".alchemy-ci"),
+            dev: false,
+            adopt: false,
+          }),
+          Effect.result,
+        );
+        expect(Result.isFailure(result)).toBe(true);
+        if (Result.isFailure(result)) {
+          expect(result.failure._tag).toBe("WebsiteArtifactError");
+          expect(result.failure.message).toBe(
+            `A traced dependency selects a sensitive file: ${sensitive.replace(/[^a-zA-Z0-9_./@+-]/g, "_")}`,
           );
-          const result = yield* stageWebsiteArtifact({ root, distDir: dist, serverEntry }).pipe(
-            Effect.provideService(AlchemyContext, {
-              dotAlchemy: path.join(root, ".alchemy-ci"),
-              dev: false,
-              adopt: false,
-            }),
-            Effect.result,
-          );
-          expect(Result.isFailure(result)).toBe(true);
-          if (Result.isFailure(result)) {
-            expect(result.failure._tag).toBe("WebsiteArtifactError");
-            expect(result.failure.message).toBe(
-              `A traced dependency selects a sensitive file: ${sensitive.replace(/[^a-zA-Z0-9_./@+-]/g, "_")}`,
-            );
-            expect(result.failure.message).not.toContain(root);
-            expect(result.failure.message).not.toContain("fixture-secret-do-not-log");
-          }
-        }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-      { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
-    );
+          expect(result.failure.message).not.toContain(root);
+          expect(result.failure.message).not.toContain("fixture-secret-do-not-log");
+        }
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
+  );
 
-it.effect(
-  "traces referenced source data without selecting neighboring state or secrets",
-  () =>
-    Effect.gen(function* () {
-      const { fs, path, root, dist } = yield* fixture;
-      yield* fs.makeDirectory(path.join(root, "src"));
-      yield* fs.makeDirectory(path.join(root, ".alchemy"));
-      yield* fs.writeFileString(path.join(root, "src/guide.mdx"), "# Guide");
-      yield* fs.writeFileString(path.join(root, ".env"), "fixture-secret");
-      yield* fs.writeFileString(path.join(root, "private.key"), "fixture-key");
-      yield* fs.writeFileString(
-        path.join(root, ".alchemy/state.json"),
-        '{"private":"fixture-state"}',
-      );
-      const serverEntry = path.join(dist, "serve.mjs");
-      yield* fs.writeFileString(
-        serverEntry,
-        'import { readFileSync } from "node:fs"; const guide = readFileSync(new URL("../src/guide.mdx", import.meta.url), "utf8"); export default { fetch: () => new Response(guide) };',
-      );
-      const props = { root, distDir: dist, serverEntry };
-      const first = yield* packageWebsiteArtifact(props);
-      const archive = yield* Effect.sync(() => unzipSync(first.archive));
-      expect(Object.keys(archive).sort()).toEqual([
-        "files/dist/index.html",
-        "files/dist/serve.mjs",
-        "files/src/guide.mdx",
-        "index.mjs",
-      ]);
-      yield* fs.writeFileString(path.join(root, "src/guide.mdx"), "# Updated guide");
-      expect((yield* packageWebsiteArtifact(props)).hash).not.toBe(first.hash);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
-);
-
-for (const alias of [false, true])
   it.effect(
-    `rejects a traced workspace escape${alias ? " through a symlink" : ""}`,
+    "traces referenced source data without selecting neighboring state or secrets",
     () =>
+      Effect.gen(function* () {
+        const { fs, path, root, dist } = yield* fixture;
+        yield* fs.makeDirectory(path.join(root, "src"));
+        yield* fs.makeDirectory(path.join(root, ".alchemy"));
+        yield* fs.writeFileString(path.join(root, "src/guide.mdx"), "# Guide");
+        yield* fs.writeFileString(path.join(root, ".env"), "fixture-secret");
+        yield* fs.writeFileString(path.join(root, "private.key"), "fixture-key");
+        yield* fs.writeFileString(
+          path.join(root, ".alchemy/state.json"),
+          '{"private":"fixture-state"}',
+        );
+        const serverEntry = path.join(dist, "serve.mjs");
+        yield* fs.writeFileString(
+          serverEntry,
+          'import { readFileSync } from "node:fs"; const guide = readFileSync(new URL("../src/guide.mdx", import.meta.url), "utf8"); export default { fetch: () => new Response(guide) };',
+        );
+        const props = { root, distDir: dist, serverEntry };
+        const first = yield* packageWebsiteArtifact(props);
+        const archive = yield* Effect.sync(() => unzipSync(first.archive));
+        expect(Object.keys(archive).sort()).toEqual([
+          "files/dist/index.html",
+          "files/dist/serve.mjs",
+          "files/src/guide.mdx",
+          "index.mjs",
+        ]);
+        yield* fs.writeFileString(path.join(root, "src/guide.mdx"), "# Updated guide");
+        expect((yield* packageWebsiteArtifact(props)).hash).not.toBe(first.hash);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
+  );
+
+  it.effect.each(
+    [false, true].map((alias) => ({ alias, suffix: alias ? " through a symlink" : "" })),
+  )(
+    "rejects a traced workspace escape$suffix",
+    ({ alias }) =>
       Effect.gen(function* () {
         const { fs, path, root, dist } = yield* fixture;
         const outside = yield* fs.makeTempDirectoryScoped();
@@ -194,10 +200,9 @@ for (const alias of [false, true])
     { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
   );
 
-for (const mode of ["import", "require"] as const)
-  it.effect(
-    `resolves pnpm ${mode} aliases without copying untraced dependencies`,
-    () =>
+  it.effect.each(["import", "require"] as const)(
+    "resolves pnpm %s aliases without copying untraced dependencies",
+    (mode) =>
       Effect.gen(function* () {
         const { fs, path, root, dist } = yield* fixture;
         const store = path.join(
@@ -273,18 +278,17 @@ for (const mode of ["import", "require"] as const)
     { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
   );
 
-const elf = (machine = 183) => {
-  const bytes = new Uint8Array(64);
-  bytes.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1]);
-  bytes[16] = 3;
-  bytes[18] = machine;
-  return bytes;
-};
+  const elf = (machine = 183) => {
+    const bytes = new Uint8Array(64);
+    bytes.set([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1]);
+    bytes[16] = 3;
+    bytes[18] = machine;
+    return bytes;
+  };
 
-for (const machine of [183, 62])
-  it.effect(
-    `validates ELF target architecture ${machine}`,
-    () =>
+  it.effect.each([183, 62])(
+    "validates ELF target architecture %s",
+    (machine) =>
       Effect.gen(function* () {
         const { fs, path, root, dist } = yield* fixture;
         yield* fs.writeFile(path.join(dist, "addon.node"), yield* Effect.sync(() => elf(machine)));
@@ -296,64 +300,63 @@ for (const machine of [183, 62])
     { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
   );
 
-it.effect(
-  "Sharp metadata-only traces do not materialize native packages",
-  () =>
-    Effect.gen(function* () {
-      const { fs, path, root, dist } = yield* fixture;
-      const sharp = path.join(root, "node_modules/sharp");
-      yield* fs.makeDirectory(sharp, { recursive: true });
-      yield* fs.writeFileString(
-        path.join(sharp, "package.json"),
-        JSON.stringify({ name: "sharp", version: "0.35.4" }),
-      );
-      const serverEntry = path.join(dist, "serve.mjs");
-      yield* fs.writeFileString(
-        serverEntry,
-        'import manifest from "sharp/package.json" with { type: "json" }; export default { fetch: () => new Response(manifest.version) };',
-      );
-      const artifact = yield* stageWebsiteArtifact({ root, distDir: dist, serverEntry });
-      expect(
-        yield* fs.exists(path.join(artifact.directory, "files/node_modules/sharp/package.json")),
-      ).toBe(true);
-      expect(yield* fs.exists(path.join(artifact.directory, "files/node_modules/@img"))).toBe(
-        false,
-      );
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
-);
-
-// Minimal ustar fixtures exercise the registry boundary without downloading packages.
-const tarball = (files: [string, Uint8Array, string?][]) => {
-  const blocks: Buffer[] = [];
-  for (const [name, content, type = "0"] of files) {
-    const header = Buffer.alloc(512);
-    header.write(name, 0);
-    header.write("0000644\0", 100);
-    header.write(content.length.toString(8).padStart(11, "0") + "\0", 124);
-    header.fill(32, 148, 156);
-    header.write(type, 156);
-    header.write("ustar\0", 257);
-    const checksum = header.reduce((sum: number, byte: number) => sum + byte, 0);
-    header.write(checksum.toString(8).padStart(6, "0") + "\0 ", 148);
-    blocks.push(header, Buffer.from(content), Buffer.alloc((512 - (content.length % 512)) % 512));
-  }
-  return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
-};
-
-for (const scenario of [
-  "valid",
-  "integrity",
-  "identity",
-  "origin",
-  "traversal",
-  "symlink",
-  "architecture",
-  "musl",
-] as const)
   it.effect(
-    `Sharp platform replacement verifies ${scenario}`,
+    "Sharp metadata-only traces do not materialize native packages",
     () =>
+      Effect.gen(function* () {
+        const { fs, path, root, dist } = yield* fixture;
+        const sharp = path.join(root, "node_modules/sharp");
+        yield* fs.makeDirectory(sharp, { recursive: true });
+        yield* fs.writeFileString(
+          path.join(sharp, "package.json"),
+          JSON.stringify({ name: "sharp", version: "0.35.4" }),
+        );
+        const serverEntry = path.join(dist, "serve.mjs");
+        yield* fs.writeFileString(
+          serverEntry,
+          'import manifest from "sharp/package.json" with { type: "json" }; export default { fetch: () => new Response(manifest.version) };',
+        );
+        const artifact = yield* stageWebsiteArtifact({ root, distDir: dist, serverEntry });
+        expect(
+          yield* fs.exists(path.join(artifact.directory, "files/node_modules/sharp/package.json")),
+        ).toBe(true);
+        expect(yield* fs.exists(path.join(artifact.directory, "files/node_modules/@img"))).toBe(
+          false,
+        );
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
+  );
+
+  // Minimal ustar fixtures exercise the registry boundary without downloading packages.
+  const tarball = (files: [string, Uint8Array, string?][]) => {
+    const blocks: Buffer[] = [];
+    for (const [name, content, type = "0"] of files) {
+      const header = Buffer.alloc(512);
+      header.write(name, 0);
+      header.write("0000644\0", 100);
+      header.write(content.length.toString(8).padStart(11, "0") + "\0", 124);
+      header.fill(32, 148, 156);
+      header.write(type, 156);
+      header.write("ustar\0", 257);
+      const checksum = header.reduce((sum: number, byte: number) => sum + byte, 0);
+      header.write(checksum.toString(8).padStart(6, "0") + "\0 ", 148);
+      blocks.push(header, Buffer.from(content), Buffer.alloc((512 - (content.length % 512)) % 512));
+    }
+    return gzipSync(Buffer.concat([...blocks, Buffer.alloc(1024)]));
+  };
+
+  it.effect.each([
+    "valid",
+    "integrity",
+    "identity",
+    "origin",
+    "traversal",
+    "symlink",
+    "architecture",
+    "musl",
+  ] as const)(
+    "Sharp platform replacement verifies %s",
+    (scenario) =>
       Effect.gen(function* () {
         const { fs, path, root, dist } = yield* fixture;
         const sharp = path.join(root, "node_modules/sharp");
@@ -437,3 +440,4 @@ for (const scenario of [
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
     { tags: ["unit", "provider:neon", "provider:neon:website", "local"] },
   );
+});

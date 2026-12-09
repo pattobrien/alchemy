@@ -1,5 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
@@ -442,11 +442,11 @@ test.provider(
   },
 );
 
-for (const scenario of [
+describe.each([
   { name: "bound default", shutdownTimeout: 0, delivered: true },
   { name: "custom 3 seconds", shutdownTimeout: 3_000, delivered: false },
   { name: "custom 10 seconds", shutdownTimeout: 10_000, delivered: true },
-]) {
+])("$name", (scenario) => {
   test.provider(
     `DO RPC exporter deadline with a four-second acknowledgement (${scenario.name})`,
     (stack) =>
@@ -567,4 +567,4 @@ for (const scenario of [
       timeout: 120_000,
     },
   );
-}
+});

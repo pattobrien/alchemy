@@ -153,94 +153,93 @@ export const sourceOf = (group: Group, chunks: ReadonlyArray<Chunk>): string =>
 
 /** One test for each group: its aggregate is written, read and compared. */
 export const check = (groups: ReadonlyArray<Group>): void => {
-  for (const group of groups)
-    it.effect(
-      `${group.name}: every expression is what the real code gives, on known inputs and on held ones`,
-      () =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const chunks = chunksOf(group);
-          const directory = yield* path.fromFileUrl(new URL("./", import.meta.url));
-          const file = path.join(directory, `${group.name}.generated.aggregate.ts`);
-          yield* fs.writeFileString(file, sourceOf(group, chunks));
-          yield* Effect.addFinalizer(() =>
-            process.env.KEEP_GENERATED ? Effect.void : Effect.ignore(fs.remove(file)),
-          );
-          const url = yield* path.toFileUrl(file);
-          const fixture: {
-            readonly Bench: Parameters<typeof Prove.report>[0];
-            readonly [name: string]: unknown;
-          } = yield* Effect.promise(() => import(/* @vite-ignore */ url.href));
-          const report = yield* Prove.report(fixture.Bench, {
-            source: url,
-            opaque: (group.opaque ?? []).map(
-              (name) => fixture[name] as (...args: ReadonlyArray<never>) => unknown,
+  it.effect.each(groups)(
+    "$name: every expression is what the real code gives, on known inputs and on held ones",
+    (group) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const chunks = chunksOf(group);
+        const directory = yield* path.fromFileUrl(new URL("./", import.meta.url));
+        const file = path.join(directory, `${group.name}.generated.aggregate.ts`);
+        yield* fs.writeFileString(file, sourceOf(group, chunks));
+        yield* Effect.addFinalizer(() =>
+          process.env.KEEP_GENERATED ? Effect.void : Effect.ignore(fs.remove(file)),
+        );
+        const url = yield* path.toFileUrl(file);
+        const fixture: {
+          readonly Bench: Parameters<typeof Prove.report>[0];
+          readonly [name: string]: unknown;
+        } = yield* Effect.promise(() => import(/* @vite-ignore */ url.href));
+        const report = yield* Prove.report(fixture.Bench, {
+          source: url,
+          opaque: (group.opaque ?? []).map(
+            (name) => fixture[name] as (...args: ReadonlyArray<never>) => unknown,
+          ),
+        });
+        if (process.env.CONFORMANCE_DUMP)
+          yield* fs.writeFileString(
+            path.join(process.env.CONFORMANCE_DUMP, `probe-${group.name}.json`),
+            JSON.stringify(
+              {
+                agreement: report.agreement,
+                unread: report.unread,
+                commands: report.commands,
+                chunks,
+              },
+              (_, value) => (typeof value === "bigint" ? String(value) : value),
+              1,
             ),
-          });
-          if (process.env.CONFORMANCE_DUMP)
-            yield* fs.writeFileString(
-              path.join(process.env.CONFORMANCE_DUMP, `probe-${group.name}.json`),
-              JSON.stringify(
+          );
+        // What was not read, with the expressions the command computes.
+        const stopped = new Map(
+          chunks.flatMap((chunk) => (chunk.unread ? [[chunk.command, chunk]] : [])),
+        );
+        // A form the prover does not read is reported, with the reason the table gives.
+        const misreported = report.commands.flatMap((command) => {
+          const chunk = stopped.get(command.command);
+          if (!chunk?.unread) return [];
+          const reason = "reason" in command.schema ? command.schema.reason : "";
+          return command.schema._tag === "NotTranslated" && chunk.unread.test(reason)
+            ? []
+            : [{ expression: chunk.expressions[0], verdict: command.schema._tag, reason }];
+        });
+        expect(misreported).toEqual([]);
+        const misused = new Set(chunks.flatMap((chunk) => (chunk.misuse ? [chunk.command] : [])));
+        const unread = report.commands.flatMap((command) =>
+          command.schema._tag === "Proved" ||
+          command.schema._tag === "Bounded" ||
+          stopped.has(command.command) ||
+          misused.has(command.command)
+            ? []
+            : [
                 {
-                  agreement: report.agreement,
-                  unread: report.unread,
-                  commands: report.commands,
-                  chunks,
+                  command: command.command,
+                  verdict: command.schema._tag,
+                  reason: "reason" in command.schema ? command.schema.reason : undefined,
+                  expressions: chunks.find((chunk) => chunk.command === command.command)
+                    ?.expressions,
                 },
-                (_, value) => (typeof value === "bigint" ? String(value) : value),
-                1,
-              ),
-            );
-          // What was not read, with the expressions the command computes.
-          const stopped = new Map(
-            chunks.flatMap((chunk) => (chunk.unread ? [[chunk.command, chunk]] : [])),
-          );
-          // A form the prover does not read is reported, with the reason the table gives.
-          const misreported = report.commands.flatMap((command) => {
-            const chunk = stopped.get(command.command);
-            if (!chunk?.unread) return [];
-            const reason = "reason" in command.schema ? command.schema.reason : "";
-            return command.schema._tag === "NotTranslated" && chunk.unread.test(reason)
-              ? []
-              : [{ expression: chunk.expressions[0], verdict: command.schema._tag, reason }];
-          });
-          expect(misreported).toEqual([]);
-          const misused = new Set(chunks.flatMap((chunk) => (chunk.misuse ? [chunk.command] : [])));
-          const unread = report.commands.flatMap((command) =>
-            command.schema._tag === "Proved" ||
-            command.schema._tag === "Bounded" ||
-            stopped.has(command.command) ||
-            misused.has(command.command)
-              ? []
-              : [
-                  {
-                    command: command.command,
-                    verdict: command.schema._tag,
-                    reason: "reason" in command.schema ? command.schema.reason : undefined,
-                    expressions: chunks.find((chunk) => chunk.command === command.command)
-                      ?.expressions,
-                  },
-                ],
-          );
-          expect(unread).toEqual([]);
-          // A misuse is code TypeScript refuses, outside what the prover answers for: the real code may
-          // throw on it, or curry it where the prover reads it at once. Only that it is read or reported is held.
-          const ofMisuse = (reason: string) =>
-            [...misused].some((command) => reason.includes(`read ${command} `));
-          expect(
-            report.agreement.differs
-              .filter((reason) => !ofMisuse(reason))
-              .map((reason) => reason.slice(0, 400)),
-          ).toEqual([]);
-          // A path that takes the items of a hash set in an order the real one does not give
-          // cannot be run: the order the real one gives is compared on its own path.
-          // A misuse the real code cannot run to its end is not compared: the prover reported it, or read it as a value.
-          if (misused.size === 0)
-            expect(report.agreement.uncompared - report.agreement.unordered).toBe(0);
-          if (chunks.some((chunk) => !chunk.unread && !chunk.misuse))
-            expect(report.agreement.compared).toBeGreaterThan(0);
-        }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-      600_000,
-    );
+              ],
+        );
+        expect(unread).toEqual([]);
+        // A misuse is code TypeScript refuses, outside what the prover answers for: the real code may
+        // throw on it, or curry it where the prover reads it at once. Only that it is read or reported is held.
+        const ofMisuse = (reason: string) =>
+          [...misused].some((command) => reason.includes(`read ${command} `));
+        expect(
+          report.agreement.differs
+            .filter((reason) => !ofMisuse(reason))
+            .map((reason) => reason.slice(0, 400)),
+        ).toEqual([]);
+        // A path that takes the items of a hash set in an order the real one does not give
+        // cannot be run: the order the real one gives is compared on its own path.
+        // A misuse the real code cannot run to its end is not compared: the prover reported it, or read it as a value.
+        if (misused.size === 0)
+          expect(report.agreement.uncompared - report.agreement.unordered).toBe(0);
+        if (chunks.some((chunk) => !chunk.unread && !chunk.misuse))
+          expect(report.agreement.compared).toBeGreaterThan(0);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    600_000,
+  );
 };

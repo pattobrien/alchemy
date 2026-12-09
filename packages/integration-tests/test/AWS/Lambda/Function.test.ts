@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import * as AWS from "@alchemy.run/aws";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as Logs from "@distilled.cloud/aws/cloudwatch-logs";
 import * as iam from "@distilled.cloud/aws/iam";
@@ -1477,34 +1477,36 @@ const plantForeignFunction = Effect.fn(function* (stack: Test.ScratchStack) {
   return { original, restore };
 });
 
-for (const scoped of [undefined, false]) {
-  test.provider(
-    `a cyclic precreate refuses a foreign function (scoped adoption ${scoped})`,
-    (stack) =>
-      Effect.gen(function* () {
-        const { original, restore } = yield* plantForeignFunction(stack);
-        const before = yield* Lambda.getFunction({ FunctionName: original.functionName });
-        const program = cyclicFunction(original.functionName, scoped);
-        expect((yield* stack.plan(program)).resources.CyclicDifferent?.action).toBe("create");
-        const error = yield* stack.deploy(program).pipe(Effect.flip);
-        expect(error).toMatchObject({ _tag: "OwnedBySomeoneElse", logicalId: "CyclicDifferent" });
-        // Neither the function's code nor its configuration changed.
-        const after = yield* Lambda.getFunction({ FunctionName: original.functionName });
-        expect(after.Configuration?.CodeSha256).toBe(before.Configuration?.CodeSha256);
-        expect(after.Configuration?.LastModified).toBe(before.Configuration?.LastModified);
-        expect(after.Tags).toEqual(before.Tags);
-        yield* stack.destroy();
-        yield* restore;
-        yield* stack.destroy();
-        yield* assertFunctionDeleted(original.functionName);
-        yield* assertRoleDeleted(original.roleName);
-      }).pipe(Effect.onError(() => stack.destroy().pipe(Effect.ignore))),
-    {
-      tags: ["provider:aws", "provider:aws:iam", "provider:aws:lambda", "live"],
-      timeout: 180_000,
-    },
-  );
-}
+describe.concurrent("cyclic precreate of a foreign function", () => {
+  describe.each([undefined, false])("scoped adoption %s", (scoped) => {
+    test.provider(
+      `a cyclic precreate refuses a foreign function (scoped adoption ${scoped})`,
+      (stack) =>
+        Effect.gen(function* () {
+          const { original, restore } = yield* plantForeignFunction(stack);
+          const before = yield* Lambda.getFunction({ FunctionName: original.functionName });
+          const program = cyclicFunction(original.functionName, scoped);
+          expect((yield* stack.plan(program)).resources.CyclicDifferent?.action).toBe("create");
+          const error = yield* stack.deploy(program).pipe(Effect.flip);
+          expect(error).toMatchObject({ _tag: "OwnedBySomeoneElse", logicalId: "CyclicDifferent" });
+          // Neither the function's code nor its configuration changed.
+          const after = yield* Lambda.getFunction({ FunctionName: original.functionName });
+          expect(after.Configuration?.CodeSha256).toBe(before.Configuration?.CodeSha256);
+          expect(after.Configuration?.LastModified).toBe(before.Configuration?.LastModified);
+          expect(after.Tags).toEqual(before.Tags);
+          yield* stack.destroy();
+          yield* restore;
+          yield* stack.destroy();
+          yield* assertFunctionDeleted(original.functionName);
+          yield* assertRoleDeleted(original.roleName);
+        }).pipe(Effect.onError(() => stack.destroy().pipe(Effect.ignore))),
+      {
+        tags: ["provider:aws", "provider:aws:iam", "provider:aws:lambda", "live"],
+        timeout: 180_000,
+      },
+    );
+  });
+});
 
 // Outside a cycle `read` refuses the foreign function at plan time; with
 // adoption, reconcile updates it from the adopted attributes. That update must

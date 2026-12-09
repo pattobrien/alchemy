@@ -32,11 +32,10 @@ const LONG_RUNNING_CJS = fileURLToPath(
   new URL("../Command/fixture/long-running.cjs", import.meta.url),
 );
 
-for (const runtime of runtimes()) {
-  describe.skipIf(!runtime.available)(
-    `Local.RpcSpawner cleanup (${runtime.name})`,
-    { tags: ["local"] },
-    () => {
+describe.concurrent("Local.RpcSpawner cleanup", () => {
+  describe.concurrent.each(runtimes())(
+    "Local.RpcSpawner cleanup ($name)",
+    (runtime) => {
       /**
        * Boots the parent fixture and waits until it has reported both its own
        * pid and the child's RPC url (from which we resolve the child's pid via
@@ -77,7 +76,7 @@ for (const runtime of runtimes()) {
         return { child, parentPid, childPid };
       });
 
-      it.live(
+      it.live.skipIf(!runtime.available)(
         "child dies after parent receives SIGTERM",
         () =>
           Effect.gen(function* () {
@@ -92,7 +91,7 @@ for (const runtime of runtimes()) {
         { tags: ["local"], timeout: 45_000 },
       );
 
-      it.live(
+      it.live.skipIf(!runtime.available)(
         "child dies after parent receives SIGKILL",
         () =>
           Effect.gen(function* () {
@@ -105,7 +104,7 @@ for (const runtime of runtimes()) {
         { tags: ["local"], timeout: 45_000 },
       );
 
-      it.live(
+      it.live.skipIf(!runtime.available)(
         "DevServer child dies after parent receives SIGTERM",
         () =>
           Effect.gen(function* () {
@@ -155,8 +154,9 @@ for (const runtime of runtimes()) {
         { tags: ["local"], timeout: 45_000 },
       );
     },
+    { tags: ["local"] },
   );
-}
+});
 
 it.live.skipIf(process.platform === "win32")(
   "sidecar shutdown finishes multiple Command grace periods before its outer hard kill",

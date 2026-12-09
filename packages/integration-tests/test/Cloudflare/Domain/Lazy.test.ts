@@ -70,11 +70,13 @@ const deposits = (url: string, account: string) =>
     Effect.map((body) => (JSON.parse(body) as { amounts: ReadonlyArray<number> } | null)?.amounts),
   );
 
-for (const dev of [true, false]) {
-  describe(
-    dev ? "local lazy views" : "live lazy views",
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker", dev ? "local" : "live"] },
-    () => {
+describe.concurrent("lazy views", () => {
+  describe.each([
+    { dev: true, mode: "local" },
+    { dev: false, mode: "live" },
+  ])(
+    "$mode lazy views",
+    ({ dev }) => {
       const { test } = Test.make({
         providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
         dev,
@@ -128,8 +130,9 @@ for (const dev of [true, false]) {
 
             yield* stack.destroy();
           }),
-        { timeout: 600_000 },
+        { tags: [dev ? "local" : "live"], timeout: 600_000 },
       );
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
   );
-}
+});

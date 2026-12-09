@@ -6,7 +6,7 @@ import {
   MIN_CLOUDFLARE_TRACING_DATE,
 } from "@alchemy.run/cloudflare/Workers/Telemetry";
 import type { WorkerProps } from "@alchemy.run/cloudflare/Workers/Worker";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as workers from "@distilled.cloud/cloudflare/workers";
 import type { InputProps } from "alchemy/Input";
@@ -393,38 +393,40 @@ const CONFLICTS: ReadonlyArray<{
   },
 ];
 
-for (const conflict of CONFLICTS) {
-  test.provider(
-    `observability.${conflict.key}.${conflict.field} set differently on the Worker and Cloudflare.Telemetry() fails deploy`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
+describe.concurrent("observability conflicts", () => {
+  describe.each(CONFLICTS)("$key $field", (conflict) => {
+    test.provider(
+      `observability.${conflict.key}.${conflict.field} set differently on the Worker and Cloudflare.Telemetry() fails deploy`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
 
-        const error = yield* stack
-          .deploy(
-            Effect.gen(function* () {
-              return yield* makeLogsWorker(
-                `NativeTracingConflict-${conflict.key}-${conflict.field}`,
-                conflict.telemetry,
-                { observability: conflict.observability },
-              );
-            }),
-          )
-          .pipe(Effect.flip);
+          const error = yield* stack
+            .deploy(
+              Effect.gen(function* () {
+                return yield* makeLogsWorker(
+                  `NativeTracingConflict-${conflict.key}-${conflict.field}`,
+                  conflict.telemetry,
+                  { observability: conflict.observability },
+                );
+              }),
+            )
+            .pipe(Effect.flip);
 
-        expect(error).toMatchObject({
-          _tag: "ObservabilityConflictError",
-          key: conflict.key,
-          field: conflict.field,
-          worker: conflict.worker,
-          telemetry: conflict.value,
-        });
+          expect(error).toMatchObject({
+            _tag: "ObservabilityConflictError",
+            key: conflict.key,
+            field: conflict.field,
+            worker: conflict.worker,
+            telemetry: conflict.value,
+          });
 
-        yield* stack.destroy();
-      }).pipe(logLevel),
-    { tags: LOGS_TAGS, timeout: 120_000 },
-  );
-}
+          yield* stack.destroy();
+        }).pipe(logLevel),
+      { tags: LOGS_TAGS, timeout: 120_000 },
+    );
+  });
+});
 
 test.provider(
   "the same value on the Worker and Cloudflare.Telemetry() is not a conflict",

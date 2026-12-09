@@ -32,317 +32,325 @@ const queueIdentity = (queue: { queueName: string; queueUrl: string; queueArn: s
 const provider = test.provider;
 const { test: adoptingTest } = Test.make({ providers: AWS.providers(), adopt: true });
 
-for (const fifo of [false, true]) {
-  provider(
-    `self-bound ${fifo ? "FIFO" : "standard"} queue creates, updates, and clears policies`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
+describe.concurrent("self-bound queue policies", () => {
+  describe.each([false, true])("fifo %s", (fifo) => {
+    provider(
+      `self-bound ${fifo ? "FIFO" : "standard"} queue creates, updates, and clears policies`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
 
-        const { accountId, region } = yield* AWSEnvironment.current;
-        const queueName = fifo ? "alchemy-test-sqs-self-bound.fifo" : "alchemy-test-sqs-self-bound";
-        const principal = { AWS: `arn:aws:iam::${accountId}:root` };
-        const explicit: PolicyStatement = {
-          Sid: "Explicit",
-          Effect: "Allow",
-          Principal: principal,
-          Action: ["sqs:GetQueueAttributes"],
-          Resource: `arn:aws:sqs:${region}:${accountId}:${queueName}`,
-        };
-        const deployQueue = (
-          action: string | undefined,
-          withPolicy: boolean,
-          visibilityTimeout: "30 seconds" | "60 seconds",
-        ) =>
-          stack.deploy(
-            Effect.gen(function* () {
-              const props = {
-                queueName,
-                visibilityTimeout,
-                policy: withPolicy ? { Version: "2012-10-17", Statement: [explicit] } : undefined,
-                redriveAllowPolicy: withPolicy
-                  ? { redrivePermission: "denyAll" as const }
-                  : undefined,
-                tags: { phase: visibilityTimeout },
-              };
-              const queue = yield* Queue(
-                "SelfBoundQueue",
-                fifo
-                  ? {
-                      ...props,
-                      fifo: true,
-                      contentBasedDeduplication: true,
-                      deduplicationScope: "messageGroup",
-                      fifoThroughputLimit: "perMessageGroupId",
-                    }
-                  : props,
-              );
-              if (action !== undefined) {
-                yield* queue.bind`SelfPolicy`({
-                  policyStatements: [
-                    {
-                      Sid: "SelfBound",
-                      Effect: "Allow",
-                      Principal: principal,
-                      Action: [action],
-                      Resource: queue.queueArn,
-                    },
-                  ],
-                });
-              }
-              return queue;
-            }),
+          const { accountId, region } = yield* AWSEnvironment.current;
+          const queueName = fifo
+            ? "alchemy-test-sqs-self-bound.fifo"
+            : "alchemy-test-sqs-self-bound";
+          const principal = { AWS: `arn:aws:iam::${accountId}:root` };
+          const explicit: PolicyStatement = {
+            Sid: "Explicit",
+            Effect: "Allow",
+            Principal: principal,
+            Action: ["sqs:GetQueueAttributes"],
+            Resource: `arn:aws:sqs:${region}:${accountId}:${queueName}`,
+          };
+          const deployQueue = (
+            action: string | undefined,
+            withPolicy: boolean,
+            visibilityTimeout: "30 seconds" | "60 seconds",
+          ) =>
+            stack.deploy(
+              Effect.gen(function* () {
+                const props = {
+                  queueName,
+                  visibilityTimeout,
+                  policy: withPolicy ? { Version: "2012-10-17", Statement: [explicit] } : undefined,
+                  redriveAllowPolicy: withPolicy
+                    ? { redrivePermission: "denyAll" as const }
+                    : undefined,
+                  tags: { phase: visibilityTimeout },
+                };
+                const queue = yield* Queue(
+                  "SelfBoundQueue",
+                  fifo
+                    ? {
+                        ...props,
+                        fifo: true,
+                        contentBasedDeduplication: true,
+                        deduplicationScope: "messageGroup",
+                        fifoThroughputLimit: "perMessageGroupId",
+                      }
+                    : props,
+                );
+                if (action !== undefined) {
+                  yield* queue.bind`SelfPolicy`({
+                    policyStatements: [
+                      {
+                        Sid: "SelfBound",
+                        Effect: "Allow",
+                        Principal: principal,
+                        Action: [action],
+                        Resource: queue.queueArn,
+                      },
+                    ],
+                  });
+                }
+                return queue;
+              }),
+            );
+          const boundStatement = (queueArn: string, action: string): PolicyStatement => ({
+            Sid: "SelfBound",
+            Effect: "Allow",
+            Principal: principal,
+            Action: [action],
+            Resource: queueArn,
+          });
+
+          const created = yield* deployQueue("sqs:SendMessage", true, "30 seconds");
+          yield* waitForQueuePolicy(created.queueUrl, [
+            explicit,
+            boundStatement(created.queueArn, "sqs:SendMessage"),
+          ]);
+          yield* waitForQueueAttributeMatch(created.queueUrl, {
+            QueueArn: created.queueArn,
+            VisibilityTimeout: "30",
+            ...(fifo
+              ? {
+                  FifoQueue: "true",
+                  ContentBasedDeduplication: "true",
+                  DeduplicationScope: "messageGroup",
+                  FifoThroughputLimit: "perMessageGroupId",
+                }
+              : {}),
+          });
+          const tags = yield* SQS.listQueueTags({ QueueUrl: created.queueUrl });
+          expect(tags.Tags?.["alchemy::id"]).toBe("SelfBoundQueue");
+          expect(tags.Tags?.phase).toBe("30 seconds");
+
+          const updated = yield* deployQueue("sqs:ReceiveMessage", true, "30 seconds");
+          expect(queueIdentity(updated)).toEqual(queueIdentity(created));
+          yield* waitForQueuePolicy(updated.queueUrl, [
+            explicit,
+            boundStatement(created.queueArn, "sqs:ReceiveMessage"),
+          ]);
+          const unbound = yield* deployQueue(undefined, true, "60 seconds");
+          expect(queueIdentity(unbound)).toEqual(queueIdentity(created));
+          yield* waitForQueuePolicy(unbound.queueUrl, [explicit]);
+          yield* waitForQueueAttributeMatch(unbound.queueUrl, {
+            VisibilityTimeout: "60",
+            ...(fifo ? { FifoQueue: "true" } : {}),
+          });
+
+          const cleared = yield* deployQueue(undefined, false, "60 seconds");
+          expect(queueIdentity(cleared)).toEqual(queueIdentity(created));
+          yield* waitForQueueAttributePredicate(
+            cleared.queueUrl,
+            (attrs) => !attrs.Policy && !attrs.RedriveAllowPolicy,
           );
-        const boundStatement = (queueArn: string, action: string): PolicyStatement => ({
-          Sid: "SelfBound",
-          Effect: "Allow",
-          Principal: principal,
-          Action: [action],
-          Resource: queueArn,
-        });
 
-        const created = yield* deployQueue("sqs:SendMessage", true, "30 seconds");
-        yield* waitForQueuePolicy(created.queueUrl, [
-          explicit,
-          boundStatement(created.queueArn, "sqs:SendMessage"),
-        ]);
-        yield* waitForQueueAttributeMatch(created.queueUrl, {
-          QueueArn: created.queueArn,
-          VisibilityTimeout: "30",
-          ...(fifo
-            ? {
-                FifoQueue: "true",
-                ContentBasedDeduplication: "true",
-                DeduplicationScope: "messageGroup",
-                FifoThroughputLimit: "perMessageGroupId",
-              }
-            : {}),
-        });
-        const tags = yield* SQS.listQueueTags({ QueueUrl: created.queueUrl });
-        expect(tags.Tags?.["alchemy::id"]).toBe("SelfBoundQueue");
-        expect(tags.Tags?.phase).toBe("30 seconds");
-
-        const updated = yield* deployQueue("sqs:ReceiveMessage", true, "30 seconds");
-        expect(queueIdentity(updated)).toEqual(queueIdentity(created));
-        yield* waitForQueuePolicy(updated.queueUrl, [
-          explicit,
-          boundStatement(created.queueArn, "sqs:ReceiveMessage"),
-        ]);
-        const unbound = yield* deployQueue(undefined, true, "60 seconds");
-        expect(queueIdentity(unbound)).toEqual(queueIdentity(created));
-        yield* waitForQueuePolicy(unbound.queueUrl, [explicit]);
-        yield* waitForQueueAttributeMatch(unbound.queueUrl, {
-          VisibilityTimeout: "60",
-          ...(fifo ? { FifoQueue: "true" } : {}),
-        });
-
-        const cleared = yield* deployQueue(undefined, false, "60 seconds");
-        expect(queueIdentity(cleared)).toEqual(queueIdentity(created));
-        yield* waitForQueueAttributePredicate(
-          cleared.queueUrl,
-          (attrs) => !attrs.Policy && !attrs.RedriveAllowPolicy,
-        );
-
-        yield* stack.destroy();
-        yield* assertQueueDeleted(created.queueUrl);
-      }),
-    { tags: ["provider:aws", "provider:aws:iam", "provider:aws:sqs", "live"], timeout: 120_000 },
-  );
-}
+          yield* stack.destroy();
+          yield* assertQueueDeleted(created.queueUrl);
+        }),
+      { tags: ["provider:aws", "provider:aws:iam", "provider:aws:sqs", "live"], timeout: 120_000 },
+    );
+  });
+});
 
 // Outside a cycle the engine's ownership probe refuses the queue; a
 // self-bound (cyclic) queue is precreated, and precreate refuses it itself.
-for (const { fifo, cycle } of [
-  { fifo: false, cycle: false },
-  { fifo: true, cycle: false },
-  { fifo: false, cycle: true },
-]) {
-  const run = fifo ? adoptingTest.provider : provider;
-  run(
-    `preserves a foreign ${fifo ? "FIFO" : "standard"} queue when adoption is disabled on the ${cycle ? "self-bound " : ""}resource`,
-    (stack) =>
-      Effect.gen(function* () {
-        const { accountId } = yield* AWSEnvironment.current;
-        yield* stack.destroy();
-        const ownerProps = {
-          visibilityTimeout: Duration.seconds(45),
-          tags: { purpose: "original-owner" },
-        };
-        const ownerProgram = Queue("OwnerQueue", fifo ? { ...ownerProps, fifo: true } : ownerProps);
-        const owner = yield* stack.deploy(ownerProgram);
-        const originalTags = yield* SQS.listQueueTags({ QueueUrl: owner.queueUrl });
-        yield* SQS.sendMessage({
-          QueueUrl: owner.queueUrl,
-          MessageBody: "owned-message",
-          ...(fifo ? { MessageGroupId: "owner", MessageDeduplicationId: "owner" } : {}),
-        });
+describe.concurrent("foreign queue preservation", () => {
+  describe.each([
+    { fifo: false, cycle: false },
+    { fifo: true, cycle: false },
+    { fifo: false, cycle: true },
+  ])("fifo $fifo, cycle $cycle", ({ fifo, cycle }) => {
+    const run = fifo ? adoptingTest.provider : provider;
+    run(
+      `preserves a foreign ${fifo ? "FIFO" : "standard"} queue when adoption is disabled on the ${cycle ? "self-bound " : ""}resource`,
+      (stack) =>
+        Effect.gen(function* () {
+          const { accountId } = yield* AWSEnvironment.current;
+          yield* stack.destroy();
+          const ownerProps = {
+            visibilityTimeout: Duration.seconds(45),
+            tags: { purpose: "original-owner" },
+          };
+          const ownerProgram = Queue(
+            "OwnerQueue",
+            fifo ? { ...ownerProps, fifo: true } : ownerProps,
+          );
+          const owner = yield* stack.deploy(ownerProgram);
+          const originalTags = yield* SQS.listQueueTags({ QueueUrl: owner.queueUrl });
+          yield* SQS.sendMessage({
+            QueueUrl: owner.queueUrl,
+            MessageBody: "owned-message",
+            ...(fifo ? { MessageGroupId: "owner", MessageDeduplicationId: "owner" } : {}),
+          });
 
-        const conflict = yield* stack
-          .deploy(
-            Effect.gen(function* () {
-              yield* ownerProgram;
-              const dependency = yield* Queue("DependencyQueue");
-              const props = {
-                queueName: owner.queueName,
-                visibilityTimeout: Duration.seconds(90),
-                tags: { dependency: dependency.queueArn },
-              };
-              const intruder = yield* Queue(
-                "IntruderQueue",
-                fifo ? { ...props, fifo: true } : props,
-              ).pipe(adopt(false));
-              if (cycle) {
-                yield* intruder.bind`SelfPolicy`({
-                  policyStatements: [
-                    {
-                      Sid: "SelfBound",
-                      Effect: "Allow",
-                      Principal: { AWS: `arn:aws:iam::${accountId}:root` },
-                      Action: ["sqs:GetQueueAttributes"],
-                      Resource: intruder.queueArn,
-                    },
-                  ],
-                });
-              }
-              return intruder;
-            }),
-          )
-          .pipe(Effect.flip);
-        expect(JSON.stringify(conflict)).toContain("OwnedBySomeoneElse");
+          const conflict = yield* stack
+            .deploy(
+              Effect.gen(function* () {
+                yield* ownerProgram;
+                const dependency = yield* Queue("DependencyQueue");
+                const props = {
+                  queueName: owner.queueName,
+                  visibilityTimeout: Duration.seconds(90),
+                  tags: { dependency: dependency.queueArn },
+                };
+                const intruder = yield* Queue(
+                  "IntruderQueue",
+                  fifo ? { ...props, fifo: true } : props,
+                ).pipe(adopt(false));
+                if (cycle) {
+                  yield* intruder.bind`SelfPolicy`({
+                    policyStatements: [
+                      {
+                        Sid: "SelfBound",
+                        Effect: "Allow",
+                        Principal: { AWS: `arn:aws:iam::${accountId}:root` },
+                        Action: ["sqs:GetQueueAttributes"],
+                        Resource: intruder.queueArn,
+                      },
+                    ],
+                  });
+                }
+                return intruder;
+              }),
+            )
+            .pipe(Effect.flip);
+          expect(JSON.stringify(conflict)).toContain("OwnedBySomeoneElse");
 
-        const attributes = yield* SQS.getQueueAttributes({
-          QueueUrl: owner.queueUrl,
-          AttributeNames: ["All"],
-        });
-        expect(attributes.Attributes?.QueueArn).toBe(owner.queueArn);
-        expect(attributes.Attributes?.VisibilityTimeout).toBe("45");
-        expect(attributes.Attributes?.FifoQueue === "true").toBe(fifo);
-        expect((yield* SQS.listQueueTags({ QueueUrl: owner.queueUrl })).Tags).toEqual(
-          originalTags.Tags,
-        );
+          const attributes = yield* SQS.getQueueAttributes({
+            QueueUrl: owner.queueUrl,
+            AttributeNames: ["All"],
+          });
+          expect(attributes.Attributes?.QueueArn).toBe(owner.queueArn);
+          expect(attributes.Attributes?.VisibilityTimeout).toBe("45");
+          expect(attributes.Attributes?.FifoQueue === "true").toBe(fifo);
+          expect((yield* SQS.listQueueTags({ QueueUrl: owner.queueUrl })).Tags).toEqual(
+            originalTags.Tags,
+          );
 
-        // Removing the failed create must not delete the foreign queue.
-        yield* stack.deploy(ownerProgram);
-        expect((yield* SQS.listQueueTags({ QueueUrl: owner.queueUrl })).Tags).toEqual(
-          originalTags.Tags,
-        );
-        const messages = yield* SQS.receiveMessage({
-          QueueUrl: owner.queueUrl,
-          WaitTimeSeconds: 10,
-          MaxNumberOfMessages: 1,
-        });
-        expect(messages.Messages?.map((message) => message.Body)).toEqual(["owned-message"]);
-        yield* stack.destroy();
-        yield* assertQueueDeleted(owner.queueUrl);
-      }),
-    { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
-  );
-}
+          // Removing the failed create must not delete the foreign queue.
+          yield* stack.deploy(ownerProgram);
+          expect((yield* SQS.listQueueTags({ QueueUrl: owner.queueUrl })).Tags).toEqual(
+            originalTags.Tags,
+          );
+          const messages = yield* SQS.receiveMessage({
+            QueueUrl: owner.queueUrl,
+            WaitTimeSeconds: 10,
+            MaxNumberOfMessages: 1,
+          });
+          expect(messages.Messages?.map((message) => message.Body)).toEqual(["owned-message"]);
+          yield* stack.destroy();
+          yield* assertQueueDeleted(owner.queueUrl);
+        }),
+      { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
+    );
+  });
+});
 
 describe.concurrent(
   "queue mode changes",
   { tags: ["provider:aws", "provider:aws:iam", "provider:aws:sqs", "live"] },
   () => {
-    for (const initialFifo of [false, true]) {
-      for (const suffixed of [false, true]) {
-        provider(
-          `changing ${initialFifo ? "FIFO to standard" : "standard to FIFO"} with an explicit ${suffixed ? "suffixed" : "base"} name replaces the queue and updates references`,
-          (stack) =>
-            Effect.gen(function* () {
-              yield* stack.destroy();
-              const baseName = `alchemy-test-sqs-${stack.stage}-${initialFifo}-${suffixed}`;
-              const queueName = suffixed ? `${baseName}.fifo` : baseName;
-              const { accountId } = yield* AWSEnvironment.current;
-              const deployQueue = (fifo: boolean, visibilityTimeout: "30 seconds" | "45 seconds") =>
-                stack.deploy(
-                  Effect.gen(function* () {
-                    const settings = yield* fifo === initialFifo
-                      ? Effect.succeed(undefined)
-                      : Queue("SettingsSource");
-                    const props = {
-                      queueName,
-                      visibilityTimeout: settings
-                        ? settings.queueArn.pipe(Output.map(() => visibilityTimeout))
-                        : visibilityTimeout,
-                    };
-                    const queue = yield* Queue("Queue", fifo ? { ...props, fifo: true } : props);
-                    yield* queue.bind`SelfPolicy`({
-                      policyStatements: [
-                        {
-                          Effect: "Allow",
-                          Principal: { AWS: `arn:aws:iam::${accountId}:root` },
-                          Action: ["sqs:SendMessage"],
-                          Resource: queue.queueArn,
-                        },
-                      ],
-                    });
-                    const reference = yield* Queue("Reference", {
-                      tags: { target: queue.queueArn },
-                    });
-                    return { queue, reference };
-                  }),
-                );
-              const original = yield* deployQueue(initialFifo, "30 seconds");
-              expect(original.queue.queueName).toBe(initialFifo ? `${baseName}.fifo` : baseName);
-              const replacement = yield* deployQueue(!initialFifo, "30 seconds");
-              expect(replacement.queue.queueName).toBe(initialFifo ? baseName : `${baseName}.fifo`);
-              expect(replacement.queue.queueArn).not.toBe(original.queue.queueArn);
-              expect(queueIdentity(replacement.reference)).toEqual(
-                queueIdentity(original.reference),
+    describe.each([
+      { initialFifo: false, suffixed: false },
+      { initialFifo: false, suffixed: true },
+      { initialFifo: true, suffixed: false },
+      { initialFifo: true, suffixed: true },
+    ])("initialFifo $initialFifo, suffixed $suffixed", ({ initialFifo, suffixed }) => {
+      provider(
+        `changing ${initialFifo ? "FIFO to standard" : "standard to FIFO"} with an explicit ${suffixed ? "suffixed" : "base"} name replaces the queue and updates references`,
+        (stack) =>
+          Effect.gen(function* () {
+            yield* stack.destroy();
+            const baseName = `alchemy-test-sqs-${stack.stage}-${initialFifo}-${suffixed}`;
+            const queueName = suffixed ? `${baseName}.fifo` : baseName;
+            const { accountId } = yield* AWSEnvironment.current;
+            const deployQueue = (fifo: boolean, visibilityTimeout: "30 seconds" | "45 seconds") =>
+              stack.deploy(
+                Effect.gen(function* () {
+                  const settings = yield* fifo === initialFifo
+                    ? Effect.succeed(undefined)
+                    : Queue("SettingsSource");
+                  const props = {
+                    queueName,
+                    visibilityTimeout: settings
+                      ? settings.queueArn.pipe(Output.map(() => visibilityTimeout))
+                      : visibilityTimeout,
+                  };
+                  const queue = yield* Queue("Queue", fifo ? { ...props, fifo: true } : props);
+                  yield* queue.bind`SelfPolicy`({
+                    policyStatements: [
+                      {
+                        Effect: "Allow",
+                        Principal: { AWS: `arn:aws:iam::${accountId}:root` },
+                        Action: ["sqs:SendMessage"],
+                        Resource: queue.queueArn,
+                      },
+                    ],
+                  });
+                  const reference = yield* Queue("Reference", {
+                    tags: { target: queue.queueArn },
+                  });
+                  return { queue, reference };
+                }),
               );
-              yield* waitForQueueTags(
-                replacement.reference.queueUrl,
-                (tags) => tags.target === replacement.queue.queueArn,
-              );
-              yield* waitForQueueAttributeMatch(replacement.queue.queueUrl, {
-                QueueArn: replacement.queue.queueArn,
-                VisibilityTimeout: "30",
-              });
-              const attributes = yield* SQS.getQueueAttributes({
-                QueueUrl: replacement.queue.queueUrl,
-                AttributeNames: ["All"],
-              });
-              expect(attributes.Attributes?.FifoQueue === "true").toBe(!initialFifo);
-              yield* waitForQueuePolicy(replacement.queue.queueUrl, [
-                {
-                  Effect: "Allow",
-                  Principal: { AWS: `arn:aws:iam::${accountId}:root` },
-                  Action: ["sqs:SendMessage"],
-                  Resource: replacement.queue.queueArn,
-                },
-              ]);
-              yield* assertQueueDeleted(original.queue.queueUrl);
-              const updated = yield* deployQueue(!initialFifo, "45 seconds");
-              expect(queueIdentity(updated.queue)).toEqual(queueIdentity(replacement.queue));
-              expect(queueIdentity(updated.reference)).toEqual(
-                queueIdentity(replacement.reference),
-              );
-              yield* waitForQueueAttributeMatch(updated.queue.queueUrl, {
-                VisibilityTimeout: "45",
-              });
-              yield* SQS.sendMessage({
-                QueueUrl: updated.queue.queueUrl,
-                MessageBody: "replacement-message",
-                ...(!initialFifo
-                  ? { MessageGroupId: "replacement", MessageDeduplicationId: "replacement" }
-                  : {}),
-              });
-              const messages = yield* SQS.receiveMessage({
-                QueueUrl: updated.queue.queueUrl,
-                WaitTimeSeconds: 10,
-                MaxNumberOfMessages: 1,
-              });
-              expect(messages.Messages?.map((message) => message.Body)).toEqual([
-                "replacement-message",
-              ]);
-              yield* stack.destroy();
-              yield* assertQueueDeleted(updated.queue.queueUrl);
-              yield* assertQueueDeleted(updated.reference.queueUrl);
-            }),
-          { timeout: 120_000 },
-        );
-      }
-    }
+            const original = yield* deployQueue(initialFifo, "30 seconds");
+            expect(original.queue.queueName).toBe(initialFifo ? `${baseName}.fifo` : baseName);
+            const replacement = yield* deployQueue(!initialFifo, "30 seconds");
+            expect(replacement.queue.queueName).toBe(initialFifo ? baseName : `${baseName}.fifo`);
+            expect(replacement.queue.queueArn).not.toBe(original.queue.queueArn);
+            expect(queueIdentity(replacement.reference)).toEqual(queueIdentity(original.reference));
+            yield* waitForQueueTags(
+              replacement.reference.queueUrl,
+              (tags) => tags.target === replacement.queue.queueArn,
+            );
+            yield* waitForQueueAttributeMatch(replacement.queue.queueUrl, {
+              QueueArn: replacement.queue.queueArn,
+              VisibilityTimeout: "30",
+            });
+            const attributes = yield* SQS.getQueueAttributes({
+              QueueUrl: replacement.queue.queueUrl,
+              AttributeNames: ["All"],
+            });
+            expect(attributes.Attributes?.FifoQueue === "true").toBe(!initialFifo);
+            yield* waitForQueuePolicy(replacement.queue.queueUrl, [
+              {
+                Effect: "Allow",
+                Principal: { AWS: `arn:aws:iam::${accountId}:root` },
+                Action: ["sqs:SendMessage"],
+                Resource: replacement.queue.queueArn,
+              },
+            ]);
+            yield* assertQueueDeleted(original.queue.queueUrl);
+            const updated = yield* deployQueue(!initialFifo, "45 seconds");
+            expect(queueIdentity(updated.queue)).toEqual(queueIdentity(replacement.queue));
+            expect(queueIdentity(updated.reference)).toEqual(queueIdentity(replacement.reference));
+            yield* waitForQueueAttributeMatch(updated.queue.queueUrl, {
+              VisibilityTimeout: "45",
+            });
+            yield* SQS.sendMessage({
+              QueueUrl: updated.queue.queueUrl,
+              MessageBody: "replacement-message",
+              ...(!initialFifo
+                ? { MessageGroupId: "replacement", MessageDeduplicationId: "replacement" }
+                : {}),
+            });
+            const messages = yield* SQS.receiveMessage({
+              QueueUrl: updated.queue.queueUrl,
+              WaitTimeSeconds: 10,
+              MaxNumberOfMessages: 1,
+            });
+            expect(messages.Messages?.map((message) => message.Body)).toEqual([
+              "replacement-message",
+            ]);
+            yield* stack.destroy();
+            yield* assertQueueDeleted(updated.queue.queueUrl);
+            yield* assertQueueDeleted(updated.reference.queueUrl);
+          }),
+        { timeout: 120_000 },
+      );
+    });
   },
 );
 
@@ -743,7 +751,7 @@ provider(
 );
 
 describe.concurrent("queue adoption", () => {
-  for (const scope of ["resolved", "resource", "stack", "default"] as const) {
+  describe.each(["resolved", "resource", "stack", "default"] as const)("%s", (scope) => {
     const queueName = `${TAKEOVER_QUEUE_NAME}-${scope}`;
     const run = scope === "default" ? adoptingTest.provider : provider;
     run(
@@ -835,7 +843,7 @@ describe.concurrent("queue adoption", () => {
         }).pipe(Effect.ensuring(deleteQueueIfExists(queueName).pipe(Effect.orDie))),
       { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
     );
-  }
+  });
 });
 
 provider(
@@ -1039,74 +1047,76 @@ provider(
   { tags: ["provider:aws", "provider:aws:sqs", "live"] },
 );
 
-for (const property of ["fifo", "queueName"] as const) {
-  // Distinct names: the variants run concurrently.
-  const nameFor = (selfBound: boolean) =>
-    `alchemy-test-sqs-${selfBound ? "unresolved" : "resolved"}-${property.toLowerCase()}`;
-  const unresolvedIdentity = (selfBound: boolean) =>
-    Effect.gen(function* () {
-      const queueName = nameFor(selfBound);
-      const source = yield* Queue("IdentitySource");
-      const queue = yield* Queue(
-        "UnresolvedIdentity",
-        property === "fifo"
-          ? { queueName, fifo: source.queueArn.pipe(Output.map(() => false as const)) }
-          : { queueName: source.queueArn.pipe(Output.map(() => queueName)) },
-      );
-      if (selfBound) {
-        const { accountId } = yield* AWSEnvironment.current;
-        yield* queue.bind`SelfPolicy`({
-          policyStatements: [
-            {
-              Sid: "SelfBound",
-              Effect: "Allow",
-              Principal: { AWS: `arn:aws:iam::${accountId}:root` },
-              Action: ["sqs:GetQueueAttributes"],
-              Resource: queue.queueArn,
-            },
-          ],
-        });
-      }
-      return queue;
-    });
-
-  // Outside a cycle there is no precreate: reconcile runs after the upstream
-  // resolves, so the identity is known before the queue is created.
-  provider(
-    `creates a queue whose ${property} resolves from an upstream output`,
-    (stack) =>
+describe.concurrent("unresolved queue identity", () => {
+  describe.concurrent.each(["fifo", "queueName"] as const)("%s", (property) => {
+    // Distinct names: the variants run concurrently.
+    const nameFor = (selfBound: boolean) =>
+      `alchemy-test-sqs-${selfBound ? "unresolved" : "resolved"}-${property.toLowerCase()}`;
+    const unresolvedIdentity = (selfBound: boolean) =>
       Effect.gen(function* () {
-        yield* stack.destroy();
-        const queue = yield* stack.deploy(unresolvedIdentity(false));
-        expect(queue.queueName).toBe(nameFor(false));
-        yield* stack.destroy();
-        yield* assertQueueDeleted(queue.queueUrl);
-      }),
-    { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
-  );
+        const queueName = nameFor(selfBound);
+        const source = yield* Queue("IdentitySource");
+        const queue = yield* Queue(
+          "UnresolvedIdentity",
+          property === "fifo"
+            ? { queueName, fifo: source.queueArn.pipe(Output.map(() => false as const)) }
+            : { queueName: source.queueArn.pipe(Output.map(() => queueName)) },
+        );
+        if (selfBound) {
+          const { accountId } = yield* AWSEnvironment.current;
+          yield* queue.bind`SelfPolicy`({
+            policyStatements: [
+              {
+                Sid: "SelfBound",
+                Effect: "Allow",
+                Principal: { AWS: `arn:aws:iam::${accountId}:root` },
+                Action: ["sqs:GetQueueAttributes"],
+                Resource: queue.queueArn,
+              },
+            ],
+          });
+        }
+        return queue;
+      });
 
-  // A self-bound queue is precreated to break its cycle, and the engine
-  // resolves props from outside the cycle first: the upstream output is known
-  // at precreate, so the queue gets its real identity and its policy binding.
-  provider(
-    `precreates a self-bound queue with a ${property} resolved from outside the cycle`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const queue = yield* stack.deploy(unresolvedIdentity(true));
-        // A standard queue: the name carries no `.fifo` suffix.
-        expect(queue.queueName).toBe(nameFor(true));
-        const { Attributes } = yield* SQS.getQueueAttributes({
-          QueueUrl: queue.queueUrl,
-          AttributeNames: ["Policy"],
-        });
-        expect(Attributes?.Policy).toContain("SelfBound");
-        yield* stack.destroy();
-        yield* assertQueueDeleted(queue.queueUrl);
-      }),
-    { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
-  );
-}
+    // Outside a cycle there is no precreate: reconcile runs after the upstream
+    // resolves, so the identity is known before the queue is created.
+    provider(
+      `creates a queue whose ${property} resolves from an upstream output`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+          const queue = yield* stack.deploy(unresolvedIdentity(false));
+          expect(queue.queueName).toBe(nameFor(false));
+          yield* stack.destroy();
+          yield* assertQueueDeleted(queue.queueUrl);
+        }),
+      { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
+    );
+
+    // A self-bound queue is precreated to break its cycle, and the engine
+    // resolves props from outside the cycle first: the upstream output is known
+    // at precreate, so the queue gets its real identity and its policy binding.
+    provider(
+      `precreates a self-bound queue with a ${property} resolved from outside the cycle`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+          const queue = yield* stack.deploy(unresolvedIdentity(true));
+          // A standard queue: the name carries no `.fifo` suffix.
+          expect(queue.queueName).toBe(nameFor(true));
+          const { Attributes } = yield* SQS.getQueueAttributes({
+            QueueUrl: queue.queueUrl,
+            AttributeNames: ["Policy"],
+          });
+          expect(Attributes?.Policy).toContain("SelfBound");
+          yield* stack.destroy();
+          yield* assertQueueDeleted(queue.queueUrl);
+        }),
+      { tags: ["provider:aws", "provider:aws:sqs", "live"], timeout: 120_000 },
+    );
+  });
+});
 
 provider(
   "missing dead-letter queues produce a typed validation error",

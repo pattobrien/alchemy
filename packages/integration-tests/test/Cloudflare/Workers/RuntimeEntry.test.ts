@@ -267,10 +267,10 @@ layer(NodeServices.layer)("@alchemy.run/cloudflare/Bridge (runtime-only entry)",
     { tags: ["unit", "provider:cloudflare", "provider:cloudflare:worker", "local"] },
   );
 
-  for (const fixture of ["barrel-worker.ts", "bindings-worker.ts"]) {
-    it.effect(
-      `keeps the Cloudflare API client out of a bundled Worker (${fixture})`,
-      () =>
+  describe.concurrent("bundled Worker fixtures", () => {
+    it.effect.each(["barrel-worker.ts", "bindings-worker.ts"])(
+      "keeps the Cloudflare API client out of a bundled Worker (%s)",
+      (fixture) =>
         Effect.gen(function* () {
           const { rendered } = yield* renderShippedModules(fixture, {
             kind: "effect",
@@ -286,7 +286,7 @@ layer(NodeServices.layer)("@alchemy.run/cloudflare/Bridge (runtime-only entry)",
         }),
       { tags: ["unit", "provider:cloudflare", "provider:cloudflare:worker", "local"] },
     );
-  }
+  });
 
   it.effect(
     "the @alchemy.run/cloudflare namespace does pull that tooling",
@@ -350,28 +350,29 @@ layer(NodeServices.layer)("@alchemy.run/cloudflare/Bridge (runtime-only entry)",
   );
 });
 
-for (const dev of [false, true]) {
-  describe(
-    `runtime entry (${dev ? "local" : "live"})`,
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
-    () => {
-      const { test } = Test.make({ providers: Cloudflare.providers(), dev });
+describe.each([
+  { dev: false, mode: "live" },
+  { dev: true, mode: "local" },
+])(
+  "runtime entry ($mode)",
+  ({ dev }) => {
+    const { test } = Test.make({ providers: Cloudflare.providers(), dev });
 
-      test.provider(
-        "application importing Worker.ts serves requests",
-        (stack) =>
-          Effect.gen(function* () {
-            yield* stack.destroy();
-            const worker = yield* stack.deploy(RuntimeEntryWorker);
-            const response = yield* requestWorker(HttpClientRequest.get(worker.url!), {
-              retryDelay: "3 seconds",
-            });
-            expect(response.status).toBe(200);
-            expect(yield* response.text).toBe(`runtime-entry:${stack.stage}`);
-            yield* stack.destroy();
-          }),
-        { tags: [...(dev ? ["local"] : ["live"])] },
-      );
-    },
-  );
-}
+    test.provider(
+      "application importing Worker.ts serves requests",
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+          const worker = yield* stack.deploy(RuntimeEntryWorker);
+          const response = yield* requestWorker(HttpClientRequest.get(worker.url!), {
+            retryDelay: "3 seconds",
+          });
+          expect(response.status).toBe(200);
+          expect(yield* response.text).toBe(`runtime-entry:${stack.stage}`);
+          yield* stack.destroy();
+        }),
+      { tags: [...(dev ? ["local"] : ["live"])] },
+    );
+  },
+  { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
+);

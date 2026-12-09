@@ -54,7 +54,7 @@ const call = Effect.fn(function* (
 });
 
 /** The same processes, on each harness: nothing but the host's Layers differs. */
-for (const harness of ["pi", "opencode"] as const) {
+describe.each(["pi", "opencode"] as const)("%s", (harness) => {
   describe(
     `processes on ${harness}`,
     { tags: ["provider:cloudflare", `provider:${harness}`, "live"] },
@@ -529,4 +529,4 @@ for (const harness of ["pi", "opencode"] as const) {
       );
     },
   );
-}
+});

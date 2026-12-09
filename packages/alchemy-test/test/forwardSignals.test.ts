@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pollUntil } from "../src/DevCli.ts";
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  test(`forwards ${signal} to DevCli and waits for cleanup`, async () => {
+test.concurrent.each(["SIGINT", "SIGTERM"] as const)(
+  "forwards %s to DevCli and waits for cleanup",
+  async (signal) => {
     const root = mkdtempSync(join(tmpdir(), "alchemy-forward-signals-"));
     const devCli = resolve(import.meta.dirname, "../src/DevCli.ts");
     writeFileSync(
@@ -71,5 +72,6 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
       }
       rmSync(root, { recursive: true, force: true });
     }
-  }, 10000);
-}
+  },
+  10000,
+);

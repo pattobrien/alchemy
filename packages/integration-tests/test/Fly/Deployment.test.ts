@@ -6,7 +6,7 @@ import {
   toFlyService,
   toFlyServiceCheck,
 } from "@alchemy.run/fly/replicas";
-import { expect, it } from "@alchemy.run/test";
+import { describe, expect, it } from "@alchemy.run/test";
 import type { FlyMachineConfig } from "@distilled.cloud/fly-io/machines";
 import * as Effect from "effect/Effect";
 
@@ -122,17 +122,17 @@ it.effect(
   { tags: ["unit", "provider:fly", "provider:fly:service", "local"] },
 );
 
-for (const timeout of [0, -1, 300_001, Infinity, 0.1]) {
-  it.effect(
-    `rejects invalid shutdown duration ${timeout}`,
-    () =>
+describe.concurrent("invalid shutdown durations", () => {
+  it.effect.each([0, -1, 300_001, Infinity, 0.1])(
+    "rejects invalid shutdown duration %s",
+    (timeout) =>
       Effect.gen(function* () {
         const error = yield* deploymentPolicy(undefined, { timeout }).pipe(Effect.flip);
         expect(error._tag).toBe("Fly.InvalidDeployment");
       }),
     { tags: ["unit", "provider:fly", "provider:fly:service", "local"] },
   );
-}
+});
 
 it.effect(
   "S10 S11 rejects unsupported bluegreen configuration before mutation",
@@ -181,10 +181,10 @@ it.effect(
   { tags: ["unit", "provider:fly", "provider:fly:service", "local"] },
 );
 
-for (const autostop of ["stop", "suspend"] as const) {
-  it.effect(
-    `S11 accepts ${autostop} instead of silently rejecting idle capacity`,
-    () =>
+describe.concurrent("bluegreen autostop modes", () => {
+  it.effect.each(["stop", "suspend"] as const)(
+    "S11 accepts %s instead of silently rejecting idle capacity",
+    (autostop) =>
       Effect.gen(function* () {
         const policy = yield* deploymentPolicy({ strategy: "bluegreen" }, undefined);
         yield* validateDeployment(
@@ -206,4 +206,4 @@ for (const autostop of ["stop", "suspend"] as const) {
       }),
     { tags: ["unit", "provider:fly", "provider:fly:service", "local"] },
   );
-}
+});

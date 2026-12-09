@@ -218,32 +218,30 @@ it.live(
 );
 
 // Docker before API 1.49 has no `image inspect --platform`.
-for (const api of ["current", "1.47"]) {
-  it.live(
-    `rejects a local-only image built for another platform than linux/amd64 (${api} API)`,
-    () => {
-      // Unpullable, so the local arm64 copy is all there is.
-      const image = "alchemy-test.invalid/local-arm64:dev";
-      const tag = `alchemy-local-arm64-${crypto.randomUUID()}:latest`;
-      return Effect.gen(function* () {
-        yield* docker("pull", "--platform", "linux/arm64", "arm64v8/alpine:3.21");
-        yield* docker("tag", "arm64v8/alpine:3.21", image);
-        const { result } = yield* withLocalPlatform(
-          undefined,
-          Effect.flip(
-            Effect.gen(function* () {
-              yield* (yield* Docker).pull(tag, { imageUri: image });
-            }),
-          ),
-          api === "current" ? "" : `DOCKER_API_VERSION=${api}`,
-        );
-        expect(result.message).toContain("the local copy has no linux/amd64 variant");
-        expect(result.hint).toContain("ALCHEMY_LOCAL_CONTAINER_PLATFORM=host");
-      }).pipe(Effect.ensuring(removeImages(tag, image)));
-    },
-    60_000,
-  );
-}
+it.live.each(["current", "1.47"])(
+  "rejects a local-only image built for another platform than linux/amd64 (%s API)",
+  (api) => {
+    // Unpullable, so the local arm64 copy is all there is.
+    const image = "alchemy-test.invalid/local-arm64:dev";
+    const tag = `alchemy-local-arm64-${crypto.randomUUID()}:latest`;
+    return Effect.gen(function* () {
+      yield* docker("pull", "--platform", "linux/arm64", "arm64v8/alpine:3.21");
+      yield* docker("tag", "arm64v8/alpine:3.21", image);
+      const { result } = yield* withLocalPlatform(
+        undefined,
+        Effect.flip(
+          Effect.gen(function* () {
+            yield* (yield* Docker).pull(tag, { imageUri: image });
+          }),
+        ),
+        api === "current" ? "" : `DOCKER_API_VERSION=${api}`,
+      );
+      expect(result.message).toContain("the local copy has no linux/amd64 variant");
+      expect(result.hint).toContain("ALCHEMY_LOCAL_CONTAINER_PLATFORM=host");
+    }).pipe(Effect.ensuring(removeImages(tag, image)));
+  },
+  60_000,
+);
 
 it.live(
   "uses a local-only image whose tag also holds a linux/amd64 variant",

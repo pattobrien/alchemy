@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { describe, expect } from "bun:test";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Test from "@alchemy.run/test/Bun";
 import * as Alchemy from "alchemy";
@@ -19,7 +19,7 @@ const stack = beforeAll(
 );
 afterAll.skipIf(!!process.env.NO_DESTROY)(destroy(Stack));
 
-for (const { name, marker } of frameworks) {
+describe.concurrent.each(frameworks)("$name", ({ name, marker }) => {
   test(
     `${name}: the deployed Gateway serves its private Website`,
     Effect.gen(function* () {
@@ -33,4 +33,4 @@ for (const { name, marker } of frameworks) {
     }).pipe(Effect.timeout("60 seconds")),
     { timeout: 65_000 },
   );
-}
+});

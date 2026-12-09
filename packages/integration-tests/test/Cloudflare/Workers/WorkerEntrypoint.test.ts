@@ -146,12 +146,11 @@ const routes = (variant: "effect" | "async") => [
   },
 ];
 
-for (const variant of ["effect", "async"] as const) {
-  describe(
-    `ctx.props and self entrypoint stubs (${variant})`,
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker", "live"] },
-    () => {
-      for (const route of routes(variant)) {
+describe.concurrent("entrypoint variants", () => {
+  describe.concurrent.each(["effect", "async"] as const)(
+    "ctx.props and self entrypoint stubs (%s)",
+    (variant) => {
+      describe.each(routes(variant))("$path", (route) => {
         test(
           route.name,
           Effect.gen(function* () {
@@ -163,7 +162,8 @@ for (const variant of ["effect", "async"] as const) {
           }).pipe(logLevel),
           { timeout: 180_000 },
         );
-      }
+      });
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker", "live"] },
   );
-}
+});
