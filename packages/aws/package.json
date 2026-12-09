@@ -1097,6 +1097,11 @@
       "bun": "./src/Website/index.ts",
       "default": "./lib/Website/index.js"
     },
+    "./WorkSpaces": {
+      "types": "./lib/WorkSpaces/index.d.ts",
+      "bun": "./src/WorkSpaces/index.ts",
+      "default": "./lib/WorkSpaces/index.js"
+    },
     "./XRay": {
       "types": "./lib/XRay/index.d.ts",
       "bun": "./src/XRay/index.ts",
@@ -2180,6 +2185,11 @@
         "types": "./lib/Website/index.d.ts",
         "bun": "./src/Website/index.ts",
         "default": "./lib/Website/index.js"
+      },
+      "./WorkSpaces": {
+        "types": "./lib/WorkSpaces/index.d.ts",
+        "bun": "./src/WorkSpaces/index.ts",
+        "default": "./lib/WorkSpaces/index.js"
       },
       "./XRay": {
         "types": "./lib/XRay/index.d.ts",

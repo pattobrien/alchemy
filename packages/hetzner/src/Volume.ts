@@ -105,7 +105,9 @@ export interface VolumeProps {
    */
   automount?: boolean;
   /**
-   * Prevent the Volume from being deleted via the API.
+   * Prevent the Volume from being deleted via the API. While it is on,
+   * `destroy` and replacement fail until it is turned off and deployed.
+   *
    * @default false
    */
   deleteProtection?: boolean;
@@ -198,6 +200,21 @@ export interface VolumeLookup {
  *   format: "ext4",
  *   server,
  *   automount: true,
+ * });
+ * ```
+ *
+ * ### Delete protection
+ * A protected Volume refuses `destroy` and replacement with
+ * `Hetzner.VolumeDeleteProtected`. Set `deleteProtection: false` and deploy
+ * before removing it.
+ *
+ * **Example:** Protect a Volume from deletion
+ * ```typescript
+ * const volume = yield* Hetzner.Volume("data", {
+ *   size: 20,
+ *   format: "ext4",
+ *   location: "nbg1",
+ *   deleteProtection: true,
  * });
  * ```
  *

@@ -57,6 +57,11 @@
       "bun": "./src/Rivet/index.ts",
       "default": "./lib/Rivet/index.js"
     },
+    "./Workerd": {
+      "types": "./lib/Workerd/index.d.ts",
+      "bun": "./src/Workerd/index.ts",
+      "default": "./lib/Workerd/index.js"
+    },
     "./*": {
       "types": "./lib/*.d.ts",
       "bun": "./src/*.ts",
@@ -96,9 +101,15 @@
         "bun": "./src/Rivet/index.ts",
         "default": "./lib/Rivet/index.js"
       },
+      "./Workerd": {
+        "types": "./lib/Workerd/index.d.ts",
+        "bun": "./src/Workerd/index.ts",
+        "default": "./lib/Workerd/index.js"
+      },
       "./Explore/internal/*": null,
       "./Prove/internal/*": null,
       "./Verify/internal/*": null,
+      "./internal/*": null,
       "./internal": null,
       "./*/internal": null,
       "./*": {
@@ -124,6 +135,7 @@
     "@alchemy.run/gcp": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
     "@alchemy.run/vite-configs": "workspace:*",
+    "@alchemy.run/workerd": "workspace:*",
     "@distilled.cloud/cloudflare": "workspace:*",
     "@distilled.cloud/core": "workspace:*",
     "@domain-test/rules": "workspace:*",
@@ -146,6 +158,7 @@
     "@alchemy.run/effect-cluster": "workspace:*",
     "@alchemy.run/gcp": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
+    "@alchemy.run/workerd": "workspace:*",
     "@distilled.cloud/cloudflare": "workspace:*",
     "@effect/sql-pg": "catalog:",
     "alchemy": "workspace:*",
@@ -166,6 +179,9 @@
       "optional": true
     },
     "@alchemy.run/rivet": {
+      "optional": true
+    },
+    "@alchemy.run/workerd": {
       "optional": true
     },
     "@distilled.cloud/cloudflare": {

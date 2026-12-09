@@ -1,4 +1,9 @@
-import { Credentials, DEFAULT_API_BASE_URL, type DopplerOpError } from "@distilled.cloud/doppler";
+import {
+  check,
+  Credentials,
+  DEFAULT_API_BASE_URL,
+  type DopplerOpError,
+} from "@distilled.cloud/doppler";
 import {
   deferUntilFirstUse,
   orDieCredentialsUnavailable,
@@ -18,6 +23,7 @@ export const fromAuthProvider = () =>
       ).pipe(
         Effect.flatMap(({ resolve }) => resolve),
         Effect.map(({ token }) => ({ apiKey: token, apiBaseUrl: DEFAULT_API_BASE_URL })),
+        Effect.flatMap(check),
         deferUntilFirstUse,
       );
       return yield* resolve.pipe(orDieCredentialsUnavailable("Doppler"), Effect.cached);

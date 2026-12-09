@@ -3,6 +3,7 @@ import { Stack } from "alchemy";
 import { Action } from "alchemy/Action";
 import * as Alchemist from "alchemy/Alchemist";
 import { inMemoryState } from "alchemy/State";
+import { ReadOnlyStateAccess, StateAccess, type StateAccessMode } from "alchemy/State/State";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -111,6 +112,37 @@ describe("Alchemist runtime", { tags: ["unit", "local"] }, () => {
     );
     expect(changes).toBe(true);
     expect(seen).toContain("apply.resource.status");
+  });
+
+  test("a plan builds its store under the StateAccess around it unless its options set one", async () => {
+    const seen: Array<StateAccessMode> = [];
+    const recorded = Stack(
+      "AlchemistStateAccess",
+      {
+        providers: Layer.empty,
+        state: Layer.merge(
+          inMemoryState(),
+          Layer.effectDiscard(
+            Effect.gen(function* () {
+              seen.push(yield* StateAccess);
+            }),
+          ),
+        ),
+      },
+      Effect.succeed({}),
+    );
+    const plan = (options: Partial<Alchemist.BuildOptions> = {}) =>
+      Effect.scoped(
+        Alchemist.plan({ stack: recorded, operation: "deploy", stage: "test", ...options }),
+      );
+    await run(
+      Effect.gen(function* () {
+        yield* plan();
+        yield* plan().pipe(Effect.provide(ReadOnlyStateAccess));
+        yield* plan({ stateAccess: "read-write" }).pipe(Effect.provide(ReadOnlyStateAccess));
+      }),
+    );
+    expect(seen).toEqual(["read-write", "read-only", "read-write"]);
   });
 
   test("infers the deploy output from the stack and selection", () => {

@@ -47,7 +47,7 @@ interface Preset {
 // (alias/alchemy-state*) go with them: deleting one makes the next state-store
 // bootstrap mint a new key instead of reusing the existing one.
 const cloud: Preset = {
-  flags: ["--concurrency", "32", "--timeout", "300"],
+  flags: ["--concurrency", "32", "--timeout", "1800"],
   include: [],
   exclude: [
     "AWS.BackupSearch.SearchJob",

@@ -186,6 +186,11 @@ export const sourceRoots: SourceRoot[] = [
     sourceDisplayPrefix: "packages/cloudflare/src",
   },
   { srcRoot: "packages/gcp/src", providerPrefix: "GCP", sourceDisplayPrefix: "packages/gcp/src" },
+  {
+    srcRoot: "packages/azure/src",
+    providerPrefix: "Azure",
+    sourceDisplayPrefix: "packages/azure/src",
+  },
   { srcRoot: "packages/aws/src", providerPrefix: "AWS", sourceDisplayPrefix: "packages/aws/src" },
   {
     srcRoot: "packages/domain/src",
@@ -207,6 +212,11 @@ export const sourceRoots: SourceRoot[] = [
     srcRoot: "packages/rivet/src",
     providerPrefix: "Rivet",
     sourceDisplayPrefix: "packages/rivet/src",
+  },
+  {
+    srcRoot: "packages/workerd/src",
+    providerPrefix: "Workerd",
+    sourceDisplayPrefix: "packages/workerd/src",
   },
   {
     srcRoot: "packages/effect-cluster/src",

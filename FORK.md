@@ -9,7 +9,7 @@ upstream has not merged yet.
 - The Inngest provider in `packages/inngest`: `BranchEnvironment`, `App`, `DevServer`,
   `EventKey`, `SigningKey`, and `Webhook`. The Inngest tests are in `packages/integration-tests/test/Inngest`.
 - The Linear provider in `packages/linear`, with its `alchemy provider linear` commands.
-- The `GitHub.App`, `GitHub.AppInstallation`, and `GitHub.DependabotSecret` resources in
+- The `GitHub.App` and `GitHub.AppInstallation` resources in
   `packages/github`, with the `alchemy provider github` browser commands.
 - The `Browser` service in `packages/alchemy/src/Browser.ts`, a Playwright session that
   `GitHub.App`, `GitHub.AppInstallation`, `Linear.OAuthApp` and `Doppler.SecretReminder` drive.
@@ -19,9 +19,6 @@ upstream has not merged yet.
   browser commands and a retried OIDC login in its `AuthProvider`.
 - The Tailscale provider in `packages/tailscale`: `Policy`, with an `AuthProvider` for API access
   tokens and OAuth clients. Its tests are in `packages/integration-tests/test/Tailscale`.
-- `detectOidcToken` in `packages/alchemy/src/Auth/OidcToken.ts` fails when the GitHub Actions token
-  request fails, so a caller can retry it.
-- `registry` credentials for a `Cloudflare.Container` pre-built `image`, passed to `Docker.image.pull`.
 - `StackModuleLoader` exported from `alchemy/Alchemist`.
 - Fixes with open upstream PRs: the Cloudflare State Store reports a rejected credential as an
   authentication error ([#3098](https://github.com/alchemy-run/alchemy/pull/3098)).
@@ -32,8 +29,6 @@ upstream has not merged yet.
 - Destination `overrides` on `Cloudflare.Access.Application` and `publicPaths` on a Worker's
   `access`, which let matching paths skip Access. An application with bound Worker destinations
   keeps its own `domain` among them.
-- `deleteProtection` on `Hetzner.Volume`.
-- `quota` on `Neon.Project`, the project's consumption limits.
 - The `GCP.Directory.User` and `GCP.Directory.Domain` resources in `packages/gcp/src/Directory`,
   and OAuth `scopes` and a delegation `subject` for GCP service-account auth. Their tests are in
   `packages/integration-tests/test/GCP/Directory`.

@@ -11,6 +11,7 @@ import alchemy from "./packages/alchemy/oxlint.config.ts";
 import archil from "./packages/archil/oxlint.config.ts";
 import aws from "./packages/aws/oxlint.config.ts";
 import axiom from "./packages/axiom/oxlint.config.ts";
+import azure from "./packages/azure/oxlint.config.ts";
 import betterAuth from "./packages/better-auth/oxlint.config.ts";
 import boat from "./packages/boat/oxlint.config.ts";
 import cloudflare from "./packages/cloudflare/oxlint.config.ts";
@@ -93,6 +94,7 @@ export const overrides: OxlintOverride[] = [
   ...archil,
   ...aws,
   ...axiom,
+  ...azure,
   ...betterAuth,
   ...boat,
   ...cloudflare,
