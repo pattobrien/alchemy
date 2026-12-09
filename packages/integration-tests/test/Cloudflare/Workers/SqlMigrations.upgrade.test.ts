@@ -13,11 +13,13 @@ import UpgradeWorker from "./fixtures/sql-migrations-upgrade/worker.ts";
 
 type State = { id: string; count: number; rows: { value: string }[] };
 
-for (const dev of [true, false]) {
-  describe(
-    dev ? "local SQL migration updates" : "live SQL migration updates",
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
-    () => {
+describe.concurrent("SQL migration updates", () => {
+  describe.each([
+    { dev: true, mode: "local" },
+    { dev: false, mode: "live" },
+  ])(
+    "$mode SQL migration updates",
+    ({ dev }) => {
       const { test } = Test.make({
         providers: Cloudflare.providers(),
         dev,
@@ -132,5 +134,6 @@ for (const dev of [true, false]) {
         { tags: [...(dev ? ["local"] : ["live"])], timeout: 240_000 },
       );
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
   );
-}
+});

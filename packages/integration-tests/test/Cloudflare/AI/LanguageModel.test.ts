@@ -1,5 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as Alchemy from "alchemy";
 import * as ConsoleService from "effect/Console";
@@ -387,65 +387,84 @@ const expectReasoningSeparated = (reasoning: string | undefined, text: string) =
   expect(normalize(text)).toContain("pong");
 };
 
-for (const model of TEXT_MODELS) {
-  test(
-    `streamed text deltas are emitted exactly once (${model})`,
-    Effect.gen(function* () {
-      const parts = yield* fetchParts(
-        `/stream?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(PONG)}`,
-      );
-      expectEmittedOnce(parts);
-    }).pipe(logLevel),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:ai", "provider:cloudflare:worker", "live"],
-      timeout: 180_000,
-    },
-  );
+describe.concurrent("text models", () => {
+  describe.concurrent.each(TEXT_MODELS)("%s", (model) => {
+    test(
+      `streamed text deltas are emitted exactly once (${model})`,
+      Effect.gen(function* () {
+        const parts = yield* fetchParts(
+          `/stream?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(PONG)}`,
+        );
+        expectEmittedOnce(parts);
+      }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:ai",
+          "provider:cloudflare:worker",
+          "live",
+        ],
+        timeout: 180_000,
+      },
+    );
 
-  test(
-    `streamed text with tools available is emitted exactly once (${model})`,
-    Effect.gen(function* () {
-      // With tools passed, the mirrored native `response` text used to be
-      // buffered as a candidate tool call and re-emitted as a second copy
-      // of the whole reply on finalize.
-      const parts = yield* fetchParts(
-        `/tool-stream?toolChoice=auto&model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(
-          `Do not call any tools. ${PONG}`,
-        )}`,
-      );
-      expect(parts.some((p) => p.type === "tool-call")).toBe(false);
-      expectEmittedOnce(parts);
-      expect(parts.filter((p) => p.type === "text-start")).toHaveLength(1);
-    }).pipe(logLevel),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:ai", "provider:cloudflare:worker", "live"],
-      timeout: 180_000,
-    },
-  );
-}
+    test(
+      `streamed text with tools available is emitted exactly once (${model})`,
+      Effect.gen(function* () {
+        // With tools passed, the mirrored native `response` text used to be
+        // buffered as a candidate tool call and re-emitted as a second copy
+        // of the whole reply on finalize.
+        const parts = yield* fetchParts(
+          `/tool-stream?toolChoice=auto&model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(
+            `Do not call any tools. ${PONG}`,
+          )}`,
+        );
+        expect(parts.some((p) => p.type === "tool-call")).toBe(false);
+        expectEmittedOnce(parts);
+        expect(parts.filter((p) => p.type === "text-start")).toHaveLength(1);
+      }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:ai",
+          "provider:cloudflare:worker",
+          "live",
+        ],
+        timeout: 180_000,
+      },
+    );
+  });
+});
 
-for (const model of TOOL_MODELS) {
-  test(
-    `streams a resolvable tool-call part (${model})`,
-    Effect.gen(function* () {
-      const parts = yield* fetchParts(
-        `/tool-stream?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(
-          "What's the weather in Paris?",
-        )}`,
-      );
-      // Effect AI only sees (and resolves) a streamed tool call through a
-      // `tool-call` part.
-      const call = parts.find((p) => p.type === "tool-call");
-      expect(call?.name).toBe("get_weather");
-      expect(call?.params?.city?.toLowerCase()).toContain("paris");
-      expect(parts.some((p) => p.type === "tool-result" && p.id === call?.id)).toBe(true);
-    }).pipe(logLevel),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:ai", "provider:cloudflare:worker", "live"],
-      timeout: 180_000,
-    },
-  );
-}
+describe.concurrent("tool models", () => {
+  describe.concurrent.each(TOOL_MODELS)("%s", (model) => {
+    test(
+      `streams a resolvable tool-call part (${model})`,
+      Effect.gen(function* () {
+        const parts = yield* fetchParts(
+          `/tool-stream?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(
+            "What's the weather in Paris?",
+          )}`,
+        );
+        // Effect AI only sees (and resolves) a streamed tool call through a
+        // `tool-call` part.
+        const call = parts.find((p) => p.type === "tool-call");
+        expect(call?.name).toBe("get_weather");
+        expect(call?.params?.city?.toLowerCase()).toContain("paris");
+        expect(parts.some((p) => p.type === "tool-result" && p.id === call?.id)).toBe(true);
+      }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:ai",
+          "provider:cloudflare:worker",
+          "live",
+        ],
+        timeout: 180_000,
+      },
+    );
+  });
+});
 
 const reasoningOf = (parts: ReadonlyArray<StreamPart>) =>
   parts
@@ -453,51 +472,63 @@ const reasoningOf = (parts: ReadonlyArray<StreamPart>) =>
     .map((p) => p.delta ?? "")
     .join("");
 
-for (const model of REASONING_MODELS) {
-  test(
-    `streams reasoning separately from text (${model})`,
-    Effect.gen(function* () {
-      const parts = yield* fetchParts(
-        `/stream?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(PONG)}`,
-      );
-      expectReasoningSeparated(reasoningOf(parts), streamedText(parts));
-      // One reasoning block, closed before the text block opens.
-      expect(parts.filter((p) => p.type === "reasoning-start")).toHaveLength(1);
-      expect(parts.filter((p) => p.type === "reasoning-end")).toHaveLength(1);
-      expect(parts.findIndex((p) => p.type === "reasoning-end")).toBeLessThan(
-        parts.findIndex((p) => p.type === "text-start"),
-      );
-    }).pipe(logLevel),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:ai", "provider:cloudflare:worker", "live"],
-      timeout: 180_000,
-    },
-  );
-
-  test(
-    `generates reasoning separately from text (${model})`,
-    Effect.gen(function* () {
-      const out = yield* stack;
-      const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
-      const res = yield* client
-        .get(
-          `${out.url}/generate?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(PONG)}`,
-        )
-        .pipe(
-          Effect.retry({
-            schedule: Schedule.exponential("500 millis"),
-            times: 10,
-          }),
+describe.concurrent("reasoning models", () => {
+  describe.concurrent.each(REASONING_MODELS)("%s", (model) => {
+    test(
+      `streams reasoning separately from text (${model})`,
+      Effect.gen(function* () {
+        const parts = yield* fetchParts(
+          `/stream?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(PONG)}`,
         );
-      const body = (yield* res.json) as { text: string; reasoningText: string | undefined };
-      expectReasoningSeparated(body.reasoningText, body.text);
-    }).pipe(logLevel),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:ai", "provider:cloudflare:worker", "live"],
-      timeout: 180_000,
-    },
-  );
-}
+        expectReasoningSeparated(reasoningOf(parts), streamedText(parts));
+        // One reasoning block, closed before the text block opens.
+        expect(parts.filter((p) => p.type === "reasoning-start")).toHaveLength(1);
+        expect(parts.filter((p) => p.type === "reasoning-end")).toHaveLength(1);
+        expect(parts.findIndex((p) => p.type === "reasoning-end")).toBeLessThan(
+          parts.findIndex((p) => p.type === "text-start"),
+        );
+      }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:ai",
+          "provider:cloudflare:worker",
+          "live",
+        ],
+        timeout: 180_000,
+      },
+    );
+
+    test(
+      `generates reasoning separately from text (${model})`,
+      Effect.gen(function* () {
+        const out = yield* stack;
+        const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
+        const res = yield* client
+          .get(
+            `${out.url}/generate?model=${encodeURIComponent(model)}&prompt=${encodeURIComponent(PONG)}`,
+          )
+          .pipe(
+            Effect.retry({
+              schedule: Schedule.exponential("500 millis"),
+              times: 10,
+            }),
+          );
+        const body = (yield* res.json) as { text: string; reasoningText: string | undefined };
+        expectReasoningSeparated(body.reasoningText, body.text);
+      }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:ai",
+          "provider:cloudflare:worker",
+          "live",
+        ],
+        timeout: 180_000,
+      },
+    );
+  });
+});
 
 test(
   "stream emits multiple text-delta chunks for a long-form response",

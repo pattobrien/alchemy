@@ -186,67 +186,69 @@ test.provider(
   },
 );
 
-for (const blocked of ["SSE-C", "NONE"] as const) {
-  test.provider(
-    `state initialization restores encryption defaults after external ${blocked} settings`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const bucket = yield* stack.deploy(AWS.S3.Bucket("EncryptionBlocksStateBucket", {}));
-        const initialize = Effect.gen(function* () {
-          const state = yield* makeS3State({
-            bucketName: bucket.bucketName,
-            prefix: "pr1588",
+describe.concurrent("external encryption blocks", () => {
+  describe.each(["SSE-C", "NONE"] as const)("%s", (blocked) => {
+    test.provider(
+      `state initialization restores encryption defaults after external ${blocked} settings`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+          const bucket = yield* stack.deploy(AWS.S3.Bucket("EncryptionBlocksStateBucket", {}));
+          const initialize = Effect.gen(function* () {
+            const state = yield* makeS3State({
+              bucketName: bucket.bucketName,
+              prefix: "pr1588",
+            });
+            return yield* state.listStacks();
           });
-          return yield* state.listStacks();
-        });
-        expect(yield* initialize).toEqual([]);
-        yield* s3.putBucketEncryption({
-          Bucket: bucket.bucketName,
-          ServerSideEncryptionConfiguration: {
-            Rules: [
-              {
-                ApplyServerSideEncryptionByDefault: { SSEAlgorithm: "aws:kms" },
-                BlockedEncryptionTypes: { EncryptionType: [blocked] },
-              },
-            ],
-          },
-        });
-        // Encryption reads lag a write; wait for the drift to show.
-        const before = yield* s3.getBucketEncryption({ Bucket: bucket.bucketName }).pipe(
-          Effect.map((result) => result.ServerSideEncryptionConfiguration!.Rules[0]!),
-          Effect.repeat({
-            until: (rule) => rule.BlockedEncryptionTypes?.EncryptionType?.[0] === blocked,
-            schedule: Schedule.spaced("1 second"),
-            times: 10,
-          }),
-        );
-        expect(before.BlockedEncryptionTypes?.EncryptionType).toEqual([blocked]);
-        expect(before.ApplyServerSideEncryptionByDefault?.SSEAlgorithm).toBe("aws:kms");
-        // Re-running the generator constructs a fresh state service and rechecks cloud configuration.
-        expect(yield* initialize).toEqual([]);
-        const after = (yield* s3.getBucketEncryption({
-          Bucket: bucket.bucketName,
-        })).ServerSideEncryptionConfiguration!.Rules[0]!;
-        yield* expectDefaultEncryption(after);
-        yield* stack.destroy();
-        const absent = yield* s3.getBucketLocation({ Bucket: bucket.bucketName }).pipe(
-          Effect.as(false),
-          Effect.catchTag("NoSuchBucket", () => Effect.succeed(true)),
-          Effect.repeat({
-            until: Boolean,
-            schedule: Schedule.spaced("1 second"),
-            times: 8,
-          }),
-        );
-        expect(absent).toBe(true);
-      }),
-    {
-      tags: ["provider:aws", "provider:aws:s3", "provider:aws:statestore", "live"],
-      timeout: 120_000,
-    },
-  );
-}
+          expect(yield* initialize).toEqual([]);
+          yield* s3.putBucketEncryption({
+            Bucket: bucket.bucketName,
+            ServerSideEncryptionConfiguration: {
+              Rules: [
+                {
+                  ApplyServerSideEncryptionByDefault: { SSEAlgorithm: "aws:kms" },
+                  BlockedEncryptionTypes: { EncryptionType: [blocked] },
+                },
+              ],
+            },
+          });
+          // Encryption reads lag a write; wait for the drift to show.
+          const before = yield* s3.getBucketEncryption({ Bucket: bucket.bucketName }).pipe(
+            Effect.map((result) => result.ServerSideEncryptionConfiguration!.Rules[0]!),
+            Effect.repeat({
+              until: (rule) => rule.BlockedEncryptionTypes?.EncryptionType?.[0] === blocked,
+              schedule: Schedule.spaced("1 second"),
+              times: 10,
+            }),
+          );
+          expect(before.BlockedEncryptionTypes?.EncryptionType).toEqual([blocked]);
+          expect(before.ApplyServerSideEncryptionByDefault?.SSEAlgorithm).toBe("aws:kms");
+          // Re-running the generator constructs a fresh state service and rechecks cloud configuration.
+          expect(yield* initialize).toEqual([]);
+          const after = (yield* s3.getBucketEncryption({
+            Bucket: bucket.bucketName,
+          })).ServerSideEncryptionConfiguration!.Rules[0]!;
+          yield* expectDefaultEncryption(after);
+          yield* stack.destroy();
+          const absent = yield* s3.getBucketLocation({ Bucket: bucket.bucketName }).pipe(
+            Effect.as(false),
+            Effect.catchTag("NoSuchBucket", () => Effect.succeed(true)),
+            Effect.repeat({
+              until: Boolean,
+              schedule: Schedule.spaced("1 second"),
+              times: 8,
+            }),
+          );
+          expect(absent).toBe(true);
+        }),
+      {
+        tags: ["provider:aws", "provider:aws:s3", "provider:aws:statestore", "live"],
+        timeout: 120_000,
+      },
+    );
+  });
+});
 
 test.provider(
   "state services manage encryption blocks and restore defaults on removal",

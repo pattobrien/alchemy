@@ -56,16 +56,36 @@ const LONG_INSTANCE_TIMEOUT = 2_700_000;
 // storage modification per instance every six hours, and the others assert
 // exact request sequences, adoption, or drift on an instance they own.
 type LifecycleCase = Parameters<ReturnType<typeof test.provider.skipIf>>;
+interface LaneCase {
+  lane: number;
+  enabled: boolean;
+  args: LifecycleCase;
+}
 const LANES = 9;
-const lanes: Array<Array<{ enabled: boolean; args: LifecycleCase }>> = Array.from(
-  { length: LANES },
-  () => [],
-);
-const lifecycle =
+const laneCases: Array<LaneCase> = [];
+const lifecycle = Object.assign(
   (lane: number, gate: string | undefined) =>
-  (...args: LifecycleCase) => {
-    lanes[lane - 1]!.push({ enabled: !!gate, args });
-  };
+    (...args: LifecycleCase) => {
+      laneCases.push({ lane, enabled: !!gate, args });
+    },
+  {
+    each:
+      <T extends { readonly lane: number }>(cases: ReadonlyArray<T>, gate: string | undefined) =>
+      (
+        name: (scenario: T) => string,
+        body: (stack: Test.ScratchStack, scenario: T) => ReturnType<LifecycleCase[1]>,
+        options?: LifecycleCase[2],
+      ) => {
+        laneCases.push(
+          ...cases.map((scenario): LaneCase => ({
+            lane: scenario.lane,
+            enabled: !!gate,
+            args: [name(scenario), (stack) => body(stack, scenario), options],
+          })),
+        );
+      },
+  },
+);
 
 // Render a deploy failure (whatever engine wrapper it arrives in) to a string
 // we can assert AWS's parameter-validation message against.
@@ -692,6 +712,7 @@ const assertInstanceGone = Effect.fn(function* (identifier: string) {
 
 interface StorageCase {
   name: string;
+  lane: number;
   initial: StorageProps;
   desired: StorageProps;
   before: StorageState;
@@ -703,6 +724,7 @@ interface StorageCase {
 const storageCases: StorageCase[] = [
   {
     name: "small gp3 defaults and resize",
+    lane: 6,
     initial: {},
     desired: {
       allocatedStorage: 25,
@@ -716,6 +738,7 @@ const storageCases: StorageCase[] = [
   },
   {
     name: "gp3 resize retains provisioned performance",
+    lane: 7,
     initial: { allocatedStorage: 400 },
     desired: { allocatedStorage: 500 },
     before: [400, "gp3", 12000, 500],
@@ -723,6 +746,7 @@ const storageCases: StorageCase[] = [
   },
   {
     name: "gp3 IOPS update includes allocation",
+    lane: 7,
     initial: { allocatedStorage: 400 },
     desired: { allocatedStorage: 400, iops: 16000 },
     before: [400, "gp3", 12000, 500],
@@ -730,6 +754,7 @@ const storageCases: StorageCase[] = [
   },
   {
     name: "gp3 throughput update includes IOPS",
+    lane: 7,
     initial: { allocatedStorage: 400 },
     desired: { allocatedStorage: 400, storageThroughput: 750 },
     before: [400, "gp3", 12000, 500],
@@ -737,6 +762,7 @@ const storageCases: StorageCase[] = [
   },
   {
     name: "gp3 performance removal restores defaults",
+    lane: 8,
     initial: { allocatedStorage: 400, iops: 16000, storageThroughput: 750 },
     desired: { allocatedStorage: 400 },
     before: [400, "gp3", 16000, 750],
@@ -744,14 +770,21 @@ const storageCases: StorageCase[] = [
   },
   {
     name: "storage type removal restores gp3",
+    lane: 6,
     initial: { allocatedStorage: 25, storageType: "gp2" },
     desired: {},
     before: [25, "gp2", 0, 0],
     after: [25, "gp3", 3000, 125],
   },
-  ...(["io1", "io2"] as const).flatMap((storageType): StorageCase[] => [
+  ...(
+    [
+      { storageType: "io1", lane: 8 },
+      { storageType: "io2", lane: 9 },
+    ] as const
+  ).flatMap(({ storageType, lane }): StorageCase[] => [
     {
       name: `${storageType} resize includes unchanged IOPS`,
+      lane,
       initial: { storageType },
       desired: { storageType, allocatedStorage: 120 },
       before: [100, storageType, 1000, 0],
@@ -759,6 +792,7 @@ const storageCases: StorageCase[] = [
     },
     {
       name: `${storageType} performance and autoscaling removal are atomic`,
+      lane,
       initial: { storageType, iops: 3000, maxAllocatedStorage: 6000 },
       desired: { storageType },
       before: [100, storageType, 3000, 0],
@@ -768,50 +802,45 @@ const storageCases: StorageCase[] = [
   ]),
 ];
 
-// Lane per storage case (index-aligned with `storageCases`).
-const storageLanes = [6, 7, 7, 7, 8, 6, 8, 8, 9, 9];
-
-for (const [index, scenario] of storageCases.entries()) {
-  lifecycle(storageLanes[index]!, process.env.RDS_TEST_LIFECYCLE)(
-    `storage coupling: ${scenario.name}`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const created = yield* stack.deploy(storageProgram(scenario.initial));
+lifecycle.each(storageCases, process.env.RDS_TEST_LIFECYCLE)(
+  (scenario) => `storage coupling: ${scenario.name}`,
+  (stack, scenario) =>
+    Effect.gen(function* () {
+      yield* stack.destroy();
+      const created = yield* stack.deploy(storageProgram(scenario.initial));
+      yield* assertStorageState(
+        created.dbInstanceIdentifier,
+        scenario.before,
+        scenario.initial.maxAllocatedStorage,
+      );
+      const updated = yield* stack.deploy(storageProgram(scenario.desired));
+      expect(updated.dbInstanceArn).toBe(created.dbInstanceArn);
+      yield* assertStorageState(
+        updated.dbInstanceIdentifier,
+        scenario.after,
+        scenario.desired.maxAllocatedStorage,
+      );
+      const finalProps = scenario.equivalent ?? scenario.desired;
+      if (scenario.equivalent) {
+        const equivalent = yield* stack.deploy(storageProgram(finalProps));
+        expect(equivalent.dbInstanceArn).toBe(created.dbInstanceArn);
         yield* assertStorageState(
-          created.dbInstanceIdentifier,
-          scenario.before,
-          scenario.initial.maxAllocatedStorage,
-        );
-        const updated = yield* stack.deploy(storageProgram(scenario.desired));
-        expect(updated.dbInstanceArn).toBe(created.dbInstanceArn);
-        yield* assertStorageState(
-          updated.dbInstanceIdentifier,
+          equivalent.dbInstanceIdentifier,
           scenario.after,
-          scenario.desired.maxAllocatedStorage,
+          finalProps.maxAllocatedStorage,
         );
-        const finalProps = scenario.equivalent ?? scenario.desired;
-        if (scenario.equivalent) {
-          const equivalent = yield* stack.deploy(storageProgram(finalProps));
-          expect(equivalent.dbInstanceArn).toBe(created.dbInstanceArn);
-          yield* assertStorageState(
-            equivalent.dbInstanceIdentifier,
-            scenario.after,
-            finalProps.maxAllocatedStorage,
-          );
-        }
-        expect(
-          (yield* stack.plan(storageProgram(finalProps))).resources.StorageInstance,
-        ).toMatchObject({ action: "noop" });
-        yield* stack.destroy();
-        yield* assertInstanceGone(created.dbInstanceIdentifier);
-      }),
-    {
-      tags: ["provider:aws", "provider:aws:ec2", "provider:aws:rds", "live"],
-      timeout: INSTANCE_TIMEOUT,
-    },
-  );
-}
+      }
+      expect(
+        (yield* stack.plan(storageProgram(finalProps))).resources.StorageInstance,
+      ).toMatchObject({ action: "noop" });
+      yield* stack.destroy();
+      yield* assertInstanceGone(created.dbInstanceIdentifier);
+    }),
+  {
+    tags: ["provider:aws", "provider:aws:ec2", "provider:aws:rds", "live"],
+    timeout: INSTANCE_TIMEOUT,
+  },
+);
 
 lifecycle(9, process.env.RDS_TEST_LIFECYCLE)(
   "storage coupling: plans correction for external storage drift",
@@ -2650,95 +2679,97 @@ test.provider(
 // An Aurora cluster plus writer takes ~15+ minutes to create and delete,
 // far beyond the default test budget. The fixture SQL is valid in both
 // dialects, so each engine runs the same case in its own lane.
-for (const { lane, engine, cidrBlock } of [
-  { lane: 7, engine: "aurora-postgresql", cidrBlock: "10.53.0.0/16" },
-  { lane: 8, engine: "aurora-mysql", cidrBlock: "10.54.0.0/16" },
-]) {
-  lifecycle(lane, process.env.AWS_TEST_RDS_DBINSTANCE)(
+lifecycle.each(
+  [
+    { lane: 7, engine: "aurora-postgresql", cidrBlock: "10.53.0.0/16" },
+    { lane: 8, engine: "aurora-mysql", cidrBlock: "10.54.0.0/16" },
+  ],
+  process.env.AWS_TEST_RDS_DBINSTANCE,
+)(
+  ({ engine }) =>
     `Aurora writer applies migrations over the Data API, then only pending ones (${engine})`,
-    (stack) =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const path = yield* Path.Path;
-        const migrationsDir = yield* fs.makeTempDirectoryScoped({
-          prefix: "alchemy-aurora-migrations-",
-        });
-        yield* fs.writeFileString(
-          path.join(migrationsDir, "0001_users.sql"),
-          "CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL);",
-        );
-        const deployDb = stack.deploy(
-          Effect.gen(function* () {
-            const net = yield* Network("MigrationsNet", { cidrBlock });
-            const securityGroup = yield* SecurityGroup("MigrationsDbSecurityGroup", {
-              vpcId: net.vpcId,
-              description: "alchemy Aurora migrations test",
-            });
-            const key = yield* Key("MigrationsDbKey", {
-              description: "alchemy Aurora migrations test",
-            });
-            // `kmsKeyId` and `migrations` take Outputs (#2363).
-            const db = yield* Aurora("MigrationsDb", {
-              engine,
-              subnetIds: net.privateSubnetIds,
-              securityGroupIds: [securityGroup.groupId],
-              storageEncrypted: true,
-              kmsKeyId: key.keyArn,
-              migrations: Output.asOutput(migrationsDir),
-            });
-            return {
-              keyArn: key.keyArn,
-              clusterArn: db.cluster.dbClusterArn,
-              secretArn: db.secret.secretArn,
-              writer: db.writer,
-            };
-          }),
-        );
+  (stack, { engine, cidrBlock }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const migrationsDir = yield* fs.makeTempDirectoryScoped({
+        prefix: "alchemy-aurora-migrations-",
+      });
+      yield* fs.writeFileString(
+        path.join(migrationsDir, "0001_users.sql"),
+        "CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT NOT NULL);",
+      );
+      const deployDb = stack.deploy(
+        Effect.gen(function* () {
+          const net = yield* Network("MigrationsNet", { cidrBlock });
+          const securityGroup = yield* SecurityGroup("MigrationsDbSecurityGroup", {
+            vpcId: net.vpcId,
+            description: "alchemy Aurora migrations test",
+          });
+          const key = yield* Key("MigrationsDbKey", {
+            description: "alchemy Aurora migrations test",
+          });
+          // `kmsKeyId` and `migrations` take Outputs (#2363).
+          const db = yield* Aurora("MigrationsDb", {
+            engine,
+            subnetIds: net.privateSubnetIds,
+            securityGroupIds: [securityGroup.groupId],
+            storageEncrypted: true,
+            kmsKeyId: key.keyArn,
+            migrations: Output.asOutput(migrationsDir),
+          });
+          return {
+            keyArn: key.keyArn,
+            clusterArn: db.cluster.dbClusterArn,
+            secretArn: db.secret.secretArn,
+            writer: db.writer,
+          };
+        }),
+      );
 
-        yield* stack.destroy();
+      yield* stack.destroy();
 
-        const created = yield* deployDb;
-        expect(created.writer.migrationsTable).toEqual("__alchemy_migrations");
-        expect(Object.keys(created.writer.migrationsHashes)).toEqual(["0001_users.sql"]);
+      const created = yield* deployDb;
+      expect(created.writer.migrationsTable).toEqual("__alchemy_migrations");
+      expect(Object.keys(created.writer.migrationsHashes)).toEqual(["0001_users.sql"]);
 
-        yield* fs.writeFileString(
-          path.join(migrationsDir, "0002_posts.sql"),
-          "CREATE TABLE posts (id SERIAL PRIMARY KEY, title TEXT NOT NULL);",
-        );
-        const updated = yield* deployDb;
-        expect(updated.clusterArn).toEqual(created.clusterArn);
-        expect(updated.writer.dbiResourceId).toEqual(created.writer.dbiResourceId);
-        expect(Object.keys(updated.writer.migrationsHashes).sort()).toEqual([
-          "0001_users.sql",
-          "0002_posts.sql",
-        ]);
+      yield* fs.writeFileString(
+        path.join(migrationsDir, "0002_posts.sql"),
+        "CREATE TABLE posts (id SERIAL PRIMARY KEY, title TEXT NOT NULL);",
+      );
+      const updated = yield* deployDb;
+      expect(updated.clusterArn).toEqual(created.clusterArn);
+      expect(updated.writer.dbiResourceId).toEqual(created.writer.dbiResourceId);
+      expect(Object.keys(updated.writer.migrationsHashes).sort()).toEqual([
+        "0001_users.sql",
+        "0002_posts.sql",
+      ]);
 
-        const cluster = (yield* rds.describeDBClusters({
-          DBClusterIdentifier: created.clusterArn,
-        })).DBClusters?.[0];
-        expect(cluster?.KmsKeyId).toEqual(created.keyArn);
+      const cluster = (yield* rds.describeDBClusters({
+        DBClusterIdentifier: created.clusterArn,
+      })).DBClusters?.[0];
+      expect(cluster?.KmsKeyId).toEqual(created.keyArn);
 
-        // Out-of-band: the bookkeeping rows via the Data API.
-        const applied = yield* rdsdata.executeStatement({
-          resourceArn: created.clusterArn,
-          secretArn: created.secretArn,
-          database: "app",
-          sql: "SELECT name FROM __alchemy_migrations ORDER BY id;",
-          formatRecordsAs: "JSON",
-        });
-        expect(JSON.parse(applied.formattedRecords ?? "[]")).toEqual([
-          { name: "0001_users.sql" },
-          { name: "0002_posts.sql" },
-        ]);
+      // Out-of-band: the bookkeeping rows via the Data API.
+      const applied = yield* rdsdata.executeStatement({
+        resourceArn: created.clusterArn,
+        secretArn: created.secretArn,
+        database: "app",
+        sql: "SELECT name FROM __alchemy_migrations ORDER BY id;",
+        formatRecordsAs: "JSON",
+      });
+      expect(JSON.parse(applied.formattedRecords ?? "[]")).toEqual([
+        { name: "0001_users.sql" },
+        { name: "0002_posts.sql" },
+      ]);
 
-        yield* stack.destroy();
-      }),
-    {
-      tags: ["provider:aws", "provider:aws:ec2", "provider:aws:rds", "live"],
-      timeout: LONG_INSTANCE_TIMEOUT,
-    },
-  );
-}
+      yield* stack.destroy();
+    }),
+  {
+    tags: ["provider:aws", "provider:aws:ec2", "provider:aws:rds", "live"],
+    timeout: LONG_INSTANCE_TIMEOUT,
+  },
+);
 
 // Writes `0001_users.sql` into a fresh temp directory; the returned `add`
 // writes later migrations into the same directory between deploys.
@@ -2944,11 +2975,12 @@ lifecycle(5, process.env.AWS_TEST_RDS_DBINSTANCE)(
 );
 
 describe.concurrent("lifecycle lanes", () => {
-  lanes.forEach((cases, index) =>
-    describe(`lane ${index + 1}`, () => {
-      for (const { enabled, args } of cases) {
+  describe.each(Array.from({ length: LANES }, (_, index) => index + 1))("lane %s", (lane) => {
+    describe.each(laneCases.filter((laneCase) => laneCase.lane === lane))(
+      "$args.0",
+      ({ enabled, args }) => {
         test.provider.skipIf(!enabled)(...args);
-      }
-    }),
-  );
+      },
+    );
+  });
 });

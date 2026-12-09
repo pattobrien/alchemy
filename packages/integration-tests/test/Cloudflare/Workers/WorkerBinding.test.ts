@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { CloudflareEnvironment } from "@alchemy.run/cloudflare/CloudflareEnvironment";
 import { CloudflareApiLive } from "@alchemy.run/cloudflare/Providers";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as workers from "@distilled.cloud/cloudflare/workers";
 import * as Effect from "effect/Effect";
@@ -67,8 +67,17 @@ const coldStartRetry = Effect.retry({
   times: 10,
 });
 
-for (const encoding of ["json", "bytes"] as const) {
-  for (const scenario of ["complete", "cancel", "empty", "head-failure", "tail-failure"] as const) {
+describe.concurrent("native RPC streams", () => {
+  describe.each(
+    (["json", "bytes"] as const).flatMap((encoding) =>
+      (["complete", "cancel", "empty", "head-failure", "tail-failure"] as const).map(
+        (scenario) => ({
+          encoding,
+          scenario,
+        }),
+      ),
+    ),
+  )("$encoding $scenario", ({ encoding, scenario }) => {
     test(
       `native RPC ${encoding} stream handles ${scenario} with its source and event scopes`,
       Effect.gen(function* () {
@@ -126,8 +135,8 @@ for (const encoding of ["json", "bytes"] as const) {
       }).pipe(logLevel),
       { tags: ["provider:cloudflare", "provider:cloudflare:worker", "live"], timeout: 90_000 },
     );
-  }
-}
+  });
+});
 
 test(
   "target worker's own fetch handler responds",

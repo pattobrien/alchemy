@@ -64,12 +64,14 @@ class WorkerNotReady extends Data.TaggedError("WorkerNotReady")<{
 const migrationNames = ["20240101000000_init", "20240102000000_posts"];
 const seedUsers = [{ name: "seed", posts: ["pending migration"] }];
 
-for (const dev of [true, false]) {
-  const state = dev ? Alchemy.inMemoryState() : Cloudflare.state();
-  describe(
-    `SqlMigrations (${dev ? "local" : "live"})`,
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
-    () => {
+describe.concurrent("SqlMigrations modes", () => {
+  describe.concurrent.each([
+    { dev: true, mode: "local" },
+    { dev: false, mode: "live" },
+  ])(
+    "SqlMigrations ($mode)",
+    ({ dev }) => {
+      const state = dev ? Alchemy.inMemoryState() : Cloudflare.state();
       const options = {
         providers: Cloudflare.providers(),
         state,
@@ -379,7 +381,7 @@ for (const dev of [true, false]) {
         { tags: [...(dev ? ["local"] : ["live"])], timeout: 90_000 },
       );
 
-      for (const empty of [false, true]) {
+      describe.each([false, true])("empty: %s", (empty) => {
         test(
           `${empty ? "empty migration directory" : "unmatched Drizzle history"} rejects adoption without changing schema or history`,
           Effect.gen(function* () {
@@ -400,7 +402,8 @@ for (const dev of [true, false]) {
           }),
           { tags: [...(dev ? ["local"] : ["live"])], timeout: 90_000 },
         );
-      }
+      });
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
   );
-}
+});

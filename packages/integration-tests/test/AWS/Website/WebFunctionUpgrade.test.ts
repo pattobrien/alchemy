@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
  */
 import * as AWS from "@alchemy.run/aws";
 import { AWSEnvironment } from "@alchemy.run/aws/Environment";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as cloudfront from "@distilled.cloud/aws/cloudfront";
 import * as Effect from "effect/Effect";
@@ -153,7 +153,7 @@ const stackProgram = (framework: string, alchemyImport: string, awsImport: strin
 // framework's dev server instead of a Web Function.
 const runEmulated = process.env.ALCHEMY_TEST_DEV === "1";
 
-for (const upgrade of cases) {
+describe.each(cases)("$framework", (upgrade) => {
   test.provider.skipIf(!!process.env.FAST || runEmulated)(
     `a ${upgrade.framework} site deployed by ${PUBLISHED} moves onto Web Functions and keeps its distribution`,
     () =>
@@ -334,4 +334,4 @@ for (const upgrade of cases) {
       timeout: 2_400_000,
     },
   );
-}
+});

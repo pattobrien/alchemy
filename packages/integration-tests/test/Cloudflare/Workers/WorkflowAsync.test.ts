@@ -2,7 +2,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { CloudflareEnvironment } from "@alchemy.run/cloudflare/CloudflareEnvironment";
 import { WorkflowResource } from "@alchemy.run/cloudflare/Workflows/Workflow";
 import { generateWorkflowName } from "@alchemy.run/cloudflare/Workflows/WorkflowName";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as TestCore from "@alchemy.run/test/Core";
 import * as queues from "@distilled.cloud/cloudflare/queues";
@@ -1539,170 +1539,174 @@ test.provider(
   },
 );
 
-for (const dev of [false, true]) {
-  const { test: hostTest } = Test.make({
-    providers: Cloudflare.providers(),
-    dev,
-  });
+describe.concurrent("binding-only host changes", () => {
+  describe.each([false, true])("dev: %s", (dev) => {
+    const { test: hostTest } = Test.make({
+      providers: Cloudflare.providers(),
+      dev,
+    });
 
-  hostTest.provider(
-    `binding-only host changes update dependent scriptName in the same deploy (dev: ${dev})`,
-    (scratch) =>
-      Effect.gen(function* () {
-        yield* scratch.destroy();
-        const workflowName = yield* physicalName(scratch);
-        const definition = (destination: "A" | "B") =>
-          Effect.gen(function* () {
-            const a = yield* Cloudflare.Worker("HostA", {
-              main: namedWorkflowMain,
+    hostTest.provider(
+      `binding-only host changes update dependent scriptName in the same deploy (dev: ${dev})`,
+      (scratch) =>
+        Effect.gen(function* () {
+          yield* scratch.destroy();
+          const workflowName = yield* physicalName(scratch);
+          const definition = (destination: "A" | "B") =>
+            Effect.gen(function* () {
+              const a = yield* Cloudflare.Worker("HostA", {
+                main: namedWorkflowMain,
+              });
+              const b = yield* Cloudflare.Worker("HostB", {
+                main: namedWorkflowMain,
+              });
+              const host = destination === "A" ? a : b;
+              const workflow = yield* WorkflowResource("MovedWorkflow", {
+                workflowName,
+                className: "MyWorkflow",
+                schedules: ["0 0 1 1 *"],
+              });
+              yield* workflow.bind`host`({ scriptName: host.workerName });
+              const consumer = yield* Cloudflare.Worker("HostConsumer", {
+                main: namedWorkflowMain,
+                env: { WORKFLOW_SCRIPT_NAME: workflow.scriptName },
+              });
+              return { host, workflow, consumer };
             });
-            const b = yield* Cloudflare.Worker("HostB", {
-              main: namedWorkflowMain,
-            });
-            const host = destination === "A" ? a : b;
-            const workflow = yield* WorkflowResource("MovedWorkflow", {
-              workflowName,
-              className: "MyWorkflow",
-              schedules: ["0 0 1 1 *"],
-            });
-            yield* workflow.bind`host`({ scriptName: host.workerName });
-            const consumer = yield* Cloudflare.Worker("HostConsumer", {
-              main: namedWorkflowMain,
-              env: { WORKFLOW_SCRIPT_NAME: workflow.scriptName },
-            });
-            return { host, workflow, consumer };
-          });
-        const expectScript = (url: string, scriptName: string) =>
-          requestWorker(
-            HttpClientRequest.get(`${url}/workflow/script-name`).pipe(
-              HttpClientRequest.setHeader("cache-control", "no-cache"),
-            ),
-            { retryDelay: "3 seconds" },
-          ).pipe(
-            Effect.flatMap((response) =>
-              response.text.pipe(
-                Effect.flatMap((body) =>
-                  response.status === 200
-                    ? Effect.succeed(body)
-                    : Effect.fail(
-                        new Error(`GET ${url}/workflow/script-name: ${response.status}: ${body}`),
-                      ),
+          const expectScript = (url: string, scriptName: string) =>
+            requestWorker(
+              HttpClientRequest.get(`${url}/workflow/script-name`).pipe(
+                HttpClientRequest.setHeader("cache-control", "no-cache"),
+              ),
+              { retryDelay: "3 seconds" },
+            ).pipe(
+              Effect.flatMap((response) =>
+                response.text.pipe(
+                  Effect.flatMap((body) =>
+                    response.status === 200
+                      ? Effect.succeed(body)
+                      : Effect.fail(
+                          new Error(`GET ${url}/workflow/script-name: ${response.status}: ${body}`),
+                        ),
+                  ),
                 ),
               ),
-            ),
-            Effect.repeat({
-              schedule: Schedule.spaced("3 seconds"),
-              until: (name) => name === scriptName,
-              times: 10,
-            }),
-            Effect.tap((name) => Effect.sync(() => expect(name).toBe(scriptName))),
-            Effect.timeout("45 seconds"),
-          );
-        const original = yield* scratch.deploy(definition("A"));
-        yield* expectScript(original.consumer.url!, original.host.workerName);
-        if (dev) {
-          expect(original.workflow.workflowId).toMatch(/^dev:/);
-          expect(original.consumer.url).toMatch(/^http:\/\/localhost:/);
-        }
+              Effect.repeat({
+                schedule: Schedule.spaced("3 seconds"),
+                until: (name) => name === scriptName,
+                times: 10,
+              }),
+              Effect.tap((name) => Effect.sync(() => expect(name).toBe(scriptName))),
+              Effect.timeout("45 seconds"),
+            );
+          const original = yield* scratch.deploy(definition("A"));
+          yield* expectScript(original.consumer.url!, original.host.workerName);
+          if (dev) {
+            expect(original.workflow.workflowId).toMatch(/^dev:/);
+            expect(original.consumer.url).toMatch(/^http:\/\/localhost:/);
+          }
 
-        const moved = yield* scratch.deploy(definition("B"));
-        expect(moved.host.workerName).not.toBe(original.host.workerName);
-        expect(moved.workflow.workflowId).toBe(original.workflow.workflowId);
-        expect(moved.workflow.scriptName).toBe(moved.host.workerName);
-        yield* expectScript(moved.consumer.url!, moved.host.workerName);
-        if (!dev) {
-          const observed = yield* workflows.getWorkflow({
-            accountId: moved.workflow.accountId,
+          const moved = yield* scratch.deploy(definition("B"));
+          expect(moved.host.workerName).not.toBe(original.host.workerName);
+          expect(moved.workflow.workflowId).toBe(original.workflow.workflowId);
+          expect(moved.workflow.scriptName).toBe(moved.host.workerName);
+          yield* expectScript(moved.consumer.url!, moved.host.workerName);
+          if (!dev) {
+            const observed = yield* workflows.getWorkflow({
+              accountId: moved.workflow.accountId,
+              workflowName,
+            });
+            expect(observed.id).toBe(original.workflow.workflowId);
+            expect(observed.scriptName).toBe(moved.host.workerName);
+            expect(observed.schedules?.map((schedule) => schedule.cron)).toEqual(["0 0 1 1 *"]);
+          }
+          yield* scratch.destroy();
+          if (!dev) {
+            yield* expectWorkflowGone(moved.workflow.accountId, workflowName);
+          }
+        }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:worker",
+          "provider:cloudflare:workflow",
+          ...(dev ? ["local"] : ["live"]),
+        ],
+        timeout: 120_000,
+      },
+    );
+  });
+});
+
+describe.concurrent("public Workflow cold adoption", () => {
+  describe.each(["async", "Effect"])("%s", (api) => {
+    test.provider(
+      `public ${api} Workflow cold adoption with a new destination Worker`,
+      (scratch) =>
+        Effect.gen(function* () {
+          yield* scratch.destroy();
+          const { accountId } = yield* yield* CloudflareEnvironment;
+          const workflowName =
+            api === "async" ? yield* physicalName(scratch) : COLD_EFFECT_WORKFLOW_NAME;
+          const source = Cloudflare.Worker("ColdAdoptionSource", {
+            main: namedWorkflowMain,
+          });
+          const seededHost = yield* scratch.deploy(source);
+          yield* expectWorkflowGone(accountId, workflowName);
+          const existing = yield* workflows.putWorkflow({
+            accountId,
+            workflowName,
+            scriptName: seededHost.workerName,
+            className: "MyWorkflow",
+            schedules: [{ cron: "0 0 1 1 *" }],
+          });
+          yield* Effect.addFinalizer(() =>
+            workflows.deleteWorkflow({ accountId, workflowName }).pipe(
+              Effect.catchTag("WorkflowNotFound", () => Effect.void),
+              Effect.orDie,
+            ),
+          );
+          const definition = Effect.gen(function* () {
+            yield* source;
+            if (api === "async") return yield* namedHost(workflowName);
+            return yield* ColdEffectWorker;
+          });
+          const denied = yield* scratch.plan(definition.pipe(adopt(false))).pipe(Effect.exit);
+          expect(Exit.isFailure(denied)).toBe(true);
+          if (Exit.isFailure(denied))
+            expect(Cause.pretty(denied.cause)).toContain("OwnedBySomeoneElse");
+          const untouched = yield* workflows.getWorkflow({
+            accountId,
             workflowName,
           });
-          expect(observed.id).toBe(original.workflow.workflowId);
-          expect(observed.scriptName).toBe(moved.host.workerName);
-          expect(observed.schedules?.map((schedule) => schedule.cron)).toEqual(["0 0 1 1 *"]);
-        }
-        yield* scratch.destroy();
-        if (!dev) {
-          yield* expectWorkflowGone(moved.workflow.accountId, workflowName);
-        }
-      }).pipe(logLevel),
-    {
-      tags: [
-        "provider:cloudflare",
-        "provider:cloudflare:worker",
-        "provider:cloudflare:workflow",
-        ...(dev ? ["local"] : ["live"]),
-      ],
-      timeout: 120_000,
-    },
-  );
-}
-
-for (const api of ["async", "Effect"]) {
-  test.provider(
-    `public ${api} Workflow cold adoption with a new destination Worker`,
-    (scratch) =>
-      Effect.gen(function* () {
-        yield* scratch.destroy();
-        const { accountId } = yield* yield* CloudflareEnvironment;
-        const workflowName =
-          api === "async" ? yield* physicalName(scratch) : COLD_EFFECT_WORKFLOW_NAME;
-        const source = Cloudflare.Worker("ColdAdoptionSource", {
-          main: namedWorkflowMain,
-        });
-        const seededHost = yield* scratch.deploy(source);
-        yield* expectWorkflowGone(accountId, workflowName);
-        const existing = yield* workflows.putWorkflow({
-          accountId,
-          workflowName,
-          scriptName: seededHost.workerName,
-          className: "MyWorkflow",
-          schedules: [{ cron: "0 0 1 1 *" }],
-        });
-        yield* Effect.addFinalizer(() =>
-          workflows.deleteWorkflow({ accountId, workflowName }).pipe(
-            Effect.catchTag("WorkflowNotFound", () => Effect.void),
-            Effect.orDie,
-          ),
-        );
-        const definition = Effect.gen(function* () {
-          yield* source;
-          if (api === "async") return yield* namedHost(workflowName);
-          return yield* ColdEffectWorker;
-        });
-        const denied = yield* scratch.plan(definition.pipe(adopt(false))).pipe(Effect.exit);
-        expect(Exit.isFailure(denied)).toBe(true);
-        if (Exit.isFailure(denied))
-          expect(Cause.pretty(denied.cause)).toContain("OwnedBySomeoneElse");
-        const untouched = yield* workflows.getWorkflow({
-          accountId,
-          workflowName,
-        });
-        expect(untouched.id).toBe(existing.id);
-        expect(untouched.scriptName).toBe(seededHost.workerName);
-        expect(untouched.schedules?.map((schedule) => schedule.cron)).toEqual(["0 0 1 1 *"]);
-        const destination = yield* scratch.deploy(definition.pipe(adopt(true)));
-        const adopted = yield* workflows.getWorkflow({
-          accountId,
-          workflowName,
-        });
-        expect(adopted.id).toBe(existing.id);
-        expect(adopted.scriptName).toBe(destination.workerName);
-        expect(adopted.schedules?.map((schedule) => schedule.cron)).toEqual(["0 0 1 1 *"]);
-        const terminal = yield* runWorkflowToCompletion(destination.url!).pipe(
-          Effect.retry({ schedule: Schedule.spaced("2 seconds"), times: 2 }),
-        );
-        expect(terminal.output?.greeting).toBe("Hello, world!");
-        expect(terminal.output?.workflowName).toBe(workflowName);
-        yield* scratch.destroy();
-        yield* expectWorkflowGone(accountId, workflowName);
-      }).pipe(logLevel),
-    {
-      tags: [
-        "provider:cloudflare",
-        "provider:cloudflare:worker",
-        "provider:cloudflare:workflow",
-        "live",
-      ],
-      timeout: 120_000,
-    },
-  );
-}
+          expect(untouched.id).toBe(existing.id);
+          expect(untouched.scriptName).toBe(seededHost.workerName);
+          expect(untouched.schedules?.map((schedule) => schedule.cron)).toEqual(["0 0 1 1 *"]);
+          const destination = yield* scratch.deploy(definition.pipe(adopt(true)));
+          const adopted = yield* workflows.getWorkflow({
+            accountId,
+            workflowName,
+          });
+          expect(adopted.id).toBe(existing.id);
+          expect(adopted.scriptName).toBe(destination.workerName);
+          expect(adopted.schedules?.map((schedule) => schedule.cron)).toEqual(["0 0 1 1 *"]);
+          const terminal = yield* runWorkflowToCompletion(destination.url!).pipe(
+            Effect.retry({ schedule: Schedule.spaced("2 seconds"), times: 2 }),
+          );
+          expect(terminal.output?.greeting).toBe("Hello, world!");
+          expect(terminal.output?.workflowName).toBe(workflowName);
+          yield* scratch.destroy();
+          yield* expectWorkflowGone(accountId, workflowName);
+        }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:worker",
+          "provider:cloudflare:workflow",
+          "live",
+        ],
+        timeout: 120_000,
+      },
+    );
+  });
+});

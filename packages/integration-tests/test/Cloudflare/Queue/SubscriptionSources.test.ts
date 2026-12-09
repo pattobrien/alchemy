@@ -269,7 +269,7 @@ describe.sequential(
   "resource subscription sources",
   { tags: ["provider:cloudflare", "provider:cloudflare:kv", "provider:cloudflare:queue", "live"] },
   () => {
-    for (const kind of ["images", "kv", "r2", "vectorize", "model", "worker"] as const) {
+    describe.each(["images", "kv", "r2", "vectorize", "model", "worker"] as const)("%s", (kind) => {
       test.provider(
         `${kind} direct source and persisted ref retain identity and ownership`,
         (stack) =>
@@ -420,7 +420,7 @@ describe.sequential(
           exclusive: "cloudflare:event-subscriptions",
         },
       );
-    }
+    });
 
     test.provider(
       "cross-stack and cross-stage namespace ref does not own the source",
@@ -825,7 +825,7 @@ describe(
 );
 
 // Native routing experiments are opt-in; control-plane reads are not delivery barriers.
-for (const change of ["replacement", "update", "paused-update"] as const) {
+describe.each(["replacement", "update", "paused-update"] as const)("%s", (change) => {
   const enabled =
     process.env[
       {
@@ -1047,4 +1047,4 @@ for (const change of ["replacement", "update", "paused-update"] as const) {
       exclusive: "cloudflare:event-subscriptions",
     },
   );
-}
+});

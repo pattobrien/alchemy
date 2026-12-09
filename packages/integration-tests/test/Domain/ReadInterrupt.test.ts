@@ -265,14 +265,15 @@ const WebSocket = (platform: ReturnType<typeof held>["layer"]) =>
     ),
   ).pipe(Layer.provideMerge(served(platform)));
 
-for (const [transport, over] of [
-  ["in process", InProcess],
-  ["over HTTP", Http],
-  ["over WebSockets", WebSocket],
-] as const) {
-  describe(`Domain reads a client gives up on, ${transport}`, { tags: ["unit", "local"] }, () => {
-    for (const { name, read } of reads) {
-      it.live(`a ${name} stops waiting on the server`, () => {
+describe.concurrent("Domain reads a client gives up on", () => {
+  describe.concurrent.each([
+    { transport: "in process", over: InProcess },
+    { transport: "over HTTP", over: Http },
+    { transport: "over WebSockets", over: WebSocket },
+  ])(
+    "Domain reads a client gives up on, $transport",
+    ({ transport, over }) => {
+      it.live.each(reads)("a $name stops waiting on the server", ({ name, read }) => {
         const platform = held();
         const key = `${transport}/${name}`.replaceAll(" ", "-");
         return Effect.gen(function* () {
@@ -280,9 +281,10 @@ for (const [transport, over] of [
           yield* givesUp(key, platform.settle, (atLeast) => read(api, key, atLeast));
         }).pipe(Effect.scoped, Effect.provide(over(platform.layer)));
       });
-    }
-  });
-}
+    },
+    { tags: ["unit", "local"] },
+  );
+});
 
 // ---------------------------------------------------------------- the published HttpApi
 
@@ -301,28 +303,26 @@ const HttpApiOver = (platform: ReturnType<typeof held>["layer"]) =>
     Layer.provideMerge(platform),
   );
 
-describe(
+describe.concurrent(
   "Domain reads a client gives up on, over the published HttpApi",
   { tags: ["unit", "local"] },
   () => {
-    for (const [name, path] of [
-      ["view get", "Totals"],
-      ["stream peek", "Bumps"],
-      ["refused view get", "HiddenTotals"],
-    ] as const) {
-      it.live(`a ${name} stops waiting on the server`, () => {
-        const platform = held();
-        const key = `http-api/${name}`.replaceAll(" ", "-");
-        return Effect.gen(function* () {
-          const client = yield* HttpClient.HttpClient;
-          yield* givesUp(key, platform.settle, (atLeast) =>
-            client.get(
-              `/${path}/${encodeURIComponent(key)}?stream=${encodeURIComponent(atLeast.stream)}&version=${atLeast.version}&sig=${atLeast.sig}`,
-            ),
-          );
-        }).pipe(Effect.scoped, Effect.provide(HttpApiOver(platform.layer)));
-      });
-    }
+    it.live.each([
+      { name: "view get", path: "Totals" },
+      { name: "stream peek", path: "Bumps" },
+      { name: "refused view get", path: "HiddenTotals" },
+    ])("a $name stops waiting on the server", ({ name, path }) => {
+      const platform = held();
+      const key = `http-api/${name}`.replaceAll(" ", "-");
+      return Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient;
+        yield* givesUp(key, platform.settle, (atLeast) =>
+          client.get(
+            `/${path}/${encodeURIComponent(key)}?stream=${encodeURIComponent(atLeast.stream)}&version=${atLeast.version}&sig=${atLeast.sig}`,
+          ),
+        );
+      }).pipe(Effect.scoped, Effect.provide(HttpApiOver(platform.layer)));
+    });
   },
 );
 
@@ -360,9 +360,11 @@ const heldObjects = (key: string) => {
   return { layer, open: Deferred.succeed(open, undefined) };
 };
 
-describe("Domain reads a client gives up on, on Durable Objects", { tags: ["unit"] }, () => {
-  for (const { name, read } of reads) {
-    it.live(`a ${name} stops polling the object it waits on`, () => {
+describe.concurrent(
+  "Domain reads a client gives up on, on Durable Objects",
+  { tags: ["unit"] },
+  () => {
+    it.live.each(reads)("a $name stops polling the object it waits on", ({ name, read }) => {
       const key = `objects/${name}`.replaceAll(" ", "-");
       const objects = heldObjects(key);
       return Effect.gen(function* () {
@@ -370,5 +372,5 @@ describe("Domain reads a client gives up on, on Durable Objects", { tags: ["unit
         yield* givesUp(key, Effect.void, (atLeast) => read(api, key, atLeast));
       }).pipe(Effect.ensuring(objects.open), Effect.scoped, Effect.provide(objects.layer));
     });
-  }
-});
+  },
+);

@@ -18,7 +18,7 @@
  * events per case, and `DOMAIN_BENCH_INSTANCES` (default 20) the instances
  * of the cases that run many.
  */
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
@@ -184,25 +184,26 @@ export const throughput = ({
   url,
   floor = 50,
   unsupported = [],
-}: ThroughputOptions) => {
-  for (const { name, shape, instances, title } of CASES) {
-    if (unsupported.includes(name)) continue;
-    const least = typeof floor === "number" ? floor : (floor[name] ?? 50);
-    // A shared key takes every instance's events: split them so it gets `EVENTS`.
-    const events = shape === "shared" ? Math.ceil(EVENTS / instances) : EVENTS;
-    test(
-      `throughput: ${title}`,
-      Effect.gen(function* () {
-        // Fresh instances on every attempt: a retry must not find the last one's delivered.
-        const run = `tp-${crypto.randomUUID().slice(0, 8)}-${name}`;
-        const result = yield* delivery(yield* url, shape, run, instances, events);
-        yield* Effect.sync(() =>
-          console.log(`BENCH ${JSON.stringify({ platform: label, case: name, ...result })}`),
-        );
-        expect(result.delivered).toBe(result.events);
-        expect(result.perKey).toBeGreaterThanOrEqual(least);
-      }),
-      { timeout: BUDGET_MS + 120_000, tags: [kind] },
-    );
-  }
-};
+}: ThroughputOptions) =>
+  describe.each(CASES.filter(({ name }) => !unsupported.includes(name)))(
+    "throughput: $title",
+    ({ name, shape, instances, title }) => {
+      const least = typeof floor === "number" ? floor : (floor[name] ?? 50);
+      // A shared key takes every instance's events: split them so it gets `EVENTS`.
+      const events = shape === "shared" ? Math.ceil(EVENTS / instances) : EVENTS;
+      test(
+        `throughput: ${title}`,
+        Effect.gen(function* () {
+          // Fresh instances on every attempt: a retry must not find the last one's delivered.
+          const run = `tp-${crypto.randomUUID().slice(0, 8)}-${name}`;
+          const result = yield* delivery(yield* url, shape, run, instances, events);
+          yield* Effect.sync(() =>
+            console.log(`BENCH ${JSON.stringify({ platform: label, case: name, ...result })}`),
+          );
+          expect(result.delivered).toBe(result.events);
+          expect(result.perKey).toBeGreaterThanOrEqual(least);
+        }),
+        { timeout: BUDGET_MS + 120_000, tags: [kind] },
+      );
+    },
+  );

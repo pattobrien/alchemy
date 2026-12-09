@@ -1,4 +1,4 @@
-import { expect } from "bun:test";
+import { describe, expect } from "bun:test";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Test from "@alchemy.run/test/Bun";
 import * as Alchemy from "alchemy";
@@ -21,7 +21,7 @@ const stack = beforeAll(
 );
 afterAll(destroy(Stack));
 
-for (const { name, marker } of frameworks) {
+describe.each(frameworks)("$name", ({ name, marker }) => {
   test(
     `${name}: the local Website serves its page directly`,
     Effect.gen(function* () {
@@ -49,4 +49,4 @@ for (const { name, marker } of frameworks) {
     }).pipe(Effect.timeout("10 seconds")),
     { timeout: 15_000 },
   );
-}
+});

@@ -1,6 +1,6 @@
 import * as AWS from "@alchemy.run/aws";
 import { SecurityGroup, SecurityGroupRule, Vpc } from "@alchemy.run/aws/EC2";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as EC2 from "@distilled.cloud/aws/ec2";
 import * as Drift from "alchemy/Drift";
 import * as Provider from "alchemy/Provider";
@@ -72,7 +72,7 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:ec2", "live"] },
 );
 
-for (const type of ["ingress", "egress"] as const) {
+describe.each(["ingress", "egress"] as const)("%s", (type) => {
   test.provider(
     `repairs standalone ${type} rule drift with unchanged inputs`,
     (stack) =>
@@ -195,4 +195,4 @@ for (const type of ["ingress", "egress"] as const) {
       }),
     { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
   );
-}
+});

@@ -2,7 +2,7 @@ import { Function } from "@alchemy.run/neon/Function";
 import { Project } from "@alchemy.run/neon/Project";
 import { providers } from "@alchemy.run/neon/Providers";
 import { packageWebsiteArtifact } from "@alchemy.run/neon/Website/Artifact";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { getProject } from "@distilled.cloud/neon";
 import * as Effect from "effect/Effect";
@@ -13,8 +13,8 @@ import { bodyContaining, buildPortableExample, exampleRoot } from "./Fixture.ts"
 
 const { test } = Test.make({ providers: providers() });
 
-for (const slug of ["nextjs", "vocs"] as const)
-  test.provider.skipIf(!process.env.NEON_WEBSITE_FRESH)(
+describe.skipIf(!process.env.NEON_WEBSITE_FRESH).each(["nextjs", "vocs"] as const)("%s", (slug) => {
+  test.provider(
     `fresh ${slug} portable artifact serves production requests`,
     (stack) =>
       Effect.gen(function* () {
@@ -110,3 +110,4 @@ for (const slug of ["nextjs", "vocs"] as const)
       timeout: 120_000,
     },
   );
+});

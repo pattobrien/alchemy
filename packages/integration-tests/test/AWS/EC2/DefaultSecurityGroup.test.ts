@@ -9,7 +9,7 @@ import {
   Vpc,
 } from "@alchemy.run/aws/EC2";
 import type { DefaultSecurityGroupProps, SecurityGroupRuleData, VpcId } from "@alchemy.run/aws/EC2";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Core from "@alchemy.run/test/Core";
 import * as EC2 from "@distilled.cloud/aws/ec2";
 import * as Drift from "alchemy/Drift";
@@ -127,7 +127,7 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:ec2", "live"] },
 );
 
-for (const direction of ["ingress", "egress"] as const) {
+describe.each(["ingress", "egress"] as const)("%s", (direction) => {
   test.provider(
     `repairs ${direction} drift and applies only changed rules`,
     (stack) =>
@@ -311,7 +311,7 @@ for (const direction of ["ingress", "egress"] as const) {
       }).pipe(logLevel),
     { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
   );
-}
+});
 
 test.provider(
   "canonicalizes and deduplicates rules while preserving IDs and updating descriptions in place",
@@ -588,7 +588,7 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
 );
 
-for (const scenario of ["new destination VPC", "upstream VPC replacement"] as const) {
+describe.each(["new destination VPC", "upstream VPC replacement"] as const)("%s", (scenario) => {
   test.provider(
     `propagates unresolved group identity to a real ENI during ${scenario}`,
     (stack) =>
@@ -666,7 +666,7 @@ for (const scenario of ["new destination VPC", "upstream VPC replacement"] as co
       }).pipe(logLevel),
     { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
   );
-}
+});
 
 test.provider(
   "manages group and prefix-list sources and rejects invalid rules without writes",
@@ -920,7 +920,7 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
 );
 
-for (const mode of ["omitted", "empty", "inline"] as const) {
+describe.each(["omitted", "empty", "inline"] as const)("%s", (mode) => {
   test.provider(
     `composes standalone ingress and egress with ${mode} inline rules`,
     (stack) =>
@@ -1136,7 +1136,7 @@ for (const mode of ["omitted", "empty", "inline"] as const) {
       }).pipe(logLevel),
     { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
   );
-}
+});
 
 test.provider(
   "preserves standalone replacement classification during inline updates and new rule creation",
@@ -1500,7 +1500,7 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
 );
 
-for (const kind of ["default", "custom"] as const) {
+describe.each(["default", "custom"] as const)("%s", (kind) => {
   test.provider(
     `normalizes standalone input forms and ignores unrelated ${kind} group attributes`,
     (stack) =>
@@ -1689,9 +1689,9 @@ for (const kind of ["default", "custom"] as const) {
       }).pipe(logLevel),
     { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
   );
-}
+});
 
-for (const scenario of ["new destination VPC", "upstream VPC replacement"] as const) {
+describe.each(["new destination VPC", "upstream VPC replacement"] as const)("%s", (scenario) => {
   test.provider(
     `replaces whole-group standalone rules during ${scenario}`,
     (stack) =>
@@ -1779,7 +1779,7 @@ for (const scenario of ["new destination VPC", "upstream VPC replacement"] as co
       }).pipe(logLevel),
     { tags: ["provider:aws", "provider:aws:ec2", "live"], timeout: 120_000 },
   );
-}
+});
 
 const observeRuleRequests = Effect.gen(function* () {
   const client = yield* HttpClient.HttpClient;

@@ -1,5 +1,5 @@
 import { LOCAL_ACCOUNT_ID, localAccountId } from "@alchemy.run/cloudflare/LocalAccount";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { ProfileStore, type ProviderConfig } from "alchemy/Auth/Profile";
 import * as ConfigProvider from "effect/ConfigProvider";
@@ -10,48 +10,52 @@ const { test } = Test.make({ providers: Layer.empty });
 const PROFILE_ACCOUNT = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const ENV_ACCOUNT = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
-for (const [label, config] of Object.entries({
-  token: {
-    method: "stored",
-    credentialType: "apiToken",
-    apiToken: "unused",
-    accountId: PROFILE_ACCOUNT,
-  },
-  expiredOAuth: {
-    method: "oauth",
-    access: "expired",
-    refresh: "unused",
-    expires: 0,
-    scopes: [],
-    accountId: PROFILE_ACCOUNT,
-  },
-} satisfies Record<string, ProviderConfig>)) {
-  test(
-    `local account uses the selected ${label} profile without authenticating`,
-    Effect.gen(function* () {
-      const profiles = yield* ProfileStore;
-      const account = yield* localAccountId.pipe(
-        Effect.provideService(ProfileStore, {
-          ...profiles,
-          current: Effect.succeed({
-            name: "selected",
-            source: "configuration" as const,
+describe.concurrent("selected profiles", () => {
+  describe.each(
+    Object.entries({
+      token: {
+        method: "stored",
+        credentialType: "apiToken",
+        apiToken: "unused",
+        accountId: PROFILE_ACCOUNT,
+      },
+      expiredOAuth: {
+        method: "oauth",
+        access: "expired",
+        refresh: "unused",
+        expires: 0,
+        scopes: [],
+        accountId: PROFILE_ACCOUNT,
+      },
+    } satisfies Record<string, ProviderConfig>).map(([label, config]) => ({ label, config })),
+  )("$label", ({ label, config }) => {
+    test(
+      `local account uses the selected ${label} profile without authenticating`,
+      Effect.gen(function* () {
+        const profiles = yield* ProfileStore;
+        const account = yield* localAccountId.pipe(
+          Effect.provideService(ProfileStore, {
+            ...profiles,
+            current: Effect.succeed({
+              name: "selected",
+              source: "configuration" as const,
+            }),
+            getProfile: (name) => {
+              expect(name).toBe("selected");
+              return Effect.succeed({
+                id: name,
+                providers: { Cloudflare: config },
+              });
+            },
           }),
-          getProfile: (name) => {
-            expect(name).toBe("selected");
-            return Effect.succeed({
-              id: name,
-              providers: { Cloudflare: config },
-            });
-          },
-        }),
-        Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
-      );
-      expect(account).toBe(PROFILE_ACCOUNT);
-    }),
-    { tags: ["unit", "local"] },
-  );
-}
+          Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+        );
+        expect(account).toBe(PROFILE_ACCOUNT);
+      }),
+      { tags: ["unit", "local"] },
+    );
+  });
+});
 
 test(
   "environment account takes precedence without credentials or a profile read",

@@ -79,8 +79,17 @@ const readinessRetries = 10;
 // client does not). See do-rpc DurableObject test investigation.
 const freshConn = HttpClient.mapRequest(HttpClientRequest.setHeader("connection", "close"));
 
-for (const encoding of ["json", "bytes"] as const) {
-  for (const scenario of ["complete", "cancel", "empty", "head-failure", "tail-failure"] as const) {
+describe.concurrent("native RPC streams", () => {
+  describe.each(
+    (["json", "bytes"] as const).flatMap((encoding) =>
+      (["complete", "cancel", "empty", "head-failure", "tail-failure"] as const).map(
+        (scenario) => ({
+          encoding,
+          scenario,
+        }),
+      ),
+    ),
+  )("$encoding $scenario", ({ encoding, scenario }) => {
     test(
       `native RPC ${encoding} stream handles ${scenario} with its source and event scopes`,
       Effect.gen(function* () {
@@ -149,8 +158,8 @@ for (const encoding of ["json", "bytes"] as const) {
       }).pipe(logLevel),
       { tags: ["provider:cloudflare", "provider:cloudflare:worker", "live"], timeout: 120_000 },
     );
-  }
-}
+  });
+});
 
 test(
   "durable object methods can use binding clients",
@@ -357,46 +366,54 @@ test(
 // `pubsub` and `callback` push their values after the RPC method has
 // returned; they ended after the first element while the stream's source
 // scope closed with the call (#2273).
-for (const source of ["tick", "pubsub", "callback"] as const)
-  test(
-    source === "tick"
-      ? "tick streams sequential values from a durable object (tutorial repro)"
-      : `${source}-backed stream delivers every value from a durable object`,
-    Effect.gen(function* () {
-      const { url } = yield* stack;
-      const client = freshConn(yield* HttpClient.HttpClient);
+describe.concurrent("stream sources", () => {
+  describe.each(["tick", "pubsub", "callback"] as const)("%s", (source) => {
+    test(
+      source === "tick"
+        ? "tick streams sequential values from a durable object (tutorial repro)"
+        : `${source}-backed stream delivers every value from a durable object`,
+      Effect.gen(function* () {
+        const { url } = yield* stack;
+        const client = freshConn(yield* HttpClient.HttpClient);
 
-      const lines = yield* client.get(`${url}/${source}/5`).pipe(
-        Effect.flatMap((res) =>
-          res.status === 200
-            ? res.stream.pipe(
-                Stream.decodeText,
-                Stream.splitLines,
-                Stream.filter((line) => line.length > 0),
-                Stream.runCollect,
-                Effect.map((chunk) => [...chunk]),
-                // A cold edge can answer 200 with an empty/placeholder body
-                // (the script isn't serving yet), which collects to `[]`
-                // instead of failing — fail so the readiness retry rides it out
-                // rather than asserting against an empty stream.
-                Effect.flatMap((rows) =>
-                  rows.length > 0
-                    ? Effect.succeed(rows)
-                    : Effect.fail(new Error("Worker not ready: empty stream")),
-                ),
-              )
-            : Effect.fail(new Error(`Worker not ready: ${res.status}`)),
-        ),
-        Effect.retry({ schedule: readinessSchedule, times: readinessRetries }),
-      );
+        const lines = yield* client.get(`${url}/${source}/5`).pipe(
+          Effect.flatMap((res) =>
+            res.status === 200
+              ? res.stream.pipe(
+                  Stream.decodeText,
+                  Stream.splitLines,
+                  Stream.filter((line) => line.length > 0),
+                  Stream.runCollect,
+                  Effect.map((chunk) => [...chunk]),
+                  // A cold edge can answer 200 with an empty/placeholder body
+                  // (the script isn't serving yet), which collects to `[]`
+                  // instead of failing — fail so the readiness retry rides it out
+                  // rather than asserting against an empty stream.
+                  Effect.flatMap((rows) =>
+                    rows.length > 0
+                      ? Effect.succeed(rows)
+                      : Effect.fail(new Error("Worker not ready: empty stream")),
+                  ),
+                )
+              : Effect.fail(new Error(`Worker not ready: ${res.status}`)),
+          ),
+          Effect.retry({ schedule: readinessSchedule, times: readinessRetries }),
+        );
 
-      expect(lines).toEqual(["0", "1", "2", "3", "4"]);
-    }).pipe(logLevel),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:kv", "provider:cloudflare:worker", "live"],
-      timeout: 60_000,
-    },
-  );
+        expect(lines).toEqual(["0", "1", "2", "3", "4"]);
+      }).pipe(logLevel),
+      {
+        tags: [
+          "provider:cloudflare",
+          "provider:cloudflare:kv",
+          "provider:cloudflare:worker",
+          "live",
+        ],
+        timeout: 60_000,
+      },
+    );
+  });
+});
 
 // While a freshly pre-created worker is propagating, Cloudflare's edge
 // serves Alchemy's pre-create stub, which responds 200 with this plain-text

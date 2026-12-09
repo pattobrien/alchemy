@@ -137,11 +137,13 @@ const OPENED = 120;
 
 // Locally a redeploy restarts every object at once; live, an object keeps its old
 // code until it has been idle, and the catch-up must wait it out.
-for (const dev of [true, false]) {
-  describe(
-    dev ? "local catch-up" : "live catch-up",
-    { tags: ["provider:cloudflare", "provider:cloudflare:worker", dev ? "local" : "live"] },
-    () => {
+describe.concurrent("catch-up", () => {
+  describe.each([
+    { dev: true, mode: "local" },
+    { dev: false, mode: "live" },
+  ])(
+    "$mode catch-up",
+    ({ dev }) => {
       const { test } = Test.make({
         providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
         dev,
@@ -240,7 +242,7 @@ for (const dev of [true, false]) {
 
             yield* stack.destroy();
           }),
-        { timeout: 600_000 },
+        { tags: [dev ? "local" : "live"], timeout: 600_000 },
       );
 
       test.provider(
@@ -300,7 +302,7 @@ for (const dev of [true, false]) {
 
             yield* stack.destroy();
           }),
-        { timeout: 600_000 },
+        { tags: [dev ? "local" : "live"], timeout: 600_000 },
       );
 
       // Live only: locally there is no isolate to start fresh, and no object far away.
@@ -332,8 +334,9 @@ for (const dev of [true, false]) {
 
               yield* stack.destroy();
             }),
-          { timeout: 600_000 },
+          { tags: [dev ? "local" : "live"], timeout: 600_000 },
         );
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:worker"] },
   );
-}
+});

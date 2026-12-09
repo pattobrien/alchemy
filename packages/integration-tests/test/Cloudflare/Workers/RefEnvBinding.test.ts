@@ -1,5 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import * as Effect from "effect/Effect";
 import { expectUrlContains } from "../Utils/Http.ts";
@@ -241,65 +241,67 @@ const cycle: CycleShape = { auth: true, wired: true };
  * reaches the cycle a different way, then redeploys it, calls both Workers
  * and expects the next plan to change nothing.
  */
-const cycleScenarios: [name: string, prefix: string, before: CycleShape | undefined][] = [
-  ["created together in the first deploy", "ref-cycle-new", undefined],
-  [
-    "closed by an update that adds Auth to a deployed Api",
-    "ref-cycle-add",
-    {
+const cycleScenarios: { name: string; prefix: string; before: CycleShape | undefined }[] = [
+  { name: "created together in the first deploy", prefix: "ref-cycle-new", before: undefined },
+  {
+    name: "closed by an update that adds Auth to a deployed Api",
+    prefix: "ref-cycle-add",
+    before: {
       auth: false,
       wired: false,
     },
-  ],
-  [
-    "closed by an update that wires two deployed Workers",
-    "ref-cycle-wire",
-    {
+  },
+  {
+    name: "closed by an update that wires two deployed Workers",
+    prefix: "ref-cycle-wire",
+    before: {
       auth: true,
       wired: false,
     },
-  ],
+  },
 ];
 
-for (const [name, prefix, before] of cycleScenarios) {
-  test.provider(
-    `two Workers that reference each other through a Worker ref, ${name}, redeploy and plan noops`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
+describe.concurrent("worker ref cycles", () => {
+  describe.each(cycleScenarios)("$prefix", ({ name, prefix, before }) => {
+    test.provider(
+      `two Workers that reference each other through a Worker ref, ${name}, redeploy and plan noops`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
 
-        if (before) {
-          yield* stack.deploy(cycleProgram(prefix, "v0", before));
-        }
+          if (before) {
+            yield* stack.deploy(cycleProgram(prefix, "v0", before));
+          }
 
-        const first = yield* stack
-          .deploy(cycleProgram(prefix, "v1", cycle))
-          .pipe(Effect.timeout("60 seconds"));
-        yield* expectUrlContains(first.api.url!, "api v1 sees: hello auth from api v1", {
-          label: `${prefix} api v1`,
-        });
+          const first = yield* stack
+            .deploy(cycleProgram(prefix, "v1", cycle))
+            .pipe(Effect.timeout("60 seconds"));
+          yield* expectUrlContains(first.api.url!, "api v1 sees: hello auth from api v1", {
+            label: `${prefix} api v1`,
+          });
 
-        const second = yield* stack
-          .deploy(cycleProgram(prefix, "v2", cycle))
-          .pipe(Effect.timeout("60 seconds"));
-        yield* expectUrlContains(second.api.url!, "api v2 sees: hello auth from api v2", {
-          label: `${prefix} api v2`,
-        });
-        yield* expectUrlContains(second.auth!.url!, "hello auth from api v2", {
-          label: `${prefix} auth v2`,
-        });
+          const second = yield* stack
+            .deploy(cycleProgram(prefix, "v2", cycle))
+            .pipe(Effect.timeout("60 seconds"));
+          yield* expectUrlContains(second.api.url!, "api v2 sees: hello auth from api v2", {
+            label: `${prefix} api v2`,
+          });
+          yield* expectUrlContains(second.auth!.url!, "hello auth from api v2", {
+            label: `${prefix} auth v2`,
+          });
 
-        const plan = yield* stack
-          .plan(cycleProgram(prefix, "v2", cycle))
-          .pipe(Effect.timeout("60 seconds"));
-        expect(plan.resources[`${prefix}-auth`]!.action).toBe("noop");
-        expect(plan.resources[`${prefix}-api`]!.action).toBe("noop");
+          const plan = yield* stack
+            .plan(cycleProgram(prefix, "v2", cycle))
+            .pipe(Effect.timeout("60 seconds"));
+          expect(plan.resources[`${prefix}-auth`]!.action).toBe("noop");
+          expect(plan.resources[`${prefix}-api`]!.action).toBe("noop");
 
-        yield* stack.destroy();
-      }),
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:worker", "live"],
-      timeout: 180_000,
-    },
-  );
-}
+          yield* stack.destroy();
+        }),
+      {
+        tags: ["provider:cloudflare", "provider:cloudflare:worker", "live"],
+        timeout: 180_000,
+      },
+    );
+  });
+});

@@ -2,7 +2,7 @@ import { makeFunctionBridge } from "@alchemy.run/neon/FunctionBridge";
 import { FunctionRequest } from "@alchemy.run/neon/FunctionEnvironment";
 import { makeFunctionRuntimeContext } from "@alchemy.run/neon/FunctionRuntimeContext";
 import { FunctionUpgradeSockets } from "@alchemy.run/neon/FunctionUpgrade";
-import { expect, test } from "@alchemy.run/test";
+import { describe, expect, test } from "@alchemy.run/test";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
@@ -11,10 +11,10 @@ import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
-for (const cancellation of ["abort", "body"] as const)
-  test.live(
-    `Function bridge closes the handler scope on ${cancellation} cancellation`,
-    () =>
+describe.concurrent("FunctionBridge", () => {
+  test.live.each(["abort", "body"] as const)(
+    "Function bridge closes the handler scope on %s cancellation",
+    (cancellation) =>
       Effect.gen(function* () {
         const finalized = yield* Deferred.make<void>();
         const streamFinalized = yield* Deferred.make<void>();
@@ -68,10 +68,9 @@ for (const cancellation of ["abort", "body"] as const)
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
 
-for (const cancellation of ["abort", "body"] as const)
-  test.live(
-    `Function bridge preserves backpressure until ${cancellation} cancellation`,
-    () =>
+  test.live.each(["abort", "body"] as const)(
+    "Function bridge preserves backpressure until %s cancellation",
+    (cancellation) =>
       Effect.gen(function* () {
         const runtime = yield* Effect.sync(() => makeFunctionRuntimeContext("Backpressure"));
         const finalized = yield* Deferred.make<void>();
@@ -127,10 +126,9 @@ for (const cancellation of ["abort", "body"] as const)
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
 
-for (const outcome of ["complete", "error"] as const)
-  test.live(
-    `Function bridge finalizes a streamed ${outcome} once`,
-    () =>
+  test.live.each(["complete", "error"] as const)(
+    "Function bridge finalizes a streamed %s once",
+    (outcome) =>
       Effect.gen(function* () {
         const runtime = yield* Effect.sync(() => makeFunctionRuntimeContext("Completion"));
         const events: string[] = [];
@@ -171,10 +169,9 @@ for (const outcome of ["complete", "error"] as const)
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
 
-for (const cancellation of ["close", "abort"] as const)
-  test.live(
-    `Function bridge preserves upgrade identity and finalizes once on ${cancellation}`,
-    () =>
+  test.live.each(["close", "abort"] as const)(
+    "Function bridge preserves upgrade identity and finalizes once on %s",
+    (cancellation) =>
       Effect.gen(function* () {
         const runtime = yield* Effect.sync(() => makeFunctionRuntimeContext("Upgrade"));
         const finalized = yield* Deferred.make<void>();
@@ -226,41 +223,42 @@ for (const cancellation of ["close", "abort"] as const)
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
 
-test.effect(
-  "Function bridge closes bodyless request scopes without consuming a stream",
-  () =>
-    Effect.gen(function* () {
-      const runtime = yield* Effect.sync(() => makeFunctionRuntimeContext("Bodyless"));
-      let finalized = 0;
-      let consumed = 0;
-      yield* runtime.route(
-        "/",
-        Effect.gen(function* () {
-          yield* Effect.addFinalizer(() =>
-            Effect.sync(() => {
-              finalized++;
-            }),
-          );
-          return HttpServerResponse.stream(
-            Stream.fromEffect(
+  test.effect(
+    "Function bridge closes bodyless request scopes without consuming a stream",
+    () =>
+      Effect.gen(function* () {
+        const runtime = yield* Effect.sync(() => makeFunctionRuntimeContext("Bodyless"));
+        let finalized = 0;
+        let consumed = 0;
+        yield* runtime.route(
+          "/",
+          Effect.gen(function* () {
+            yield* Effect.addFinalizer(() =>
               Effect.sync(() => {
-                consumed++;
-                return new TextEncoder().encode("body");
+                finalized++;
               }),
-            ),
-          );
-        }),
-      );
-      const bridge = yield* Effect.sync(() =>
-        makeFunctionBridge(Effect.succeed({ RuntimeContext: runtime })),
-      );
-      const request = yield* Effect.sync(
-        () => new Request("https://function.test/", { method: "HEAD" }),
-      );
-      const response = yield* Effect.tryPromise(() => bridge.fetch(request));
-      expect(response.body).toBe(null);
-      expect(finalized).toBe(1);
-      expect(consumed).toBe(0);
-    }),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
+            );
+            return HttpServerResponse.stream(
+              Stream.fromEffect(
+                Effect.sync(() => {
+                  consumed++;
+                  return new TextEncoder().encode("body");
+                }),
+              ),
+            );
+          }),
+        );
+        const bridge = yield* Effect.sync(() =>
+          makeFunctionBridge(Effect.succeed({ RuntimeContext: runtime })),
+        );
+        const request = yield* Effect.sync(
+          () => new Request("https://function.test/", { method: "HEAD" }),
+        );
+        const response = yield* Effect.tryPromise(() => bridge.fetch(request));
+        expect(response.body).toBe(null);
+        expect(finalized).toBe(1);
+        expect(consumed).toBe(0);
+      }),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
+});

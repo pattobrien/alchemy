@@ -1,5 +1,5 @@
 import { buildFunctionArtifact, validateFunctionZip } from "@alchemy.run/neon/FunctionArtifact";
-import { expect, test } from "@alchemy.run/test";
+import { describe, expect, test } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { AlchemyContext } from "alchemy/AlchemyContext";
 import { zipFiles } from "alchemy/Util/zip";
@@ -9,66 +9,66 @@ import * as Path from "effect/Path";
 
 const scope = { branch: { projectId: "project", branchId: "branch" } };
 
-test.effect(
-  "prebuilt directory and ZIP share a deterministic root-entry artifact",
-  () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.makeTempDirectoryScoped();
-      yield* fs.writeFileString(
-        path.join(root, "index.mjs"),
-        'export default { fetch: () => new Response("ok") };',
-      );
-      const first = yield* buildFunctionArtifact({ ...scope, artifact: { directory: root } });
-      const second = yield* buildFunctionArtifact({ ...scope, artifact: { directory: root } });
-      expect(second.codeHash).toBe(first.codeHash);
-      const zip = path.join(yield* fs.makeTempDirectoryScoped(), "app.zip");
-      yield* fs.writeFile(zip, first.archive);
-      const prebuilt = yield* buildFunctionArtifact({ ...scope, artifact: { zip } });
-      expect(prebuilt.codeHash).toBe(first.codeHash);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
-
-test.effect(
-  "directory artifact rejects a moved ALCHEMY_DIR inside it",
-  () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const path = yield* Path.Path;
-      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
-      yield* fs.writeFileString(path.join(root, "index.mjs"), "export default {};");
-      yield* fs.makeDirectory(path.join(root, "runtime", "state"), { recursive: true });
-      yield* fs.writeFileString(path.join(root, "runtime", "state", "project.json"), "{}");
-      const rejected = yield* buildFunctionArtifact({
-        ...scope,
-        artifact: { directory: root },
-      }).pipe(
-        Effect.provideService(AlchemyContext, {
-          dotAlchemy: path.join(root, "runtime"),
-          dev: false,
-          adopt: false,
-        }),
-        Effect.as(false),
-        Effect.catchTag("FunctionArtifactError", () => Effect.succeed(true)),
-      );
-      expect(rejected).toBe(true);
-    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
-
-for (const name of [
-  "../secret",
-  "/secret",
-  ".env",
-  "nested/.env.production",
-  "native.node",
-  "nested//duplicate",
-])
+describe.concurrent("FunctionArtifact", () => {
   test.effect(
-    `rejects unsafe artifact path ${name}`,
+    "prebuilt directory and ZIP share a deterministic root-entry artifact",
     () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.makeTempDirectoryScoped();
+        yield* fs.writeFileString(
+          path.join(root, "index.mjs"),
+          'export default { fetch: () => new Response("ok") };',
+        );
+        const first = yield* buildFunctionArtifact({ ...scope, artifact: { directory: root } });
+        const second = yield* buildFunctionArtifact({ ...scope, artifact: { directory: root } });
+        expect(second.codeHash).toBe(first.codeHash);
+        const zip = path.join(yield* fs.makeTempDirectoryScoped(), "app.zip");
+        yield* fs.writeFile(zip, first.archive);
+        const prebuilt = yield* buildFunctionArtifact({ ...scope, artifact: { zip } });
+        expect(prebuilt.codeHash).toBe(first.codeHash);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
+
+  test.effect(
+    "directory artifact rejects a moved ALCHEMY_DIR inside it",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+        yield* fs.writeFileString(path.join(root, "index.mjs"), "export default {};");
+        yield* fs.makeDirectory(path.join(root, "runtime", "state"), { recursive: true });
+        yield* fs.writeFileString(path.join(root, "runtime", "state", "project.json"), "{}");
+        const rejected = yield* buildFunctionArtifact({
+          ...scope,
+          artifact: { directory: root },
+        }).pipe(
+          Effect.provideService(AlchemyContext, {
+            dotAlchemy: path.join(root, "runtime"),
+            dev: false,
+            adopt: false,
+          }),
+          Effect.as(false),
+          Effect.catchTag("FunctionArtifactError", () => Effect.succeed(true)),
+        );
+        expect(rejected).toBe(true);
+      }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
+
+  test.effect.each([
+    "../secret",
+    "/secret",
+    ".env",
+    "nested/.env.production",
+    "native.node",
+    "nested//duplicate",
+  ])(
+    "rejects unsafe artifact path %s",
+    (name) =>
       Effect.gen(function* () {
         const zip = yield* zipFiles([
           { path: "index.mjs", content: "export default {};" },
@@ -83,10 +83,9 @@ for (const name of [
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
 
-for (const machine of [183, 62]) {
-  test.effect(
-    `Function ZIP validates native ELF architecture ${machine}`,
-    () =>
+  test.effect.each([183, 62])(
+    "Function ZIP validates native ELF architecture %s",
+    (machine) =>
       Effect.gen(function* () {
         const content = yield* Effect.sync(() => {
           const bytes = new Uint8Array(64);
@@ -107,16 +106,14 @@ for (const machine of [183, 62]) {
       }),
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
-}
 
-for (const [name, bytes] of [
-  ["darwin.node", [0xcf, 0xfa, 0xed, 0xfe]],
-  ["windows.dll", [0x4d, 0x5a]],
-  ["library.so.1", [0]],
-] as const) {
-  test.effect(
-    `Function ZIP rejects incompatible native file ${name}`,
-    () =>
+  test.effect.each([
+    { name: "darwin.node", bytes: [0xcf, 0xfa, 0xed, 0xfe] },
+    { name: "windows.dll", bytes: [0x4d, 0x5a] },
+    { name: "library.so.1", bytes: [0] },
+  ] as const)(
+    "Function ZIP rejects incompatible native file $name",
+    ({ name, bytes }) =>
       Effect.gen(function* () {
         const zip = yield* zipFiles([
           { path: "index.mjs", content: "export default {};" },
@@ -131,27 +128,25 @@ for (const [name, bytes] of [
       }),
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
-}
 
-test.effect(
-  "requires index.mjs at the ZIP root",
-  () =>
-    Effect.gen(function* () {
-      const zip = yield* zipFiles([{ path: "dist/index.mjs", content: "export default {};" }]);
-      expect(
-        yield* validateFunctionZip(zip).pipe(
-          Effect.as(false),
-          Effect.catchTag("FunctionArtifactError", () => Effect.succeed(true)),
-        ),
-      ).toBe(true);
-    }),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
-
-for (const tamper of ["local-header", "inflated-size"] as const)
   test.effect(
-    `rejects ZIP ${tamper} size disagreement`,
+    "requires index.mjs at the ZIP root",
     () =>
+      Effect.gen(function* () {
+        const zip = yield* zipFiles([{ path: "dist/index.mjs", content: "export default {};" }]);
+        expect(
+          yield* validateFunctionZip(zip).pipe(
+            Effect.as(false),
+            Effect.catchTag("FunctionArtifactError", () => Effect.succeed(true)),
+          ),
+        ).toBe(true);
+      }),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
+
+  test.effect.each(["local-header", "inflated-size"] as const)(
+    "rejects ZIP %s size disagreement",
+    (tamper) =>
       Effect.gen(function* () {
         const archive = yield* zipFiles([
           { path: "index.mjs", content: "export default {};".repeat(1000) },
@@ -172,44 +167,45 @@ for (const tamper of ["local-header", "inflated-size"] as const)
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
 
-test.effect(
-  "changing a native entrypoint changes uploaded bytes and digest",
-  () =>
-    Effect.gen(function* () {
-      const first = yield* buildFunctionArtifact({
-        ...scope,
-        main: new URL("./fixtures/function-native.ts", import.meta.url).href,
-        isExternal: true,
-      });
-      const second = yield* buildFunctionArtifact({
-        ...scope,
-        main: new URL("./fixtures/function-bare.ts", import.meta.url).href,
-        isExternal: true,
-      });
-      expect(second.codeHash).not.toBe(first.codeHash);
-      const files = yield* validateFunctionZip(second.archive);
-      const entry = yield* Effect.sync(() => new TextDecoder().decode(files["index.mjs"]));
-      expect(entry).toContain("bare-v2");
-      expect(entry).not.toContain("native-v1");
-    }).pipe(Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
+  test.effect(
+    "changing a native entrypoint changes uploaded bytes and digest",
+    () =>
+      Effect.gen(function* () {
+        const first = yield* buildFunctionArtifact({
+          ...scope,
+          main: new URL("./fixtures/function-native.ts", import.meta.url).href,
+          isExternal: true,
+        });
+        const second = yield* buildFunctionArtifact({
+          ...scope,
+          main: new URL("./fixtures/function-bare.ts", import.meta.url).href,
+          isExternal: true,
+        });
+        expect(second.codeHash).not.toBe(first.codeHash);
+        const files = yield* validateFunctionZip(second.archive);
+        const entry = yield* Effect.sync(() => new TextDecoder().decode(files["index.mjs"]));
+        expect(entry).toContain("bare-v2");
+        expect(entry).not.toContain("native-v1");
+      }).pipe(Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
 
-test.effect(
-  "native bundle targets Node without a Bun or workerd bootstrap",
-  () =>
-    Effect.gen(function* () {
-      const artifact = yield* buildFunctionArtifact({
-        ...scope,
-        main: new URL("./fixtures/function-native.ts", import.meta.url).href,
-        isExternal: true,
-      });
-      const files = yield* validateFunctionZip(artifact.archive);
-      const entry = yield* Effect.sync(() => new TextDecoder().decode(files["index.mjs"]));
-      expect(entry).not.toContain("Bun.serve");
-      expect(entry).not.toContain("cloudflare:workers");
-      expect(entry).not.toContain("workerd");
-      expect(entry).toContain("node:module");
-    }).pipe(Effect.provide(NodeServices.layer)),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
+  test.effect(
+    "native bundle targets Node without a Bun or workerd bootstrap",
+    () =>
+      Effect.gen(function* () {
+        const artifact = yield* buildFunctionArtifact({
+          ...scope,
+          main: new URL("./fixtures/function-native.ts", import.meta.url).href,
+          isExternal: true,
+        });
+        const files = yield* validateFunctionZip(artifact.archive);
+        const entry = yield* Effect.sync(() => new TextDecoder().decode(files["index.mjs"]));
+        expect(entry).not.toContain("Bun.serve");
+        expect(entry).not.toContain("cloudflare:workers");
+        expect(entry).not.toContain("workerd");
+        expect(entry).toContain("node:module");
+      }).pipe(Effect.provide(NodeServices.layer)),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
+});

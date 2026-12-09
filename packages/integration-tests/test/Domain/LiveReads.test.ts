@@ -247,14 +247,15 @@ describe("Domain live reads over raw WebSockets", { tags: ["unit", "local"] }, (
   );
 });
 
-for (const [transport, layer] of [
-  ["in process", InProcess],
-  ["over the wire", Wire],
-  ["over WebSockets", SocketWire],
-] as const) {
-  describe(`Domain live reads ${transport}`, { tags: ["unit", "local"] }, () => {
-    for (const kind of ["view", "stream"] as const) {
-      it.live(`${kind} events mark the end of their history`, () =>
+describe.concurrent("Domain live reads", () => {
+  describe.concurrent.each([
+    { transport: "in process", layer: InProcess },
+    { transport: "over the wire", layer: Wire },
+    { transport: "over WebSockets", layer: SocketWire },
+  ])(
+    "Domain live reads $transport",
+    ({ layer }) => {
+      it.live.each(["view", "stream"] as const)("%s events mark the end of their history", (kind) =>
         Effect.gen(function* () {
           const api = yield* seed;
           const read = readsOf(api)[kind];
@@ -275,215 +276,219 @@ for (const [transport, layer] of [
         }).pipe(Effect.scoped, Effect.provide(layer)),
       );
 
-      it.live(`${kind} watch gives a cursor that hands off to events`, () =>
+      it.live.each(["view", "stream"] as const)(
+        "%s watch gives a cursor that hands off to events",
+        (kind) =>
+          Effect.gen(function* () {
+            const api = yield* seed;
+            const read = readsOf(api)[kind];
+            const watched = yield* read
+              .watch("c-1")
+              .pipe(Stream.take(2), Stream.runCollect, Effect.forkChild);
+            yield* Effect.sleep("30 millis");
+            yield* api.Increment({ id: "c-1", by: 4 });
+            const [first, second] = yield* Fiber.join(watched);
+            expect([first!.cursor, second!.cursor]).toEqual([3, 4]);
+
+            // From the first state's cursor, events sends only what came after it.
+            const after = yield* read
+              .events("c-1", first!.cursor)
+              .pipe(Stream.take(2), Stream.runCollect);
+            expect(frames(after)).toEqual([4, "caught up at 4"]);
+          }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
+
+      it.live("a filter that drops the last entries of the history still ends it", () =>
         Effect.gen(function* () {
           const api = yield* seed;
-          const read = readsOf(api)[kind];
-          const watched = yield* read
-            .watch("c-1")
-            .pipe(Stream.take(2), Stream.runCollect, Effect.forkChild);
-          yield* Effect.sleep("30 millis");
-          yield* api.Increment({ id: "c-1", by: 4 });
-          const [first, second] = yield* Fiber.join(watched);
-          expect([first!.cursor, second!.cursor]).toEqual([3, 4]);
-
-          // From the first state's cursor, events sends only what came after it.
-          const after = yield* read
-            .events("c-1", first!.cursor)
-            .pipe(Stream.take(2), Stream.runCollect);
-          expect(frames(after)).toEqual([4, "caught up at 4"]);
+          const feed = yield* api.Totals.events("c-1", { where: { by: { lt: 3 } } }).pipe(
+            Stream.take(3),
+            Stream.runCollect,
+          );
+          expect(frames(feed)).toEqual([1, 2, "caught up at 3"]);
         }).pipe(Effect.scoped, Effect.provide(layer)),
       );
-    }
 
-    it.live("a filter that drops the last entries of the history still ends it", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const feed = yield* api.Totals.events("c-1", { where: { by: { lt: 3 } } }).pipe(
-          Stream.take(3),
-          Stream.runCollect,
-        );
-        expect(frames(feed)).toEqual([1, 2, "caught up at 3"]);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
-
-    it.live("a refused read looks the same for a key with history and one without", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const signed = yield* api.Increment({ id: "c-2", by: 1 });
-        for (const key of ["c-1", "c-0"]) {
-          // Writes the Api never signed: a refused read waits for none of them.
-          for (const atLeast of [
-            { stream: `Counter/${key}`, version: 9 },
-            { stream: `Counter/${key}`, version: 9, sig: "forged" },
-            // Another write's signature does not sign this one.
-            { stream: `Counter/${key}`, version: 9, sig: signed.sig },
-          ]) {
-            const atOnce = <A, E>(refused: Effect.Effect<A, E>) =>
-              Effect.flip(refused).pipe(
-                Effect.timed,
-                Effect.map(([took, refusal]) => {
-                  // Refused without waiting for a write the caller may not have
-                  // made. A read that waited would take the 10-second
-                  // consistency wait; 2 seconds leaves room for a loaded runner.
-                  expect(Duration.toMillis(took)).toBeLessThan(2_000);
-                  return refusal;
-                }),
-              );
-            const refusals = yield* Effect.all(
-              [
-                atOnce(api.HiddenTotals.get(key, { atLeast })),
-                atOnce(api.HiddenTotals.snapshot(key, { atLeast })),
-                atOnce(api.HiddenTotals.list(key, { atLeast })),
-                api.HiddenTotals.events(key).pipe(Stream.runHead, Effect.flip),
-                api.HiddenTotals.events(key, { after: 9 }).pipe(Stream.runHead, Effect.flip),
-                api.HiddenTotals.watch(key).pipe(Stream.runHead, Effect.flip),
-                atOnce(api.HiddenBumps.peek(key, { atLeast })),
-                api.HiddenBumps.list(key).pipe(Effect.flip),
-                api.HiddenBumps.events(key).pipe(Stream.runHead, Effect.flip),
-                api.HiddenBumps.events(key, { after: 9 }).pipe(Stream.runHead, Effect.flip),
-                api.HiddenBumps.watch(key).pipe(Stream.runHead, Effect.flip),
-              ],
-              { concurrency: "unbounded" },
-            ).pipe(Effect.timeout("3 seconds"));
-            expect(refusals.map((refusal) => refusal._tag)).toEqual(Array(11).fill("Hidden"));
+      it.live("a refused read looks the same for a key with history and one without", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          const signed = yield* api.Increment({ id: "c-2", by: 1 });
+          for (const key of ["c-1", "c-0"]) {
+            // Writes the Api never signed: a refused read waits for none of them.
+            for (const atLeast of [
+              { stream: `Counter/${key}`, version: 9 },
+              { stream: `Counter/${key}`, version: 9, sig: "forged" },
+              // Another write's signature does not sign this one.
+              { stream: `Counter/${key}`, version: 9, sig: signed.sig },
+            ]) {
+              const atOnce = <A, E>(refused: Effect.Effect<A, E>) =>
+                Effect.flip(refused).pipe(
+                  Effect.timed,
+                  Effect.map(([took, refusal]) => {
+                    // Refused without waiting for a write the caller may not have
+                    // made. A read that waited would take the 10-second
+                    // consistency wait; 2 seconds leaves room for a loaded runner.
+                    expect(Duration.toMillis(took)).toBeLessThan(2_000);
+                    return refusal;
+                  }),
+                );
+              const refusals = yield* Effect.all(
+                [
+                  atOnce(api.HiddenTotals.get(key, { atLeast })),
+                  atOnce(api.HiddenTotals.snapshot(key, { atLeast })),
+                  atOnce(api.HiddenTotals.list(key, { atLeast })),
+                  api.HiddenTotals.events(key).pipe(Stream.runHead, Effect.flip),
+                  api.HiddenTotals.events(key, { after: 9 }).pipe(Stream.runHead, Effect.flip),
+                  api.HiddenTotals.watch(key).pipe(Stream.runHead, Effect.flip),
+                  atOnce(api.HiddenBumps.peek(key, { atLeast })),
+                  api.HiddenBumps.list(key).pipe(Effect.flip),
+                  api.HiddenBumps.events(key).pipe(Stream.runHead, Effect.flip),
+                  api.HiddenBumps.events(key, { after: 9 }).pipe(Stream.runHead, Effect.flip),
+                  api.HiddenBumps.watch(key).pipe(Stream.runHead, Effect.flip),
+                ],
+                { concurrency: "unbounded" },
+              ).pipe(Effect.timeout("3 seconds"));
+              expect(refusals.map((refusal) => refusal._tag)).toEqual(Array(11).fill("Hidden"));
+            }
           }
-        }
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
 
-    it.live("a negative or non-finite cursor is refused like any other", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        for (const key of ["c-1", "c-0"]) {
-          for (const after of [
-            -1,
-            Number.NaN,
-            Number.POSITIVE_INFINITY,
-            Number.NEGATIVE_INFINITY,
-          ]) {
-            const refusals = yield* Effect.all(
-              [
-                api.HiddenTotals.events(key, { after }).pipe(Stream.runHead, Effect.flip),
-                api.HiddenBumps.events(key, { after }).pipe(Stream.runHead, Effect.flip),
-              ],
-              { concurrency: "unbounded" },
-            ).pipe(Effect.timeout("3 seconds"));
-            expect(refusals.map((refusal) => refusal._tag)).toEqual(["Hidden", "Hidden"]);
+      it.live("a negative or non-finite cursor is refused like any other", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          for (const key of ["c-1", "c-0"]) {
+            for (const after of [
+              -1,
+              Number.NaN,
+              Number.POSITIVE_INFINITY,
+              Number.NEGATIVE_INFINITY,
+            ]) {
+              const refusals = yield* Effect.all(
+                [
+                  api.HiddenTotals.events(key, { after }).pipe(Stream.runHead, Effect.flip),
+                  api.HiddenBumps.events(key, { after }).pipe(Stream.runHead, Effect.flip),
+                ],
+                { concurrency: "unbounded" },
+              ).pipe(Effect.timeout("3 seconds"));
+              expect(refusals.map((refusal) => refusal._tag)).toEqual(["Hidden", "Hidden"]);
+            }
           }
-        }
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
 
-    it.live("list treats a NaN take or after as unset, and an infinite one as no bound", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const seqs = (page: { readonly entries: ReadonlyArray<Frame> }) => frames(page.entries);
-        for (const options of [
-          { take: Number.NaN },
-          { after: Number.NaN },
-          { take: Number.POSITIVE_INFINITY },
-          { after: Number.NEGATIVE_INFINITY },
-        ]) {
-          expect(seqs(yield* api.Bumps.list("c-1", options))).toEqual([1, 2, 3]);
-          expect(seqs(yield* api.Totals.list("c-1", options))).toEqual([1, 2, 3]);
-        }
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
+      it.live("list treats a NaN take or after as unset, and an infinite one as no bound", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          const seqs = (page: { readonly entries: ReadonlyArray<Frame> }) => frames(page.entries);
+          for (const options of [
+            { take: Number.NaN },
+            { after: Number.NaN },
+            { take: Number.POSITIVE_INFINITY },
+            { after: Number.NEGATIVE_INFINITY },
+          ]) {
+            expect(seqs(yield* api.Bumps.list("c-1", options))).toEqual([1, 2, 3]);
+            expect(seqs(yield* api.Totals.list("c-1", options))).toEqual([1, 2, 3]);
+          }
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
 
-    it.live("a command's receipt carries the Api's signature", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const receipt = yield* api.Increment({ id: "c-1", by: 1 });
-        expect(receipt.sig).toEqual(expect.any(String));
-        expect(receipt.commits).toEqual([
-          { stream: receipt.stream, version: receipt.version, sig: receipt.sig },
-        ]);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
+      it.live("a command's receipt carries the Api's signature", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          const receipt = yield* api.Increment({ id: "c-1", by: 1 });
+          expect(receipt.sig).toEqual(expect.any(String));
+          expect(receipt.commits).toEqual([
+            { stream: receipt.stream, version: receipt.version, sig: receipt.sig },
+          ]);
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
 
-    it.live("a read refused now waits for the write that lets the caller in", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const capped = yield* CappedTotals;
-        const over = yield* api.Increment({ id: "c-1", by: 6 });
-        yield* capped.get(Counter.ref("c-1"), { atLeast: over });
-        expect(yield* api.CappedTotals.get("c-1", { atLeast: [] }).pipe(Effect.flip)).toEqual(
-          new Hidden(),
-        );
-        // Each read is refused on the state it finds, and allowed on the state after the write.
-        // The last bump each read sees: 1, from the write the caller waits for.
-        const reads: ReadonlyArray<(atLeast: Receipt) => Effect.Effect<unknown, unknown>> = [
-          (atLeast) => Effect.map(api.CappedTotals.get("c-1", { atLeast }), (state) => state?.last),
-          (atLeast) =>
-            Effect.map(api.CappedTotals.snapshot("c-1", { atLeast }), ({ state }) => state?.last),
-          (atLeast) => Effect.map(api.CappedTotals.list("c-1", { atLeast }), () => 1),
-          (atLeast) =>
-            Effect.map(api.CappedBumps.peek("c-1", { atLeast }), (entry) => entry?.event.by),
-          (atLeast) => Effect.map(api.CappedBumps.list("c-1", { atLeast }), () => 1),
-        ];
-        for (const read of reads) {
-          const under = yield* api.Increment({ id: "c-1", by: 1 });
-          expect(yield* read(under).pipe(Effect.timeout("3 seconds"))).toBe(1);
-          // Over the cap again, for the next read.
-          const back = yield* api.Increment({ id: "c-1", by: 6 });
-          yield* capped.get(Counter.ref("c-1"), { atLeast: back });
-          yield* (yield* CappedBumps).peek(Counter.ref("c-1"), { atLeast: back });
-        }
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
+      it.live("a read refused now waits for the write that lets the caller in", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          const capped = yield* CappedTotals;
+          const over = yield* api.Increment({ id: "c-1", by: 6 });
+          yield* capped.get(Counter.ref("c-1"), { atLeast: over });
+          expect(yield* api.CappedTotals.get("c-1", { atLeast: [] }).pipe(Effect.flip)).toEqual(
+            new Hidden(),
+          );
+          // Each read is refused on the state it finds, and allowed on the state after the write.
+          // The last bump each read sees: 1, from the write the caller waits for.
+          const reads: ReadonlyArray<(atLeast: Receipt) => Effect.Effect<unknown, unknown>> = [
+            (atLeast) =>
+              Effect.map(api.CappedTotals.get("c-1", { atLeast }), (state) => state?.last),
+            (atLeast) =>
+              Effect.map(api.CappedTotals.snapshot("c-1", { atLeast }), ({ state }) => state?.last),
+            (atLeast) => Effect.map(api.CappedTotals.list("c-1", { atLeast }), () => 1),
+            (atLeast) =>
+              Effect.map(api.CappedBumps.peek("c-1", { atLeast }), (entry) => entry?.event.by),
+            (atLeast) => Effect.map(api.CappedBumps.list("c-1", { atLeast }), () => 1),
+          ];
+          for (const read of reads) {
+            const under = yield* api.Increment({ id: "c-1", by: 1 });
+            expect(yield* read(under).pipe(Effect.timeout("3 seconds"))).toBe(1);
+            // Over the cap again, for the next read.
+            const back = yield* api.Increment({ id: "c-1", by: 6 });
+            yield* capped.get(Counter.ref("c-1"), { atLeast: back });
+            yield* (yield* CappedBumps).peek(Counter.ref("c-1"), { atLeast: back });
+          }
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
 
-    it.live("watch sends the state with its cursor", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const [view] = yield* api.Totals.watch("c-1").pipe(Stream.take(1), Stream.runCollect);
-        const [stream] = yield* api.Bumps.watch("c-1").pipe(Stream.take(1), Stream.runCollect);
-        expect(view).toEqual({
-          state: { total: 6 },
-          cursor: 3,
-          position: { stream: "Counter/c-1", seq: 3 },
-        });
-        expect(stream!.state?.event).toEqual(new Bumped({ by: 3 }));
-        expect(stream!.cursor).toBe(3);
-        // A stream's frames carry no position.
-        expect("position" in stream!).toBe(false);
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
+      it.live("watch sends the state with its cursor", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          const [view] = yield* api.Totals.watch("c-1").pipe(Stream.take(1), Stream.runCollect);
+          const [stream] = yield* api.Bumps.watch("c-1").pipe(Stream.take(1), Stream.runCollect);
+          expect(view).toEqual({
+            state: { total: 6 },
+            cursor: 3,
+            position: { stream: "Counter/c-1", seq: 3 },
+          });
+          expect(stream!.state?.event).toEqual(new Bumped({ by: 3 }));
+          expect(stream!.cursor).toBe(3);
+          // A stream's frames carry no position.
+          expect("position" in stream!).toBe(false);
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
 
-    it.live("each view watch frame says which fact it reflects", () =>
-      Effect.gen(function* () {
-        const api = yield* seed;
-        const empty = yield* api.Totals.watch("c-0").pipe(Stream.take(1), Stream.runCollect);
-        expect([...empty]).toEqual([{ state: null, cursor: 0, position: null }]);
-        const watched = yield* api.Totals.watch("c-1").pipe(
-          Stream.takeUntil((frame) => frame.position?.seq === 4),
-          Stream.runCollect,
-          Effect.timeout("5 seconds"),
-          Effect.forkChild,
-        );
-        yield* Effect.sleep("30 millis");
-        yield* api.Increment({ id: "c-1", by: 4 });
-        const frames = [...(yield* Fiber.join(watched))];
-        expect(frames[0]!.position).toEqual({ stream: "Counter/c-1", seq: 3 });
-        expect(frames.at(-1)).toEqual({
-          state: { total: 10 },
-          cursor: 4,
-          position: { stream: "Counter/c-1", seq: 4 },
-        });
-        // A filter that hides the state still says where the key is.
-        const [hidden] = yield* api.Totals.watch("c-1", { where: { total: { gt: 1000 } } }).pipe(
-          Stream.take(1),
-          Stream.runCollect,
-        );
-        expect(hidden).toEqual({
-          state: null,
-          cursor: 4,
-          position: { stream: "Counter/c-1", seq: 4 },
-        });
-      }).pipe(Effect.scoped, Effect.provide(layer)),
-    );
-  });
-}
+      it.live("each view watch frame says which fact it reflects", () =>
+        Effect.gen(function* () {
+          const api = yield* seed;
+          const empty = yield* api.Totals.watch("c-0").pipe(Stream.take(1), Stream.runCollect);
+          expect([...empty]).toEqual([{ state: null, cursor: 0, position: null }]);
+          const watched = yield* api.Totals.watch("c-1").pipe(
+            Stream.takeUntil((frame) => frame.position?.seq === 4),
+            Stream.runCollect,
+            Effect.timeout("5 seconds"),
+            Effect.forkChild,
+          );
+          yield* Effect.sleep("30 millis");
+          yield* api.Increment({ id: "c-1", by: 4 });
+          const frames = [...(yield* Fiber.join(watched))];
+          expect(frames[0]!.position).toEqual({ stream: "Counter/c-1", seq: 3 });
+          expect(frames.at(-1)).toEqual({
+            state: { total: 10 },
+            cursor: 4,
+            position: { stream: "Counter/c-1", seq: 4 },
+          });
+          // A filter that hides the state still says where the key is.
+          const [hidden] = yield* api.Totals.watch("c-1", { where: { total: { gt: 1000 } } }).pipe(
+            Stream.take(1),
+            Stream.runCollect,
+          );
+          expect(hidden).toEqual({
+            state: null,
+            cursor: 4,
+            position: { stream: "Counter/c-1", seq: 4 },
+          });
+        }).pipe(Effect.scoped, Effect.provide(layer)),
+      );
+    },
+    { tags: ["unit", "local"] },
+  );
+});
 
 // ---------------------------------------------------------------- live reads whose verdict runs out
 

@@ -237,20 +237,17 @@ const waitForApplicationDeleted = (accountId: string, applicationId: string) =>
     }),
   );
 
-for (const dev of [true, false]) {
-  describe(
-    `Durable Object containers (dev: ${dev})`,
-    {
-      tags: ["provider:cloudflare", "provider:cloudflare:container", dev ? "local" : "live"],
-      // The file's dev sidecar keys running Workers by FQN, so concurrent dev
-      // stacks declaring the same Worker would restart each other's instance.
-      sequential: dev,
-    },
-    () => {
+describe.concurrent("dev and live", () => {
+  describe.concurrent.each([true, false])(
+    "Durable Object containers (dev: %s)",
+    (dev) => {
       const { test } = Test.make({
         providers: Cloudflare.providers(),
         dev,
         stage: `${Test.defaultStage()}-native-${dev ? "local" : "live"}`,
+        // The file's dev sidecar keys running Workers by FQN, so concurrent dev
+        // stacks declaring the same Worker would restart each other's instance.
+        limit: dev ? { label: "cloudflare:durable-object-container-dev", permits: 1 } : undefined,
       });
 
       // TODO: Investigate image-map propagation after same-key image updates.
@@ -403,7 +400,7 @@ for (const dev of [true, false]) {
               );
             }).pipe(Effect.ensuring(stack.destroy().pipe(Effect.orDie)));
           }),
-        { timeout: 120_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 120_000, retry: 0 },
       );
 
       test.provider(
@@ -422,7 +419,7 @@ for (const dev of [true, false]) {
             }
             yield* stack.destroy();
           }),
-        { timeout: 60_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 60_000, retry: 0 },
       );
 
       test.provider(
@@ -445,7 +442,7 @@ for (const dev of [true, false]) {
             }
             yield* stack.destroy();
           }),
-        { timeout: 120_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 120_000, retry: 0 },
       );
 
       // Settings conflicts fail the plan, before anything is published.
@@ -467,7 +464,7 @@ for (const dev of [true, false]) {
           }),
         // The deploy fails fast but returns only once its sibling Containers'
         // images finish building and pushing, which can take minutes.
-        { timeout: 180_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 180_000, retry: 0 },
       );
 
       if (!dev) {
@@ -528,7 +525,7 @@ for (const dev of [true, false]) {
                 );
               }).pipe(Effect.ensuring(stack.destroy().pipe(Effect.orDie)));
             }),
-          { timeout: 180_000, retry: 0 },
+          { tags: [dev ? "local" : "live"], timeout: 180_000, retry: 0 },
         );
 
         // #4034: a Durable Object Container records no application of its
@@ -547,7 +544,7 @@ for (const dev of [true, false]) {
                 expect(detected.resources.SettingsTools?.action).toBe("unchanged");
               }).pipe(Effect.ensuring(stack.destroy().pipe(Effect.orDie)));
             }),
-          { timeout: 180_000, retry: 0 },
+          { tags: [dev ? "local" : "live"], timeout: 180_000, retry: 0 },
         );
 
         test.provider(
@@ -578,7 +575,7 @@ for (const dev of [true, false]) {
                 }
               }).pipe(Effect.ensuring(stack.destroy().pipe(Effect.orDie)));
             }),
-          { timeout: 180_000, retry: 0 },
+          { tags: [dev ? "local" : "live"], timeout: 180_000, retry: 0 },
         );
 
         test.provider(
@@ -632,7 +629,7 @@ for (const dev of [true, false]) {
                 expect(unchanged.resources.EffectfulContainer?.action).toBe("noop");
               }).pipe(Effect.ensuring(stack.destroy().pipe(Effect.orDie)));
             }),
-          { timeout: 600_000, retry: 0 },
+          { tags: [dev ? "local" : "live"], timeout: 600_000, retry: 0 },
         );
       }
 
@@ -673,10 +670,10 @@ for (const dev of [true, false]) {
 
             yield* stack.destroy();
           }),
-        { timeout: 180_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 180_000, retry: 0 },
       );
 
-      for (const scenario of ["execution", "membership"] as const) {
+      describe.each(["execution", "membership"] as const)("%s", (scenario) => {
         test.provider(
           scenario === "execution"
             ? "starts each bound Container's image from Effect and async Durable Objects"
@@ -984,9 +981,9 @@ for (const dev of [true, false]) {
                 }
               }
             }),
-          { timeout: 300_000, retry: 0 },
+          { tags: [dev ? "local" : "live"], timeout: 300_000, retry: 0 },
         );
-      }
+      });
 
       test.provider(
         "starts the Effect-native Container a request selects and calls it over RPC",
@@ -1078,7 +1075,7 @@ for (const dev of [true, false]) {
               ).toBeUndefined();
             }
           }),
-        { timeout: 600_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 600_000, retry: 0 },
       );
 
       test.provider(
@@ -1126,8 +1123,9 @@ for (const dev of [true, false]) {
               ).toBeUndefined();
             }
           }),
-        { timeout: 300_000, retry: 0 },
+        { tags: [dev ? "local" : "live"], timeout: 300_000, retry: 0 },
       );
     },
+    { tags: ["provider:cloudflare", "provider:cloudflare:container"] },
   );
-}
+});

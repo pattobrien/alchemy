@@ -139,107 +139,111 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:s3", "live"], timeout: 120_000 },
 );
 
-for (const aspect of ["tagging", "encryption"] as const) {
-  test.provider(
-    `PR1586 preserves ${aspect} when its read is denied but writes are allowed`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const initialProps = {
-          tags: { revision: "before" },
-          encryption: { sseAlgorithm: "AES256" as const },
-        };
-        const bucket = yield* stack.deploy(Bucket("ReadFailureBucket", initialProps));
-        const tagging = yield* S3.getBucketTagging({ Bucket: bucket.bucketName });
-        const encryption = yield* S3.getBucketEncryption({ Bucket: bucket.bucketName });
-        const restorePolicy = S3.deleteBucketPolicy({ Bucket: bucket.bucketName });
-        const read = Effect.gen(function* () {
-          if (aspect === "tagging") {
-            yield* S3.getBucketTagging({ Bucket: bucket.bucketName });
-          } else {
-            yield* S3.getBucketEncryption({ Bucket: bucket.bucketName });
-          }
-        });
-        const desired = Bucket("ReadFailureBucket", {
-          tags: { revision: "after" },
-          encryption: { sseAlgorithm: aspect === "encryption" ? "aws:kms" : "AES256" },
-        });
-
-        yield* Effect.gen(function* () {
-          yield* S3.putBucketPolicy({
-            Bucket: bucket.bucketName,
-            Policy: JSON.stringify({
-              Version: "2012-10-17",
-              Statement: [
-                {
-                  Effect: "Deny",
-                  Principal: "*",
-                  Action:
-                    aspect === "tagging" ? "s3:GetBucketTagging" : "s3:GetEncryptionConfiguration",
-                  Resource: bucket.bucketArn,
-                },
-              ],
-            }),
+describe.concurrent("PR1586 denied configuration reads", () => {
+  describe.each(["tagging", "encryption"] as const)("%s", (aspect) => {
+    test.provider(
+      `PR1586 preserves ${aspect} when its read is denied but writes are allowed`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+          const initialProps = {
+            tags: { revision: "before" },
+            encryption: { sseAlgorithm: "AES256" as const },
+          };
+          const bucket = yield* stack.deploy(Bucket("ReadFailureBucket", initialProps));
+          const tagging = yield* S3.getBucketTagging({ Bucket: bucket.bucketName });
+          const encryption = yield* S3.getBucketEncryption({ Bucket: bucket.bucketName });
+          const restorePolicy = S3.deleteBucketPolicy({ Bucket: bucket.bucketName });
+          const read = Effect.gen(function* () {
+            if (aspect === "tagging") {
+              yield* S3.getBucketTagging({ Bucket: bucket.bucketName });
+            } else {
+              yield* S3.getBucketEncryption({ Bucket: bucket.bucketName });
+            }
           });
-          const denied = yield* read.pipe(
-            Effect.as(false),
-            Effect.catchTag("AccessDeniedException", () => Effect.succeed(true)),
-            Effect.repeat({ until: Boolean, schedule: Schedule.spaced("1 second"), times: 8 }),
-          );
-          expect(denied).toBe(true);
-          // Reapply the observed configuration to prove the write permission remains usable.
-          if (aspect === "tagging") {
-            yield* S3.putBucketTagging({
-              Bucket: bucket.bucketName,
-              Tagging: { TagSet: tagging.TagSet },
-            });
-          } else {
-            yield* S3.putBucketEncryption({
-              Bucket: bucket.bucketName,
-              ServerSideEncryptionConfiguration: encryption.ServerSideEncryptionConfiguration!,
-            });
-          }
-          const planningFailure = yield* stack.plan(desired).pipe(Effect.flip);
-          expect(planningFailure._tag).toBe("AccessDeniedException");
-          const failure = yield* stack.deploy(desired).pipe(Effect.flip);
-          expect(failure._tag).toBe("AccessDeniedException");
-        }).pipe(Effect.ensuring(restorePolicy.pipe(Effect.orDie)));
+          const desired = Bucket("ReadFailureBucket", {
+            tags: { revision: "after" },
+            encryption: { sseAlgorithm: aspect === "encryption" ? "aws:kms" : "AES256" },
+          });
 
-        yield* read.pipe(
-          Effect.retry({
-            while: (error) => error._tag === "AccessDeniedException",
-            schedule: Schedule.spaced("1 second"),
-            times: 8,
-          }),
-        );
-        if (aspect === "tagging") {
-          expect((yield* S3.getBucketTagging({ Bucket: bucket.bucketName })).TagSet).toEqual(
-            tagging.TagSet,
+          yield* Effect.gen(function* () {
+            yield* S3.putBucketPolicy({
+              Bucket: bucket.bucketName,
+              Policy: JSON.stringify({
+                Version: "2012-10-17",
+                Statement: [
+                  {
+                    Effect: "Deny",
+                    Principal: "*",
+                    Action:
+                      aspect === "tagging"
+                        ? "s3:GetBucketTagging"
+                        : "s3:GetEncryptionConfiguration",
+                    Resource: bucket.bucketArn,
+                  },
+                ],
+              }),
+            });
+            const denied = yield* read.pipe(
+              Effect.as(false),
+              Effect.catchTag("AccessDeniedException", () => Effect.succeed(true)),
+              Effect.repeat({ until: Boolean, schedule: Schedule.spaced("1 second"), times: 8 }),
+            );
+            expect(denied).toBe(true);
+            // Reapply the observed configuration to prove the write permission remains usable.
+            if (aspect === "tagging") {
+              yield* S3.putBucketTagging({
+                Bucket: bucket.bucketName,
+                Tagging: { TagSet: tagging.TagSet },
+              });
+            } else {
+              yield* S3.putBucketEncryption({
+                Bucket: bucket.bucketName,
+                ServerSideEncryptionConfiguration: encryption.ServerSideEncryptionConfiguration!,
+              });
+            }
+            const planningFailure = yield* stack.plan(desired).pipe(Effect.flip);
+            expect(planningFailure._tag).toBe("AccessDeniedException");
+            const failure = yield* stack.deploy(desired).pipe(Effect.flip);
+            expect(failure._tag).toBe("AccessDeniedException");
+          }).pipe(Effect.ensuring(restorePolicy.pipe(Effect.orDie)));
+
+          yield* read.pipe(
+            Effect.retry({
+              while: (error) => error._tag === "AccessDeniedException",
+              schedule: Schedule.spaced("1 second"),
+              times: 8,
+            }),
           );
-        } else {
-          expect(
-            (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
-              .ServerSideEncryptionConfiguration,
-          ).toEqual(encryption.ServerSideEncryptionConfiguration);
-        }
-        yield* stack.deploy(desired);
-        if (aspect === "tagging") {
-          expect((yield* S3.getBucketTagging({ Bucket: bucket.bucketName })).TagSet).toContainEqual(
-            { Key: "revision", Value: "after" },
-          );
-        } else {
-          expect(
-            (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
-              .ServerSideEncryptionConfiguration?.Rules[0]?.ApplyServerSideEncryptionByDefault
-              ?.SSEAlgorithm,
-          ).toBe("aws:kms");
-        }
-        yield* stack.destroy();
-        yield* assertBucketDeleted(bucket.bucketName);
-      }),
-    { tags: ["provider:aws", "provider:aws:s3", "live"], timeout: 120_000 },
-  );
-}
+          if (aspect === "tagging") {
+            expect((yield* S3.getBucketTagging({ Bucket: bucket.bucketName })).TagSet).toEqual(
+              tagging.TagSet,
+            );
+          } else {
+            expect(
+              (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
+                .ServerSideEncryptionConfiguration,
+            ).toEqual(encryption.ServerSideEncryptionConfiguration);
+          }
+          yield* stack.deploy(desired);
+          if (aspect === "tagging") {
+            expect(
+              (yield* S3.getBucketTagging({ Bucket: bucket.bucketName })).TagSet,
+            ).toContainEqual({ Key: "revision", Value: "after" });
+          } else {
+            expect(
+              (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
+                .ServerSideEncryptionConfiguration?.Rules[0]?.ApplyServerSideEncryptionByDefault
+                ?.SSEAlgorithm,
+            ).toBe("aws:kms");
+          }
+          yield* stack.destroy();
+          yield* assertBucketDeleted(bucket.bucketName);
+        }),
+      { tags: ["provider:aws", "provider:aws:s3", "live"], timeout: 120_000 },
+    );
+  });
+});
 
 test.provider(
   "PR1586 initializes tags after a real NoSuchTagSet response",
@@ -375,49 +379,53 @@ test.provider(
   { tags: ["provider:aws", "provider:aws:kms", "provider:aws:s3", "live"], timeout: 120_000 },
 );
 
-for (const blocked of ["SSE-C", "NONE"] as const) {
-  test.provider(
-    `repairs external ${blocked} encryption settings with unchanged default inputs`,
-    (stack) =>
-      Effect.gen(function* () {
-        yield* stack.destroy();
-        const desired = Bucket("EncryptionBlocksBucket", {});
-        const bucket = yield* stack.deploy(desired);
-        expect(
-          (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
-            .ServerSideEncryptionConfiguration?.Rules[0]?.BlockedEncryptionTypes?.EncryptionType,
-        ).toEqual(["NONE"]);
-        yield* S3.putBucketEncryption({
-          Bucket: bucket.bucketName,
-          ServerSideEncryptionConfiguration: {
-            Rules: [
-              {
-                ApplyServerSideEncryptionByDefault: { SSEAlgorithm: "aws:kms" },
-                BlockedEncryptionTypes: { EncryptionType: [blocked] },
-              },
-            ],
-          },
-        });
-        const before = (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
-          .ServerSideEncryptionConfiguration!.Rules[0]!;
-        expect(before.BlockedEncryptionTypes?.EncryptionType).toEqual([blocked]);
-        expect(before.ApplyServerSideEncryptionByDefault?.SSEAlgorithm).toBe("aws:kms");
-        const plan = yield* stack.plan(desired);
-        expect(plan.resources.EncryptionBlocksBucket?.action).toBe("update");
-        yield* stack.deploy(desired);
-        const after = (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
-          .ServerSideEncryptionConfiguration!.Rules[0]!;
-        expect(after.ApplyServerSideEncryptionByDefault?.SSEAlgorithm).toBe("AES256");
-        expect(after.ApplyServerSideEncryptionByDefault?.KMSMasterKeyID).toBeUndefined();
-        expect(after.BucketKeyEnabled ?? false).toBe(false);
-        expect(after.BlockedEncryptionTypes?.EncryptionType).toEqual(["NONE"]);
-        expect((yield* stack.plan(desired)).resources.EncryptionBlocksBucket?.action).toBe("noop");
-        yield* stack.destroy();
-        yield* assertBucketDeleted(bucket.bucketName);
-      }),
-    { tags: ["provider:aws", "provider:aws:s3", "live"], timeout: 120_000 },
-  );
-}
+describe.concurrent("external encryption blocks", () => {
+  describe.each(["SSE-C", "NONE"] as const)("%s", (blocked) => {
+    test.provider(
+      `repairs external ${blocked} encryption settings with unchanged default inputs`,
+      (stack) =>
+        Effect.gen(function* () {
+          yield* stack.destroy();
+          const desired = Bucket("EncryptionBlocksBucket", {});
+          const bucket = yield* stack.deploy(desired);
+          expect(
+            (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
+              .ServerSideEncryptionConfiguration?.Rules[0]?.BlockedEncryptionTypes?.EncryptionType,
+          ).toEqual(["NONE"]);
+          yield* S3.putBucketEncryption({
+            Bucket: bucket.bucketName,
+            ServerSideEncryptionConfiguration: {
+              Rules: [
+                {
+                  ApplyServerSideEncryptionByDefault: { SSEAlgorithm: "aws:kms" },
+                  BlockedEncryptionTypes: { EncryptionType: [blocked] },
+                },
+              ],
+            },
+          });
+          const before = (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
+            .ServerSideEncryptionConfiguration!.Rules[0]!;
+          expect(before.BlockedEncryptionTypes?.EncryptionType).toEqual([blocked]);
+          expect(before.ApplyServerSideEncryptionByDefault?.SSEAlgorithm).toBe("aws:kms");
+          const plan = yield* stack.plan(desired);
+          expect(plan.resources.EncryptionBlocksBucket?.action).toBe("update");
+          yield* stack.deploy(desired);
+          const after = (yield* S3.getBucketEncryption({ Bucket: bucket.bucketName }))
+            .ServerSideEncryptionConfiguration!.Rules[0]!;
+          expect(after.ApplyServerSideEncryptionByDefault?.SSEAlgorithm).toBe("AES256");
+          expect(after.ApplyServerSideEncryptionByDefault?.KMSMasterKeyID).toBeUndefined();
+          expect(after.BucketKeyEnabled ?? false).toBe(false);
+          expect(after.BlockedEncryptionTypes?.EncryptionType).toEqual(["NONE"]);
+          expect((yield* stack.plan(desired)).resources.EncryptionBlocksBucket?.action).toBe(
+            "noop",
+          );
+          yield* stack.destroy();
+          yield* assertBucketDeleted(bucket.bucketName);
+        }),
+      { tags: ["provider:aws", "provider:aws:s3", "live"], timeout: 120_000 },
+    );
+  });
+});
 
 test.provider(
   "manages encryption blocks and restores defaults on property removal",

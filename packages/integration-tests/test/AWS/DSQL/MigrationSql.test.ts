@@ -1,5 +1,5 @@
 import { prepareDsqlStatements } from "@alchemy.run/aws/DSQL/MigrationSql";
-import { expect, test } from "@alchemy.run/test";
+import { describe, expect, test } from "@alchemy.run/test";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
 
@@ -45,22 +45,22 @@ test.effect(
   { tags: ["unit", "provider:aws", "provider:aws:dsql", "local"] },
 );
 
-for (const sql of [
-  "BEGIN; CREATE TABLE users(id uuid); COMMIT;",
-  "CREATE TABLE users(id serial PRIMARY KEY);",
-  "CREATE SEQUENCE ids;",
-  "CREATE INDEX CONCURRENTLY users_id ON users(id);",
-  "CREATE TABLE users(id bigint GENERATED ALWAYS AS IDENTITY);",
-  "CREATE TABLE users(id text DEFAULT 'unterminated);",
-  // Each rejected by DSQL with "ALTER TABLE ADD COLUMN with constraint not supported".
-  "ALTER TABLE users ADD COLUMN active boolean NOT NULL DEFAULT true;",
-  "ALTER TABLE users ADD COLUMN nickname text DEFAULT 'a';",
-  "ALTER TABLE users ADD COLUMN email text UNIQUE;",
-  "ALTER TABLE users ADD age int CHECK (age > 0);",
-]) {
-  test.effect(
-    `DSQL preflight rejects ${sql}`,
-    () =>
+describe.concurrent("DSQL preflight rejections", () => {
+  test.effect.each([
+    "BEGIN; CREATE TABLE users(id uuid); COMMIT;",
+    "CREATE TABLE users(id serial PRIMARY KEY);",
+    "CREATE SEQUENCE ids;",
+    "CREATE INDEX CONCURRENTLY users_id ON users(id);",
+    "CREATE TABLE users(id bigint GENERATED ALWAYS AS IDENTITY);",
+    "CREATE TABLE users(id text DEFAULT 'unterminated);",
+    // Each rejected by DSQL with "ALTER TABLE ADD COLUMN with constraint not supported".
+    "ALTER TABLE users ADD COLUMN active boolean NOT NULL DEFAULT true;",
+    "ALTER TABLE users ADD COLUMN nickname text DEFAULT 'a';",
+    "ALTER TABLE users ADD COLUMN email text UNIQUE;",
+    "ALTER TABLE users ADD age int CHECK (age > 0);",
+  ])(
+    "DSQL preflight rejects %s",
+    (sql) =>
       Effect.gen(function* () {
         const result = yield* Effect.result(prepareDsqlStatements(sql, "0004_users.sql"));
         expect(Result.isFailure(result)).toBe(true);
@@ -68,16 +68,16 @@ for (const sql of [
       }),
     { tags: ["unit", "provider:aws", "provider:aws:dsql", "local"] },
   );
-}
+});
 
-for (const sql of [
-  "CREATE SEQUENCE ids CACHE 65535;",
-  "CREATE TABLE users(a bigint GENERATED ALWAYS AS IDENTITY (CACHE 65536), b bigint GENERATED ALWAYS AS IDENTITY);",
-  "SET search_path TO another_schema;",
-]) {
-  test.effect(
-    `DSQL validates all sequence definitions and session settings: ${sql}`,
-    () =>
+describe.concurrent("DSQL sequence and session validation", () => {
+  test.effect.each([
+    "CREATE SEQUENCE ids CACHE 65535;",
+    "CREATE TABLE users(a bigint GENERATED ALWAYS AS IDENTITY (CACHE 65536), b bigint GENERATED ALWAYS AS IDENTITY);",
+    "SET search_path TO another_schema;",
+  ])(
+    "DSQL validates all sequence definitions and session settings: %s",
+    (sql) =>
       Effect.gen(function* () {
         expect(Result.isFailure(yield* Effect.result(prepareDsqlStatements(sql, "0001.sql")))).toBe(
           true,
@@ -85,7 +85,7 @@ for (const sql of [
       }),
     { tags: ["unit", "provider:aws", "provider:aws:dsql", "local"] },
   );
-}
+});
 
 test.effect(
   "DSQL retains literal-only statements for database validation",

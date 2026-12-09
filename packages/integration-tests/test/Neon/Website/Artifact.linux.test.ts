@@ -1,5 +1,5 @@
 import { stageWebsiteArtifact } from "@alchemy.run/neon/Website/Artifact";
-import { expect, it } from "@alchemy.run/test";
+import { describe, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -8,10 +8,10 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as Stream from "effect/Stream";
 import { buildPortableExample } from "./Fixture.ts";
 
-for (const slug of ["nextjs", "vocs"] as const) {
-  it.live.skipIf(!process.env.NEON_WEBSITE_LINUX)(
-    `${slug} production artifact runs on Linux ARM64 glibc without host dependencies`,
-    () =>
+describe.skipIf(!process.env.NEON_WEBSITE_LINUX)("Website artifact on Linux", () => {
+  it.live.each(["nextjs", "vocs"] as const)(
+    "%s production artifact runs on Linux ARM64 glibc without host dependencies",
+    (slug) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
@@ -94,4 +94,4 @@ for (const slug of ["nextjs", "vocs"] as const) {
       timeout: 120_000,
     },
   );
-}
+});

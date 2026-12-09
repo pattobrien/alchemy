@@ -1,5 +1,5 @@
 import * as DigitalOcean from "@alchemy.run/digitalocean";
-import { expect } from "@alchemy.run/test";
+import { describe, expect } from "@alchemy.run/test";
 import * as Test from "@alchemy.run/test/Alchemy";
 import { getApp } from "@distilled.cloud/digitalocean";
 import * as Effect from "effect/Effect";
@@ -139,7 +139,7 @@ const cases: ReadonlyArray<{
 
 // A team holds one registry, so each site deploys, answers and is
 // destroyed inside one test holding the registry lock.
-for (const c of cases) {
+describe.each(cases)("$name", (c) => {
   test.provider.skipIf(skipSlow)(
     `${c.name} on App Platform: build, deploy, GET ${c.path}, destroy`,
     (stack) =>
@@ -173,4 +173,4 @@ for (const c of cases) {
       }).pipe(logLevel),
     { tags: LIVE_TAGS, timeout: 2_700_000, exclusive: "digitalocean:registry" },
   );
-}
+});

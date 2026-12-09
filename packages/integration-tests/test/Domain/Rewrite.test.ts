@@ -454,442 +454,446 @@ const seeded = Effect.gen(function* () {
   return { customers, accounts, dashboards };
 });
 
-for (const platform of Object.keys(platforms) as ReadonlyArray<keyof typeof platforms>) {
-  describe(`Domain rewrites, ${platform}`, { tags: ["unit", "local"] }, () => {
-    it.live(
-      "a rewrite changes the events, the state, every view and every projection",
-      () =>
-        Effect.gen(function* () {
-          const { accounts, dashboards } = yield* seeded;
-          const tables = yield* Tables;
-          expect((yield* Ref.get(tables.owners)).get("a-1")).toBe("Sam");
+describe.concurrent("Domain rewrites", () => {
+  describe.concurrent.each(Object.keys(platforms) as ReadonlyArray<keyof typeof platforms>)(
+    "Domain rewrites, %s",
+    (platform) => {
+      it.live(
+        "a rewrite changes the events, the state, every view and every projection",
+        () =>
+          Effect.gen(function* () {
+            const { accounts, dashboards } = yield* seeded;
+            const tables = yield* Tables;
+            expect((yield* Ref.get(tables.owners)).get("a-1")).toBe("Sam");
 
-          const receipt = yield* accounts.rewrite("a-1", new ForgetOwner({ customerId: "c-1" }));
-          expect(receipt).toMatchObject({ stream: "Account/a-1", changed: 3 });
-          yield* accounts.rewritten(receipt);
+            const receipt = yield* accounts.rewrite("a-1", new ForgetOwner({ customerId: "c-1" }));
+            expect(receipt).toMatchObject({ stream: "Account/a-1", changed: 3 });
+            yield* accounts.rewritten(receipt);
 
-          // The notes are gone and leave gaps: sequence numbers never change.
-          expect(yield* stored("Account", "a-1")).toEqual([
-            [1, "Opened"],
-            [3, "Deposited"],
-          ]);
-          expect(yield* accounts.get("a-1")).toEqual({
-            customerId: "c-1",
-            owner: "",
-            balance: 100,
-            notes: 0,
-          });
-          expect(Option.getOrNull(yield* (yield* Summary).get(Account.ref("a-1")))).toEqual({
-            customerId: "c-1",
-            owner: "",
-            balance: 100,
-          });
-          // Through the summary, into the view keyed by the customer.
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
-            name: "Sam",
-            owners: { "a-1": "" },
-            balances: { "a-1": 100 },
-          });
-          // Through the summary, into a projection's `rewrite` handler.
-          expect((yield* Ref.get(tables.owners)).get("a-1")).toBe("");
-          expect(yield* Ref.get(tables.rewrote)).toEqual([
-            {
-              projection: "Owners",
-              key: "a-1",
-              before: new Opened({ customerId: "c-1", owner: "Sam" }),
-              after: new Opened({ customerId: "c-1", owner: "" }),
-            },
-          ]);
-
-          // Through the summary and a projection, into the entries of a stream: each keeps its seq.
-          expect(yield* cardsOf("a-1")).toEqual([
-            [1, "", 0],
-            [2, "", 100],
-          ]);
-
-          // The instance takes commands again, at the version it had.
-          const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 5 }));
-          expect(next.version).toBe(5);
-          expect(next.reply).toEqual({ balance: 105 });
-          yield* Cards.caughtUp(next);
-          expect(yield* cardsOf("a-1")).toEqual([
-            [1, "", 0],
-            [2, "", 100],
-            [3, "", 105],
-          ]);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a rewrite runs once per id, and changes nothing the second time",
-      () =>
-        Effect.gen(function* () {
-          const { accounts } = yield* seeded;
-          const rewrite = new ForgetOwner({ customerId: "c-1" });
-          const first = yield* accounts.rewrite("a-1", rewrite, { rewriteId: "forget-1" });
-          const again = yield* accounts.rewrite("a-1", rewrite, { rewriteId: "forget-1" });
-          expect(again).toEqual(first);
-          const second = yield* accounts.rewrite("a-1", rewrite, { rewriteId: "forget-2" });
-          expect(second.changed).toBe(0);
-          yield* accounts.rewritten(second);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a command sent again after a rewrite answers with its events as they are now",
-      () =>
-        Effect.gen(function* () {
-          const accounts = yield* Account;
-          const open = new Open({ id: "a-9", customerId: "c-9", owner: "Alex" });
-          const first = yield* accounts.send(open, { commandId: "open-a-9" });
-          expect(first.events).toEqual([new Opened({ customerId: "c-9", owner: "Alex" })]);
-          yield* accounts.rewrite("a-9", new ForgetOwner({ customerId: "c-9" }));
-          const again = yield* accounts.send(open, { commandId: "open-a-9" });
-          expect(again.version).toBe(first.version);
-          expect(again.events).toEqual([new Opened({ customerId: "c-9", owner: "" })]);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a rewrite that breaks an invariant changes nothing",
-      () =>
-        Effect.gen(function* () {
-          const { accounts } = yield* seeded;
-          const before = yield* stored("Account", "a-1");
-          const refused = yield* Effect.flip(accounts.rewrite("a-1", new Overdraw()));
-          expect(refused).toMatchObject({
-            _tag: "InvariantBroken",
-            invariant: "neverOverdrawn",
-            rewrite: "Overdraw",
-          });
-          expect(yield* stored("Account", "a-1")).toEqual(before);
-          expect((yield* accounts.get("a-1")).balance).toBe(100);
-          // It let go of the instance.
-          yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "deleting an instance removes it from every view and projection",
-      () =>
-        Effect.gen(function* () {
-          const { customers, dashboards } = yield* seeded;
-          const tables = yield* Tables;
-          yield* Directory.caughtUp({ stream: "Customer/c-1", version: 1 });
-          expect((yield* Ref.get(tables.directory)).get("c-1")).toBe("Sam");
-
-          const receipt = yield* customers.rewrite("c-1", new DeleteCustomer());
-          expect(receipt.changed).toBe(1);
-          yield* customers.rewritten(receipt);
-
-          expect(yield* stored("Customer", "c-1")).toEqual([]);
-          expect(yield* customers.get("c-1")).toEqual({ name: "" });
-          expect((yield* Ref.get(tables.directory)).has("c-1")).toBe(false);
-          expect(yield* Ref.get(tables.rewrote)).toEqual([
-            {
-              projection: "Directory",
-              key: "c-1",
-              before: new Registered({ name: "Sam" }),
-              after: undefined,
-            },
-          ]);
-          // The dashboard still has the account's part, and no name.
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
-            name: "",
-            owners: { "a-1": "Sam" },
-            balances: { "a-1": 100 },
-          });
-          // Its id is not reused for another history: the next event follows the last.
-          const next = yield* customers.send(new Register({ id: "c-1", name: "New" }));
-          expect(next.version).toBe(2);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a rewrite that moves an event to another key takes it from one and gives it to the other",
-      () =>
-        Effect.gen(function* () {
-          const { customers, accounts, dashboards } = yield* seeded;
-          const tables = yield* Tables;
-          const kim = yield* customers.send(new Register({ id: "c-2", name: "Kim" }));
-          yield* dashboards.get(Customer.ref("c-2"), {
-            atLeast: { stream: kim.stream, version: kim.version },
-          });
-
-          const receipt = yield* accounts.rewrite("a-1", new Reassign({ to: "c-2" }));
-          yield* accounts.rewritten(receipt);
-
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
-            name: "Sam",
-            owners: {},
-            balances: {},
-          });
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-2")))).toEqual({
-            name: "Kim",
-            owners: { "a-1": "Sam" },
-            balances: { "a-1": 100 },
-          });
-          expect(yield* Ref.get(tables.rewrote)).toEqual([
-            {
-              projection: "Owners",
-              key: "a-1",
-              before: new Opened({ customerId: "c-1", owner: "Sam" }),
-              after: new Opened({ customerId: "c-2", owner: "Sam" }),
-            },
-          ]);
-          // What the account does next reaches its new customer only.
-          const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
-          yield* dashboards.waitFor(Customer.ref("c-2"), { balances: { "a-1": 101 } } as never, {
-            timeout: "10 seconds",
-          });
-          expect(next.version).toBe(5);
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
-            name: "Sam",
-            owners: {},
-            balances: {},
-          });
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "deleting an instance empties the views and projections built from it alone",
-      () =>
-        Effect.gen(function* () {
-          const { accounts, dashboards } = yield* seeded;
-          const tables = yield* Tables;
-          const receipt = yield* accounts.rewrite("a-1", new DeleteAccount());
-          expect(receipt.changed).toBe(4);
-          yield* accounts.rewritten(receipt);
-
-          expect(yield* stored("Account", "a-1")).toEqual([]);
-          expect(Option.isNone(yield* (yield* Summary).get(Account.ref("a-1")))).toBe(true);
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
-            name: "Sam",
-            owners: {},
-            balances: {},
-          });
-          expect((yield* Ref.get(tables.owners)).has("a-1")).toBe(false);
-          expect(yield* cardsOf("a-1")).toEqual([]);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a compaction replaces the history with its roll-up and hands over what it removes",
-      () =>
-        Effect.gen(function* () {
-          const { accounts } = yield* seeded;
-          const tables = yield* Tables;
-          const before = yield* accounts.get("a-1");
-
-          const lossy = yield* Effect.flip(accounts.compact("a-1", Forget));
-          expect(lossy._tag).toBe("CompactionLossy");
-          expect(yield* stored("Account", "a-1")).toHaveLength(4);
-
-          const receipt = yield* accounts.compact("a-1", BringForward);
-          expect(receipt).toEqual({ stream: "Account/a-1", version: 5, compacted: 4 });
-          expect(yield* stored("Account", "a-1")).toEqual([[5, "BroughtForward"]]);
-          expect(yield* accounts.get("a-1")).toEqual(before);
-          expect(yield* Ref.get(tables.archived)).toEqual([
-            { stream: "Account/a-1", seqs: [1, 2, 3, 4] },
-          ]);
-          // Projections keep what they built, and commands go on.
-          expect((yield* Ref.get(tables.owners)).get("a-1")).toBe("Sam");
-          const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
-          expect(next.reply).toEqual({ balance: 101 });
-          const summary = yield* (yield* Summary).get(Account.ref("a-1"), {
-            atLeast: { stream: next.stream, version: next.version },
-          });
-          expect(Option.getOrNull(summary)).toEqual({
-            customerId: "c-1",
-            owner: "Sam",
-            balance: 101,
-          });
-          // Nothing to do when nothing was committed since.
-          yield* accounts.compact("a-1", BringForward);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a view fed by many instances keeps what it built when one of them compacts",
-      () =>
-        Effect.gen(function* () {
-          const { accounts } = yield* seeded;
-          const ledgers = yield* Ledger;
-          yield* accounts.send(new Open({ id: "a-2", customerId: "c-1", owner: "Sam" }));
-          yield* accounts.send(new Deposit({ id: "a-2", amount: 50 }));
-          yield* accounts.compact("a-1", BringForward);
-          const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
-          // The roll-up stands for events the key holds: it adds nothing to them.
-          const ledger = yield* ledgers.get("all", {
-            atLeast: { stream: next.stream, version: next.version },
-          });
-          expect(Option.getOrNull(ledger)).toEqual({
-            total: 151,
-            notes: 2,
-            owners: { "a-1": "Sam", "a-2": "Sam" },
-          });
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a rewrite after a compaction reaches the events a view kept",
-      () =>
-        Effect.gen(function* () {
-          const { accounts, dashboards } = yield* seeded;
-          yield* accounts.compact("a-1", BringForward);
-          const receipt = yield* accounts.rewrite("a-1", new ForgetOwnerForGood());
-          // The roll-up is all the instance holds.
-          expect(receipt.changed).toBe(1);
-          yield* accounts.rewritten(receipt);
-
-          expect(yield* accounts.get("a-1")).toEqual({
-            customerId: "c-1",
-            owner: "",
-            balance: 100,
-            notes: 0,
-          });
-          expect(Option.getOrNull(yield* (yield* Summary).get(Account.ref("a-1")))).toEqual({
-            customerId: "c-1",
-            owner: "",
-            balance: 100,
-          });
-          expect(Option.getOrNull(yield* (yield* Ledger).get("all"))).toEqual({
-            total: 100,
-            notes: 0,
-            owners: { "a-1": "" },
-          });
-          // Through the summary, into the view keyed by the customer.
-          expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
-            name: "Sam",
-            owners: { "a-1": "" },
-            balances: { "a-1": 100 },
-          });
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a rewrite after a compaction that moves an event takes the kept copy from one key, and the roll-up reaches the other",
-      () =>
-        Effect.gen(function* () {
-          const { accounts } = yield* seeded;
-          const holders = yield* Holders;
-          yield* accounts.compact("a-1", BringForward);
-          yield* accounts.rewritten(yield* accounts.rewrite("a-1", new Reassign({ to: "c-2" })));
-
-          expect(Option.isNone(yield* holders.get(Customer.ref("c-1")))).toBe(true);
-          // It never held the account's events: the roll-up stands for them.
-          expect(Option.getOrNull(yield* holders.get(Customer.ref("c-2")))).toEqual({
-            owners: { "a-1": "Sam" },
-          });
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
-
-    it.live(
-      "a rewrite of one instance folds a key fed by hundreds of them again",
-      () =>
-        Effect.gen(function* () {
-          const accounts = yield* Account;
-          const ledgers = yield* Ledger;
-          // Past a page of the key's stored inputs: 250 accounts, three events each.
-          const ids = Array.from({ length: 250 }, (_, i) => `w-${i}`);
-          const last = yield* Effect.forEach(
-            ids,
-            (id) =>
-              Effect.gen(function* () {
-                yield* accounts.send(new Open({ id, customerId: "c-9", owner: id }));
-                yield* accounts.send(new Note({ id, text: "hello" }));
-                return yield* accounts.send(new Deposit({ id, amount: 2 }));
-              }),
-            { concurrency: 10 },
-          );
-          for (const receipt of last) {
-            yield* ledgers.get("all", {
-              atLeast: { stream: receipt.stream, version: receipt.version },
+            // The notes are gone and leave gaps: sequence numbers never change.
+            expect(yield* stored("Account", "a-1")).toEqual([
+              [1, "Opened"],
+              [3, "Deposited"],
+            ]);
+            expect(yield* accounts.get("a-1")).toEqual({
+              customerId: "c-1",
+              owner: "",
+              balance: 100,
+              notes: 0,
             });
-          }
-          const receipt = yield* accounts.rewrite("w-7", new ForgetOwner({ customerId: "c-9" }));
-          yield* accounts.rewritten(receipt, { timeout: "30 seconds" });
+            expect(Option.getOrNull(yield* (yield* Summary).get(Account.ref("a-1")))).toEqual({
+              customerId: "c-1",
+              owner: "",
+              balance: 100,
+            });
+            // Through the summary, into the view keyed by the customer.
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
+              name: "Sam",
+              owners: { "a-1": "" },
+              balances: { "a-1": 100 },
+            });
+            // Through the summary, into a projection's `rewrite` handler.
+            expect((yield* Ref.get(tables.owners)).get("a-1")).toBe("");
+            expect(yield* Ref.get(tables.rewrote)).toEqual([
+              {
+                projection: "Owners",
+                key: "a-1",
+                before: new Opened({ customerId: "c-1", owner: "Sam" }),
+                after: new Opened({ customerId: "c-1", owner: "" }),
+              },
+            ]);
 
-          const ledger = Option.getOrNull(yield* ledgers.get("all"));
-          expect(ledger?.total).toBe(500);
-          expect(ledger?.notes).toBe(249);
-          expect(ledger?.owners["w-7"]).toBe("");
-          expect(Object.values(ledger?.owners ?? {}).filter((owner) => owner !== "")).toHaveLength(
-            249,
-          );
-          // The key goes on from there.
-          const next = yield* accounts.send(new Deposit({ id: "w-7", amount: 1 }));
-          const after = yield* ledgers.get("all", {
-            atLeast: { stream: next.stream, version: next.version },
-          });
-          expect(Option.getOrNull(after)?.total).toBe(501);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 120_000 },
-    );
+            // Through the summary and a projection, into the entries of a stream: each keeps its seq.
+            expect(yield* cardsOf("a-1")).toEqual([
+              [1, "", 0],
+              [2, "", 100],
+            ]);
 
-    it.live(
-      "deleting an instance that has compacted empties the views built from it",
-      () =>
-        Effect.gen(function* () {
-          const { accounts, dashboards } = yield* seeded;
-          yield* accounts.send(new Open({ id: "a-2", customerId: "c-1", owner: "Sam" }));
-          const other = yield* accounts.send(new Deposit({ id: "a-2", amount: 50 }));
-          yield* (yield* Ledger).get("all", {
-            atLeast: { stream: other.stream, version: other.version },
-          });
-          yield* accounts.compact("a-1", BringForward);
-          const receipt = yield* accounts.rewrite("a-1", new DeleteAccount());
-          yield* accounts.rewritten(receipt);
+            // The instance takes commands again, at the version it had.
+            const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 5 }));
+            expect(next.version).toBe(5);
+            expect(next.reply).toEqual({ balance: 105 });
+            yield* Cards.caughtUp(next);
+            expect(yield* cardsOf("a-1")).toEqual([
+              [1, "", 0],
+              [2, "", 100],
+              [3, "", 105],
+            ]);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
 
-          expect(yield* stored("Account", "a-1")).toEqual([]);
-          expect(Option.isNone(yield* (yield* Summary).get(Account.ref("a-1")))).toBe(true);
-          // The other account's events stay where they were.
-          expect(Option.getOrNull(yield* (yield* Ledger).get("all"))).toEqual({
-            total: 50,
-            notes: 0,
-            owners: { "a-2": "Sam" },
-          });
-          const dashboard = Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")));
-          expect(dashboard?.balances).toEqual({ "a-2": 50 });
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
-      { timeout: 60_000 },
-    );
+      it.live(
+        "a rewrite runs once per id, and changes nothing the second time",
+        () =>
+          Effect.gen(function* () {
+            const { accounts } = yield* seeded;
+            const rewrite = new ForgetOwner({ customerId: "c-1" });
+            const first = yield* accounts.rewrite("a-1", rewrite, { rewriteId: "forget-1" });
+            const again = yield* accounts.rewrite("a-1", rewrite, { rewriteId: "forget-1" });
+            expect(again).toEqual(first);
+            const second = yield* accounts.rewrite("a-1", rewrite, { rewriteId: "forget-2" });
+            expect(second.changed).toBe(0);
+            yield* accounts.rewritten(second);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "an instance compacts by itself once it holds more events than its Layer allows",
-      () =>
-        Effect.gen(function* () {
-          const accounts = yield* Account;
-          const tables = yield* Tables;
-          yield* accounts.send(new Open({ id: "a-2", customerId: "c-2", owner: "Kim" }));
-          for (let i = 0; i < 4; i++) yield* accounts.send(new Deposit({ id: "a-2", amount: 1 }));
-          // Five events: one more than the Layer allows.
-          const archived = yield* Ref.get(tables.archived).pipe(
-            Effect.repeat({
-              until: (all) => all.length > 0,
-              times: 200,
-              schedule: Schedule.spaced("20 millis"),
-            }),
-          );
-          expect(archived).toEqual([{ stream: "Account/a-2", seqs: [1, 2, 3, 4, 5] }]);
-          expect(yield* stored("Account", "a-2")).toEqual([[6, "BroughtForward"]]);
-          expect((yield* accounts.get("a-2")).balance).toBe(4);
-        }).pipe(Effect.scoped, Effect.provide(bankOn(platform, 4))),
-      { timeout: 60_000 },
-    );
-  });
-}
+      it.live(
+        "a command sent again after a rewrite answers with its events as they are now",
+        () =>
+          Effect.gen(function* () {
+            const accounts = yield* Account;
+            const open = new Open({ id: "a-9", customerId: "c-9", owner: "Alex" });
+            const first = yield* accounts.send(open, { commandId: "open-a-9" });
+            expect(first.events).toEqual([new Opened({ customerId: "c-9", owner: "Alex" })]);
+            yield* accounts.rewrite("a-9", new ForgetOwner({ customerId: "c-9" }));
+            const again = yield* accounts.send(open, { commandId: "open-a-9" });
+            expect(again.version).toBe(first.version);
+            expect(again.events).toEqual([new Opened({ customerId: "c-9", owner: "" })]);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a rewrite that breaks an invariant changes nothing",
+        () =>
+          Effect.gen(function* () {
+            const { accounts } = yield* seeded;
+            const before = yield* stored("Account", "a-1");
+            const refused = yield* Effect.flip(accounts.rewrite("a-1", new Overdraw()));
+            expect(refused).toMatchObject({
+              _tag: "InvariantBroken",
+              invariant: "neverOverdrawn",
+              rewrite: "Overdraw",
+            });
+            expect(yield* stored("Account", "a-1")).toEqual(before);
+            expect((yield* accounts.get("a-1")).balance).toBe(100);
+            // It let go of the instance.
+            yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "deleting an instance removes it from every view and projection",
+        () =>
+          Effect.gen(function* () {
+            const { customers, dashboards } = yield* seeded;
+            const tables = yield* Tables;
+            yield* Directory.caughtUp({ stream: "Customer/c-1", version: 1 });
+            expect((yield* Ref.get(tables.directory)).get("c-1")).toBe("Sam");
+
+            const receipt = yield* customers.rewrite("c-1", new DeleteCustomer());
+            expect(receipt.changed).toBe(1);
+            yield* customers.rewritten(receipt);
+
+            expect(yield* stored("Customer", "c-1")).toEqual([]);
+            expect(yield* customers.get("c-1")).toEqual({ name: "" });
+            expect((yield* Ref.get(tables.directory)).has("c-1")).toBe(false);
+            expect(yield* Ref.get(tables.rewrote)).toEqual([
+              {
+                projection: "Directory",
+                key: "c-1",
+                before: new Registered({ name: "Sam" }),
+                after: undefined,
+              },
+            ]);
+            // The dashboard still has the account's part, and no name.
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
+              name: "",
+              owners: { "a-1": "Sam" },
+              balances: { "a-1": 100 },
+            });
+            // Its id is not reused for another history: the next event follows the last.
+            const next = yield* customers.send(new Register({ id: "c-1", name: "New" }));
+            expect(next.version).toBe(2);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a rewrite that moves an event to another key takes it from one and gives it to the other",
+        () =>
+          Effect.gen(function* () {
+            const { customers, accounts, dashboards } = yield* seeded;
+            const tables = yield* Tables;
+            const kim = yield* customers.send(new Register({ id: "c-2", name: "Kim" }));
+            yield* dashboards.get(Customer.ref("c-2"), {
+              atLeast: { stream: kim.stream, version: kim.version },
+            });
+
+            const receipt = yield* accounts.rewrite("a-1", new Reassign({ to: "c-2" }));
+            yield* accounts.rewritten(receipt);
+
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
+              name: "Sam",
+              owners: {},
+              balances: {},
+            });
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-2")))).toEqual({
+              name: "Kim",
+              owners: { "a-1": "Sam" },
+              balances: { "a-1": 100 },
+            });
+            expect(yield* Ref.get(tables.rewrote)).toEqual([
+              {
+                projection: "Owners",
+                key: "a-1",
+                before: new Opened({ customerId: "c-1", owner: "Sam" }),
+                after: new Opened({ customerId: "c-2", owner: "Sam" }),
+              },
+            ]);
+            // What the account does next reaches its new customer only.
+            const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
+            yield* dashboards.waitFor(Customer.ref("c-2"), { balances: { "a-1": 101 } } as never, {
+              timeout: "10 seconds",
+            });
+            expect(next.version).toBe(5);
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
+              name: "Sam",
+              owners: {},
+              balances: {},
+            });
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "deleting an instance empties the views and projections built from it alone",
+        () =>
+          Effect.gen(function* () {
+            const { accounts, dashboards } = yield* seeded;
+            const tables = yield* Tables;
+            const receipt = yield* accounts.rewrite("a-1", new DeleteAccount());
+            expect(receipt.changed).toBe(4);
+            yield* accounts.rewritten(receipt);
+
+            expect(yield* stored("Account", "a-1")).toEqual([]);
+            expect(Option.isNone(yield* (yield* Summary).get(Account.ref("a-1")))).toBe(true);
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
+              name: "Sam",
+              owners: {},
+              balances: {},
+            });
+            expect((yield* Ref.get(tables.owners)).has("a-1")).toBe(false);
+            expect(yield* cardsOf("a-1")).toEqual([]);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a compaction replaces the history with its roll-up and hands over what it removes",
+        () =>
+          Effect.gen(function* () {
+            const { accounts } = yield* seeded;
+            const tables = yield* Tables;
+            const before = yield* accounts.get("a-1");
+
+            const lossy = yield* Effect.flip(accounts.compact("a-1", Forget));
+            expect(lossy._tag).toBe("CompactionLossy");
+            expect(yield* stored("Account", "a-1")).toHaveLength(4);
+
+            const receipt = yield* accounts.compact("a-1", BringForward);
+            expect(receipt).toEqual({ stream: "Account/a-1", version: 5, compacted: 4 });
+            expect(yield* stored("Account", "a-1")).toEqual([[5, "BroughtForward"]]);
+            expect(yield* accounts.get("a-1")).toEqual(before);
+            expect(yield* Ref.get(tables.archived)).toEqual([
+              { stream: "Account/a-1", seqs: [1, 2, 3, 4] },
+            ]);
+            // Projections keep what they built, and commands go on.
+            expect((yield* Ref.get(tables.owners)).get("a-1")).toBe("Sam");
+            const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
+            expect(next.reply).toEqual({ balance: 101 });
+            const summary = yield* (yield* Summary).get(Account.ref("a-1"), {
+              atLeast: { stream: next.stream, version: next.version },
+            });
+            expect(Option.getOrNull(summary)).toEqual({
+              customerId: "c-1",
+              owner: "Sam",
+              balance: 101,
+            });
+            // Nothing to do when nothing was committed since.
+            yield* accounts.compact("a-1", BringForward);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a view fed by many instances keeps what it built when one of them compacts",
+        () =>
+          Effect.gen(function* () {
+            const { accounts } = yield* seeded;
+            const ledgers = yield* Ledger;
+            yield* accounts.send(new Open({ id: "a-2", customerId: "c-1", owner: "Sam" }));
+            yield* accounts.send(new Deposit({ id: "a-2", amount: 50 }));
+            yield* accounts.compact("a-1", BringForward);
+            const next = yield* accounts.send(new Deposit({ id: "a-1", amount: 1 }));
+            // The roll-up stands for events the key holds: it adds nothing to them.
+            const ledger = yield* ledgers.get("all", {
+              atLeast: { stream: next.stream, version: next.version },
+            });
+            expect(Option.getOrNull(ledger)).toEqual({
+              total: 151,
+              notes: 2,
+              owners: { "a-1": "Sam", "a-2": "Sam" },
+            });
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a rewrite after a compaction reaches the events a view kept",
+        () =>
+          Effect.gen(function* () {
+            const { accounts, dashboards } = yield* seeded;
+            yield* accounts.compact("a-1", BringForward);
+            const receipt = yield* accounts.rewrite("a-1", new ForgetOwnerForGood());
+            // The roll-up is all the instance holds.
+            expect(receipt.changed).toBe(1);
+            yield* accounts.rewritten(receipt);
+
+            expect(yield* accounts.get("a-1")).toEqual({
+              customerId: "c-1",
+              owner: "",
+              balance: 100,
+              notes: 0,
+            });
+            expect(Option.getOrNull(yield* (yield* Summary).get(Account.ref("a-1")))).toEqual({
+              customerId: "c-1",
+              owner: "",
+              balance: 100,
+            });
+            expect(Option.getOrNull(yield* (yield* Ledger).get("all"))).toEqual({
+              total: 100,
+              notes: 0,
+              owners: { "a-1": "" },
+            });
+            // Through the summary, into the view keyed by the customer.
+            expect(Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")))).toEqual({
+              name: "Sam",
+              owners: { "a-1": "" },
+              balances: { "a-1": 100 },
+            });
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a rewrite after a compaction that moves an event takes the kept copy from one key, and the roll-up reaches the other",
+        () =>
+          Effect.gen(function* () {
+            const { accounts } = yield* seeded;
+            const holders = yield* Holders;
+            yield* accounts.compact("a-1", BringForward);
+            yield* accounts.rewritten(yield* accounts.rewrite("a-1", new Reassign({ to: "c-2" })));
+
+            expect(Option.isNone(yield* holders.get(Customer.ref("c-1")))).toBe(true);
+            // It never held the account's events: the roll-up stands for them.
+            expect(Option.getOrNull(yield* holders.get(Customer.ref("c-2")))).toEqual({
+              owners: { "a-1": "Sam" },
+            });
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "a rewrite of one instance folds a key fed by hundreds of them again",
+        () =>
+          Effect.gen(function* () {
+            const accounts = yield* Account;
+            const ledgers = yield* Ledger;
+            // Past a page of the key's stored inputs: 250 accounts, three events each.
+            const ids = Array.from({ length: 250 }, (_, i) => `w-${i}`);
+            const last = yield* Effect.forEach(
+              ids,
+              (id) =>
+                Effect.gen(function* () {
+                  yield* accounts.send(new Open({ id, customerId: "c-9", owner: id }));
+                  yield* accounts.send(new Note({ id, text: "hello" }));
+                  return yield* accounts.send(new Deposit({ id, amount: 2 }));
+                }),
+              { concurrency: 10 },
+            );
+            for (const receipt of last) {
+              yield* ledgers.get("all", {
+                atLeast: { stream: receipt.stream, version: receipt.version },
+              });
+            }
+            const receipt = yield* accounts.rewrite("w-7", new ForgetOwner({ customerId: "c-9" }));
+            yield* accounts.rewritten(receipt, { timeout: "30 seconds" });
+
+            const ledger = Option.getOrNull(yield* ledgers.get("all"));
+            expect(ledger?.total).toBe(500);
+            expect(ledger?.notes).toBe(249);
+            expect(ledger?.owners["w-7"]).toBe("");
+            expect(
+              Object.values(ledger?.owners ?? {}).filter((owner) => owner !== ""),
+            ).toHaveLength(249);
+            // The key goes on from there.
+            const next = yield* accounts.send(new Deposit({ id: "w-7", amount: 1 }));
+            const after = yield* ledgers.get("all", {
+              atLeast: { stream: next.stream, version: next.version },
+            });
+            expect(Option.getOrNull(after)?.total).toBe(501);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 120_000 },
+      );
+
+      it.live(
+        "deleting an instance that has compacted empties the views built from it",
+        () =>
+          Effect.gen(function* () {
+            const { accounts, dashboards } = yield* seeded;
+            yield* accounts.send(new Open({ id: "a-2", customerId: "c-1", owner: "Sam" }));
+            const other = yield* accounts.send(new Deposit({ id: "a-2", amount: 50 }));
+            yield* (yield* Ledger).get("all", {
+              atLeast: { stream: other.stream, version: other.version },
+            });
+            yield* accounts.compact("a-1", BringForward);
+            const receipt = yield* accounts.rewrite("a-1", new DeleteAccount());
+            yield* accounts.rewritten(receipt);
+
+            expect(yield* stored("Account", "a-1")).toEqual([]);
+            expect(Option.isNone(yield* (yield* Summary).get(Account.ref("a-1")))).toBe(true);
+            // The other account's events stay where they were.
+            expect(Option.getOrNull(yield* (yield* Ledger).get("all"))).toEqual({
+              total: 50,
+              notes: 0,
+              owners: { "a-2": "Sam" },
+            });
+            const dashboard = Option.getOrNull(yield* dashboards.get(Customer.ref("c-1")));
+            expect(dashboard?.balances).toEqual({ "a-2": 50 });
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform))),
+        { timeout: 60_000 },
+      );
+
+      it.live(
+        "an instance compacts by itself once it holds more events than its Layer allows",
+        () =>
+          Effect.gen(function* () {
+            const accounts = yield* Account;
+            const tables = yield* Tables;
+            yield* accounts.send(new Open({ id: "a-2", customerId: "c-2", owner: "Kim" }));
+            for (let i = 0; i < 4; i++) yield* accounts.send(new Deposit({ id: "a-2", amount: 1 }));
+            // Five events: one more than the Layer allows.
+            const archived = yield* Ref.get(tables.archived).pipe(
+              Effect.repeat({
+                until: (all) => all.length > 0,
+                times: 200,
+                schedule: Schedule.spaced("20 millis"),
+              }),
+            );
+            expect(archived).toEqual([{ stream: "Account/a-2", seqs: [1, 2, 3, 4, 5] }]);
+            expect(yield* stored("Account", "a-2")).toEqual([[6, "BroughtForward"]]);
+            expect((yield* accounts.get("a-2")).balance).toBe(4);
+          }).pipe(Effect.scoped, Effect.provide(bankOn(platform, 4))),
+        { timeout: 60_000 },
+      );
+    },
+    { tags: ["unit", "local"] },
+  );
+});
 
 // ---------------------------------------------------------------- a decision's receipt
 
@@ -908,46 +912,50 @@ class Transfers extends Domain.Model("Transfers", {
   rewrites: [HideSender],
 }) {}
 
-for (const platform of Object.keys(platforms) as ReadonlyArray<keyof typeof platforms>) {
-  describe(`Domain rewrites and decisions, ${platform}`, { tags: ["unit", "local"] }, () => {
-    it.live(
-      "a decision sent again after a rewrite answers with its events as they are now",
-      () =>
-        Effect.gen(function* () {
-          const accounts = yield* Decisions.Account;
-          const transfers = yield* Decisions.Transfer;
-          const from = Decisions.AccountId.make("a");
-          const to = Decisions.AccountId.make("b");
-          yield* accounts.send(new Decisions.Deposit({ accountId: from, amount: 100 }));
-          const transfer = new Decisions.TransferMoney({ from, to, amount: 30 });
-          const first = yield* transfers.send(transfer, { commandId: "t-1" });
-          expect(first.events).toEqual([
-            new Decisions.TransferSent({ to, amount: 30 }),
-            new Decisions.TransferReceived({ from, amount: 30 }),
-          ]);
+describe.concurrent("Domain rewrites and decisions", () => {
+  describe.each(Object.keys(platforms) as ReadonlyArray<keyof typeof platforms>)(
+    "Domain rewrites and decisions, %s",
+    (platform) => {
+      it.live(
+        "a decision sent again after a rewrite answers with its events as they are now",
+        () =>
+          Effect.gen(function* () {
+            const accounts = yield* Decisions.Account;
+            const transfers = yield* Decisions.Transfer;
+            const from = Decisions.AccountId.make("a");
+            const to = Decisions.AccountId.make("b");
+            yield* accounts.send(new Decisions.Deposit({ accountId: from, amount: 100 }));
+            const transfer = new Decisions.TransferMoney({ from, to, amount: 30 });
+            const first = yield* transfers.send(transfer, { commandId: "t-1" });
+            expect(first.events).toEqual([
+              new Decisions.TransferSent({ to, amount: 30 }),
+              new Decisions.TransferReceived({ from, amount: 30 }),
+            ]);
 
-          yield* accounts.rewrite(to, new HideSender());
+            yield* accounts.rewrite(to, new HideSender());
 
-          const again = yield* transfers.send(transfer, { commandId: "t-1" });
-          expect(again.commits).toEqual(first.commits);
-          expect(again.events).toEqual([
-            new Decisions.TransferSent({ to, amount: 30 }),
-            new Decisions.TransferReceived({
-              from: Decisions.AccountId.make("hidden"),
-              amount: 30,
-            }),
-          ]);
-          expect(yield* accounts.get(from)).toEqual({ balance: 70 });
-        }).pipe(
-          Effect.scoped,
-          Effect.provide(
-            Transfers.layer(Layer.empty).pipe(Layer.provideMerge(platforms[platform]())),
+            const again = yield* transfers.send(transfer, { commandId: "t-1" });
+            expect(again.commits).toEqual(first.commits);
+            expect(again.events).toEqual([
+              new Decisions.TransferSent({ to, amount: 30 }),
+              new Decisions.TransferReceived({
+                from: Decisions.AccountId.make("hidden"),
+                amount: 30,
+              }),
+            ]);
+            expect(yield* accounts.get(from)).toEqual({ balance: 70 });
+          }).pipe(
+            Effect.scoped,
+            Effect.provide(
+              Transfers.layer(Layer.empty).pipe(Layer.provideMerge(platforms[platform]())),
+            ),
           ),
-        ),
-      { timeout: 60_000 },
-    );
-  });
-}
+        { timeout: 60_000 },
+      );
+    },
+    { tags: ["unit", "local"] },
+  );
+});
 
 describe("Domain rewrites, data stored before them", { tags: ["unit", "local"] }, () => {
   it.live(

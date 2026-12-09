@@ -1,5 +1,5 @@
 import { decodeFunctionTriggerEvent } from "@alchemy.run/neon/FunctionTriggerEvent";
-import { expect, test } from "@alchemy.run/test";
+import { describe, expect, test } from "@alchemy.run/test";
 import * as Effect from "effect/Effect";
 
 const payload = {
@@ -14,35 +14,45 @@ const request = (
 ) =>
   new Request("https://example.test/jobs", { method: "POST", headers, body: JSON.stringify(body) });
 
-test.effect(
-  "validates the versioned schedule envelope and attested header",
-  () =>
-    Effect.gen(function* () {
-      const event = yield* decodeFunctionTriggerEvent(yield* Effect.sync(() => request(payload)));
-      expect(event).toEqual(payload);
-    }),
-  { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
-);
-
-for (const [name, body, headers, status] of [
-  ["missing attestation", payload, {}, 403],
-  ["mismatched attestation", payload, { "x-neon-trigger-invocation-id": "other" }, 403],
-  [
-    "future version",
-    { ...payload, version: 2 },
-    { "x-neon-trigger-invocation-id": "occurrence" },
-    400,
-  ],
-  [
-    "unknown discriminator",
-    { ...payload, trigger: { ...payload.trigger, type: "other" } },
-    { "x-neon-trigger-invocation-id": "occurrence" },
-    400,
-  ],
-] as const)
+describe.concurrent("FunctionTriggerEvent", () => {
   test.effect(
-    name,
+    "validates the versioned schedule envelope and attested header",
     () =>
+      Effect.gen(function* () {
+        const event = yield* decodeFunctionTriggerEvent(yield* Effect.sync(() => request(payload)));
+        expect(event).toEqual(payload);
+      }),
+    { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
+  );
+
+  test.effect.each<{
+    readonly name: string;
+    readonly body: unknown;
+    readonly headers: Record<string, string>;
+    readonly status: number;
+  }>([
+    { name: "missing attestation", body: payload, headers: {}, status: 403 },
+    {
+      name: "mismatched attestation",
+      body: payload,
+      headers: { "x-neon-trigger-invocation-id": "other" },
+      status: 403,
+    },
+    {
+      name: "future version",
+      body: { ...payload, version: 2 },
+      headers: { "x-neon-trigger-invocation-id": "occurrence" },
+      status: 400,
+    },
+    {
+      name: "unknown discriminator",
+      body: { ...payload, trigger: { ...payload.trigger, type: "other" } },
+      headers: { "x-neon-trigger-invocation-id": "occurrence" },
+      status: 400,
+    },
+  ])(
+    "$name",
+    ({ body, headers, status }) =>
       Effect.gen(function* () {
         const result = yield* decodeFunctionTriggerEvent(
           yield* Effect.sync(() => request(body, headers)),
@@ -54,3 +64,4 @@ for (const [name, body, headers, status] of [
       }),
     { tags: ["unit", "provider:neon", "provider:neon:function", "local"] },
   );
+});
