@@ -1581,14 +1581,16 @@ export const Harness = <
             sizeOf,
             standing: yield* flownOf(sessionID),
           });
-          return Stream.concat(
-            Stream.fromIterableEffect(reader.first),
-            followed(client, sessionID).pipe(
-              Stream.mapEffect(({ event, written }) =>
-                written ? Effect.succeed(reader.written(event)) : reader.on(event),
+          return reader.first.pipe(
+            Stream.fromIterableEffect,
+            Stream.concat(
+              followed(client, sessionID).pipe(
+                Stream.mapEffect(({ event, written }) =>
+                  written ? Effect.succeed(reader.written(event)) : reader.on(event),
+                ),
+                Stream.flatMap((events) => Stream.fromIterable(events)),
+                throttled,
               ),
-              Stream.flatMap((events) => Stream.fromIterable(events)),
-              throttled,
             ),
           );
         }),

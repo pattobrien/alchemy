@@ -2076,10 +2076,13 @@ const streamHost = (
               events: encoded,
             };
             // In a projection run, held until its handler returns; otherwise written now.
-            return Effect.flatMap(Effect.serviceOption(HeldAppends), (held) =>
-              Option.isSome(held)
-                ? Effect.sync(() => held.value.hold(store, meta.key, write))
-                : store.append(meta.key, [write]),
+            return HeldAppends.pipe(
+              Effect.serviceOption,
+              Effect.flatMap((held) =>
+                Option.isSome(held)
+                  ? Effect.sync(() => held.value.hold(store, meta.key, write))
+                  : store.append(meta.key, [write]),
+              ),
             );
           }),
         );

@@ -598,10 +598,9 @@ const makeStore = Effect.fn(function* (options: DynamoDBStateOptions) {
 
   // Secrets are encrypted with the StateEncryption provided to the store,
   // and otherwise with data keys from the store's KMS key.
-  const codec = makeSealingCodec(
-    Option.getOrElse(encryption, () =>
-      kmsKeyring(target.pipe(Effect.flatMap(({ keyArn }) => keyArn)), run),
-    ),
+  const codec = encryption.pipe(
+    Option.getOrElse(() => kmsKeyring(target.pipe(Effect.flatMap(({ keyArn }) => keyArn)), run)),
+    makeSealingCodec,
   );
 
   const parse = <T>(scope: SealingScope, text: string, what: string) =>

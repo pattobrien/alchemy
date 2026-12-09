@@ -147,9 +147,9 @@ const statusOf = (
 export const HarnessLive: Layer.Layer<AiHarness, never, Storage> = makeHarness<Storage>(
   "pi",
   (options) =>
-    Effect.flatMap(
-      Effect.flatMap(Storage, (storage) => storage.instance),
-      (storage) => {
+    Storage.pipe(
+      Effect.flatMap((storage) => storage.instance),
+      Effect.flatMap((storage) => {
         const values = storage.values ?? memoryValues();
         return Effect.map(
           Harness({
@@ -247,8 +247,8 @@ export const HarnessLive: Layer.Layer<AiHarness, never, Storage> = makeHarness<S
                 // Pi's abort also withdraws what is queued.
                 interrupt: whenStarted((conversation) => conversation.abort(), undefined),
                 events: (options) =>
-                  Stream.unwrap(
-                    Effect.map(found, (conversation) => {
+                  found.pipe(
+                    Effect.map((conversation) => {
                       if (conversation === undefined) {
                         return Stream.make<[SessionEvent, SessionEvent]>(
                           { type: "status", status: "idle", queued: [] },
@@ -305,6 +305,7 @@ export const HarnessLive: Layer.Layer<AiHarness, never, Storage> = makeHarness<S
                         Stream.mapError(failed),
                       );
                     }),
+                    Stream.unwrap,
                   ),
                 state: whenStarted(
                   (conversation): Effect.Effect<SessionState, PiError, any> =>
@@ -348,6 +349,6 @@ export const HarnessLive: Layer.Layer<AiHarness, never, Storage> = makeHarness<S
             },
           }),
         );
-      },
+      }),
     ),
 );

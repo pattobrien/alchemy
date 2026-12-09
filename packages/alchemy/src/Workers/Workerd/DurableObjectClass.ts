@@ -226,7 +226,7 @@ export const makeDurableObjectClass = <
       // map and the deployed bundle would have no class to instantiate.
       return class extends effectClass(tag as Effect.Effect<any, never, any>) {
         static make = (impl: Effect.Effect<Effect.Effect<any>, never, any>) =>
-          Layer.effect(tag, make(impl));
+          impl.pipe(make, Layer.effect(tag));
 
         static from = (worker: unknown) => {
           // Resolve `worker` to an Effect that yields the actual Worker

@@ -461,9 +461,10 @@ export const DefaultModel: Context.Service<DefaultModel, { readonly model: AnyMo
   ) => Layer.Layer<DefaultModel, never, Service>) = Object.setPrototypeOf(function DefaultModel(
   model: AnyModel,
 ) {
-  return Layer.effect(
-    DefaultModelKey,
-    Effect.as(Effect.service(model as Context.Key<unknown, unknown>), { model }),
+  return (model as Context.Key<unknown, unknown>).pipe(
+    Effect.service,
+    Effect.as({ model }),
+    Layer.effect(DefaultModelKey),
   );
 }, DefaultModelKey);
 

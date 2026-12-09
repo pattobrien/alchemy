@@ -379,9 +379,8 @@ const socketsOf = (instance: Instance) =>
         const running = followers.get(id);
         if (running === undefined) return Effect.void;
         followers.delete(id);
-        return Effect.andThen(
-          Deferred.succeed(running.stop, undefined),
-          Deferred.await(running.ended),
+        return Deferred.succeed(running.stop, undefined).pipe(
+          Effect.andThen(Deferred.await(running.ended)),
         );
       });
 
@@ -440,7 +439,9 @@ const socketsOf = (instance: Instance) =>
           /** Ends once the session is idle, was sent nothing for a while, and is asked nothing. */
           const quiet: Effect.Effect<void> = Effect.suspend(() => {
             const mark = sent;
-            return Effect.andThen(Deferred.await(rested), Effect.sleep(REST)).pipe(
+            return rested.pipe(
+              Deferred.await,
+              Effect.andThen(Effect.sleep(REST)),
               Effect.flatMap(() =>
                 idle && sent === mark && !acting.has(kept.key) ? Effect.void : quiet,
               ),
@@ -454,9 +455,8 @@ const socketsOf = (instance: Instance) =>
               Effect.ensuring(
                 Effect.suspend(() => {
                   if (followers.get(kept.id) === self) followers.delete(kept.id);
-                  return Effect.andThen(
-                    Deferred.succeed(self.ended, undefined),
-                    Deferred.succeed(started, undefined),
+                  return Deferred.succeed(self.ended, undefined).pipe(
+                    Effect.andThen(Deferred.succeed(started, undefined)),
                   );
                 }),
               ),
@@ -477,15 +477,15 @@ const socketsOf = (instance: Instance) =>
       Effect.acquireUseRelease(
         Effect.sync(() => void acting.set(key, (acting.get(key) ?? 0) + 1)),
         () =>
-          Effect.andThen(
-            Effect.flatMap(sockets, (all) =>
+          sockets.pipe(
+            Effect.flatMap((all) =>
               Effect.forEach(
                 all.filter(({ kept }) => kept.key === key && !followers.has(kept.id)),
                 ({ socket, kept }) => follow(socket, kept),
                 { discard: true },
               ),
             ),
-            effect,
+            Effect.andThen(effect),
           ),
         () =>
           Effect.sync(() => {
