@@ -256,6 +256,7 @@ catalog:
   vite: "^8.4.1"
   vite-plugin-solid: "^2.11.12"
   vite-plugin-vue-devtools: "^8.1.1"
+  vite-plus: "1.9.0"
   vitest: "^5.1.2"
   vocs: "2.11.1"
   vue: "^3.5.44"
