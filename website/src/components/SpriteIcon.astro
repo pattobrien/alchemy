@@ -1,0 +1,19 @@
+---
+import { spriteHref, type DocsIcon } from "../docs-icons";
+
+interface Props {
+  icon: DocsIcon | undefined;
+  size: number;
+  class?: string;
+}
+
+const { icon, size, class: className } = Astro.props;
+---
+
+{
+  icon && (
+    <svg class={className} aria-hidden="true" width={size} height={size} viewBox="0 0 24 24">
+      <use href={spriteHref(icon)} />
+    </svg>
+  )
+}

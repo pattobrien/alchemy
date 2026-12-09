@@ -3,31 +3,15 @@
  * The API Reference landing: a directory of every provider, linking each
  * one to its home — the docs hub for providers that have one, the first
  * reference entry otherwise. Resource counts come from the generated
- * sidebar (`bun run build:reference`); the directory renders without
- * counts if it hasn't been generated yet.
+ * reference tree.
  */
+import { sidebar } from "virtual:alchemy/api-reference";
 import { sidebarGroupIcon } from "../docs-icons";
 
 interface SidebarNode {
   label: string;
   link?: string;
   items?: SidebarNode[];
-}
-
-/**
- * Resolved at BUILD time via Vite's eager glob — a runtime fs read
- * relative to import.meta.url breaks once this component is bundled
- * into dist/ (the production /providers page rendered zero cards).
- * The glob stays graceful when the file hasn't been generated yet
- * (fresh `astro dev` before `bun run build:reference`).
- */
-const generatedModules = import.meta.glob<{ default: SidebarNode[] }>(
-  "../generated/providers-sidebar.json",
-  { eager: true },
-);
-
-function generatedSidebar(): SidebarNode[] | undefined {
-  return Object.values(generatedModules)[0]?.default;
 }
 
 const countLinks = (nodes: SidebarNode[]): number =>
@@ -147,12 +131,12 @@ const DISPLAY_LABELS: Record<string, string> = {
   BetterAuth: "Better Auth",
 };
 
-const providers = generatedSidebar() ?? [];
+const providers: SidebarNode[] = sidebar;
 const cards = providers.map((p) => {
   const hub = HUBS[p.label];
   return {
     label: DISPLAY_LABELS[p.label] ?? p.label,
-    icon: sidebarGroupIcon(p.label),
+    icon: sidebarGroupIcon(p.label)?.body,
     href: hub?.href ?? firstLink(p.items ?? []) ?? "/providers",
     blurb: hub?.blurb ?? BLURBS[p.label] ?? "Generated resource reference",
     count: p.items ? countLinks(p.items) : 0,

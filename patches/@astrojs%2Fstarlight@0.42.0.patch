@@ -1,7 +1,21 @@
+diff --git a/dist/integrations/vite-virtual-modules.js b/dist/integrations/vite-virtual-modules.js
+index df78532b2c7f252bd6f4aae6917612648ef70d21..100db14edbf35a9f5b3c2e6ff4df28786d058a79 100644
+--- a/dist/integrations/vite-virtual-modules.js
++++ b/dist/integrations/vite-virtual-modules.js
+@@ -45,7 +45,7 @@ function vitePluginStarlightVirtualModules({ command, isNodeCompatibleEnv }, opt
+ 			srcDir,
+ 			trailingSlash
+ 		})}`,
+-		"virtual:starlight/git-info": (command !== "build" && isNodeCompatibleEnv ? `import { makeAPI } from ${resolveLocalPath("../utils/git")};const api = makeAPI(${JSON.stringify(rootPath)});` : `import { makeAPI } from ${resolveLocalPath("../utils/gitInlined")};const api = makeAPI(${JSON.stringify(getAllNewestCommitDate(rootPath, docsPath))});`) + "export const getNewestCommitDate = api.getNewestCommitDate;",
++		"virtual:starlight/git-info": (command !== "build" && isNodeCompatibleEnv ? `import { makeAPI } from ${resolveLocalPath("../utils/git")};const api = makeAPI(${JSON.stringify(rootPath)});` : `import { makeAPI } from ${resolveLocalPath("../utils/gitInlined")};const api = makeAPI(${JSON.stringify(opts.lastUpdated ? getAllNewestCommitDate(rootPath, docsPath) : [])});`) + "export const getNewestCommitDate = api.getNewestCommitDate;",
+ 		/**
+ 		* Module containing styles for features that can be toggled on or off such as heading anchor links.
+ 		*/
 diff --git a/dist/utils/routing/index.js b/dist/utils/routing/index.js
+index 79d4a969fcc1ddff607e5863ef5562ed02ecb91f..b9594625a40adf24015d125c4861f401a53a7726 100644
 --- a/dist/utils/routing/index.js
 +++ b/dist/utils/routing/index.js
-@@ -72,7 +72,11 @@
+@@ -72,7 +72,11 @@ function getRouteBySlugParam(slugParam) {
  	return routesBySlugParam.get(slugParam?.replace(/\/$/, "") || void 0);
  }
  function getPaths() {
