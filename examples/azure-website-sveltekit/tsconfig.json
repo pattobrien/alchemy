@@ -11,6 +11,5 @@
     "skipLibCheck": true,
     "strict": true
   },
-  "include": ["alchemy.run.ts", "src/**/*.ts", "test"],
-  "references": [{ "path": "../../packages/alchemy" }, { "path": "../../packages/azure" }]
+  "include": ["alchemy.run.ts", "src/**/*.ts", "test"]
 }

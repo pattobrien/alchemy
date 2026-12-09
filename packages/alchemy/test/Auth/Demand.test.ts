@@ -1,14 +1,5 @@
 import { assert, expect, it } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import * as Cause from "effect/Cause";
-import * as ConfigProvider from "effect/ConfigProvider";
-import * as Context from "effect/Context";
-import * as SecureRandom from "effect/crypto/SecureRandom";
-import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
-import * as FileSystem from "effect/FileSystem";
-import * as Layer from "effect/Layer";
-import * as Schema from "effect/Schema";
 import { AuthProviderLayer, AuthProvidersLive, NeedsReauth } from "alchemy/Auth/AuthProvider";
 import {
   type CredentialDemand,
@@ -18,6 +9,15 @@ import {
 } from "alchemy/Auth/Demand";
 import { ProfileStore, ProfileStoreLive } from "alchemy/Auth/Profile";
 import { CredentialsUnavailable } from "alchemy/Auth/Resolve";
+import * as Cause from "effect/Cause";
+import * as ConfigProvider from "effect/ConfigProvider";
+import * as Context from "effect/Context";
+import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as FileSystem from "effect/FileSystem";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
 
 it.effect(
   "leaves all failures intact when no credentials are missing",

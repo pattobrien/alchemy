@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { layerOtlp } from "alchemy/Telemetry/Layer";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import type * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
-import { layerOtlp } from "alchemy/Telemetry/Layer";
 
 describe("CLI telemetry", { tags: ["unit"] }, () => {
   it.live("export failures never log (#4188)", () =>

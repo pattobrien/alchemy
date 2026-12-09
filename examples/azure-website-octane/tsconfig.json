@@ -14,9 +14,5 @@
     "jsxImportSource": "octane",
     "types": ["bun", "vite/client"]
   },
-  "include": ["src/**/*", "octane.config.ts", "vite.config.ts", "alchemy.run.ts", "test"],
-  "references": [
-    { "path": "../../packages/alchemy" },
-    { "path": "../../packages/azure/tsconfig.json" }
-  ]
+  "include": ["src/**/*", "octane.config.ts", "vite.config.ts", "alchemy.run.ts", "test"]
 }

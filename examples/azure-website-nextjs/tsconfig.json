@@ -28,9 +28,5 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules"],
-  "references": [
-    { "path": "../../packages/alchemy/tsconfig.json" },
-    { "path": "../../packages/azure/tsconfig.json" }
-  ]
+  "exclude": ["node_modules"]
 }

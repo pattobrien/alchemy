@@ -47,6 +47,7 @@ versioning:
         "@alchemy.run/archil",
         "@alchemy.run/aws",
         "@alchemy.run/axiom",
+        "@alchemy.run/azure",
         "@alchemy.run/better-auth",
         "@alchemy.run/boat",
         "@alchemy.run/cloudflare",
@@ -90,6 +91,7 @@ versioning:
         "@alchemy.run/test",
         "@alchemy.run/turso",
         "@alchemy.run/vercel",
+        "@alchemy.run/workerd",
         "alchemy",
       ]
 

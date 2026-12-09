@@ -57,6 +57,11 @@
       "bun": "./src/Rivet/index.ts",
       "default": "./lib/Rivet/index.js"
     },
+    "./Workerd": {
+      "types": "./lib/Workerd/index.d.ts",
+      "bun": "./src/Workerd/index.ts",
+      "default": "./lib/Workerd/index.js"
+    },
     "./*": {
       "types": "./lib/*.d.ts",
       "bun": "./src/*.ts",
@@ -129,8 +134,8 @@
     "@alchemy.run/effect-cluster": "workspace:*",
     "@alchemy.run/gcp": "workspace:*",
     "@alchemy.run/rivet": "workspace:*",
-    "@alchemy.run/workerd": "workspace:*",
     "@alchemy.run/vite-configs": "workspace:*",
+    "@alchemy.run/workerd": "workspace:*",
     "@distilled.cloud/cloudflare": "workspace:*",
     "@distilled.cloud/core": "workspace:*",
     "@domain-test/rules": "workspace:*",

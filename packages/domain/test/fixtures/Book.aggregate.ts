@@ -1,5 +1,5 @@
-import * as Domain from "../../src/index.ts";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 const Month = Schema.Int.check(Schema.isBetween({ minimum: 24_000, maximum: 119_999 }));
 

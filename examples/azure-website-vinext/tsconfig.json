@@ -13,13 +13,5 @@
     "allowImportingTsExtensions": true,
     "types": ["bun", "vinext/types"]
   },
-  "include": ["alchemy.run.ts", "vite.config.ts", "app", "test"],
-  "references": [
-    {
-      "path": "../../packages/alchemy"
-    },
-    {
-      "path": "../../packages/azure/tsconfig.json"
-    }
-  ]
+  "include": ["alchemy.run.ts", "vite.config.ts", "app", "test"]
 }

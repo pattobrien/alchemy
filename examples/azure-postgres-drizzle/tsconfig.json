@@ -7,13 +7,5 @@
     "module": "Preserve",
     "moduleResolution": "Bundler",
     "target": "ESNext"
-  },
-  "references": [
-    {
-      "path": "../../packages/alchemy/tsconfig.json"
-    },
-    { "path": "../../packages/azure/tsconfig.json" },
-    { "path": "../../packages/drizzle/tsconfig.json" },
-    { "path": "../../packages/sql/tsconfig.json" }
-  ]
+  }
 }

@@ -10,11 +10,12 @@
   },
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "vp build",
     "deploy": "alchemy deploy",
     "dev": "alchemy dev",
     "destroy": "alchemy destroy",
-    "test": "bun test"
+    "test:live": "bun test",
+    "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
     "@alchemy.run/azure": "workspace:*",
@@ -30,7 +31,8 @@
     "@effect/platform-node": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "tailwindcss": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=22"
