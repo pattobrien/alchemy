@@ -1,8 +1,8 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Arr from "effect/Array";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
+import * as Domain from "../../src/index.ts";
 
 export class Published extends Domain.Event("Published", {}) {}
 export class Discarded extends Domain.Event("Discarded", {}) {}

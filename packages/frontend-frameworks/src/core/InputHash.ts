@@ -280,7 +280,11 @@ export const hashInput = Effect.fn(function* (params: {
   readonly workspaces: Iterable<string>;
   /** Files hashed whatever `memo` says, absolute or relative to the root. */
   readonly files?: ReadonlyArray<string> | undefined;
-}) {
+}): Effect.fn.Return<
+  { hash: string; workspaces: string[] | undefined },
+  PlatformError,
+  FileSystem.FileSystem | Path.Path
+> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   // Dependency trees, VCS metadata, alchemy's state and the framework's own

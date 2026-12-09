@@ -29,11 +29,31 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./ignore": "./src/ignore.ts",
-    "./ignore-rules": "./src/ignore-rules.ts",
-    "./register-oxc": "./src/loader/register.ts",
-    "./watch-import": "./src/watch/import-watcher.ts",
-    "./watch-import-bun": "./src/watch/bun-import-tracker.ts"
+    "./ignore": {
+      "types": "./lib/ignore.d.ts",
+      "bun": "./src/ignore.ts",
+      "default": "./lib/ignore.js"
+    },
+    "./ignore-rules": {
+      "types": "./lib/ignore-rules.d.ts",
+      "bun": "./src/ignore-rules.ts",
+      "default": "./lib/ignore-rules.js"
+    },
+    "./register-oxc": {
+      "types": "./lib/loader/register.d.ts",
+      "bun": "./src/loader/register.ts",
+      "default": "./lib/loader/register.js"
+    },
+    "./watch-import": {
+      "types": "./lib/watch/import-watcher.d.ts",
+      "bun": "./src/watch/import-watcher.ts",
+      "default": "./lib/watch/import-watcher.js"
+    },
+    "./watch-import-bun": {
+      "types": "./lib/watch/bun-import-tracker.d.ts",
+      "bun": "./src/watch/bun-import-tracker.ts",
+      "default": "./lib/watch/bun-import-tracker.js"
+    }
   },
   "publishConfig": {
     "exports": {
@@ -66,18 +86,19 @@
     "access": "public"
   },
   "scripts": {
-    "build": "pnpm -r --filter \"{.}...\" run build:package",
-    "build:package": "node scripts/build.ts",
-    "test": "bun test ./test"
+    "dev": "vp pack --watch",
+    "test": "vp test && bun test ./test/watch-import-bun.test.ts"
   },
   "dependencies": {
     "chokidar": "catalog:",
     "rolldown": "catalog:"
   },
   "devDependencies": {
+    "@alchemy.run/vite-configs": "workspace:*",
     "@types/bun": "catalog:",
     "effect": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
   },
   "peerDependencies": {
     "effect": "catalog:"

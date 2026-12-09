@@ -1,7 +1,7 @@
 import { expect, it } from "@alchemy.run/test";
+import { plainCliFormatter } from "alchemy/Cli/PlainCliFormatter";
 import * as Context from "effect/Context";
 import * as Option from "effect/Option";
-import { plainCliFormatter } from "@/Cli/PlainCliFormatter.ts";
 
 it(
   "compacts enum flag types and bounds every line",

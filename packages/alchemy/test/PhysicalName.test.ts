@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { createPhysicalName } from "alchemy/PhysicalName";
+import { ResourceContext } from "alchemy/ResourceContext";
+import { Stack, type StackSpec } from "alchemy/Stack";
+import { Stage } from "alchemy/Stage";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { createPhysicalName } from "@/PhysicalName.ts";
-import { ResourceContext } from "@/ResourceContext.ts";
-import { Stack, type StackSpec } from "@/Stack.ts";
-import { Stage } from "@/Stage.ts";
 import { resourceContext } from "./Util/ResourceContext.ts";
 
 type StackShape = Omit<StackSpec, "output">;

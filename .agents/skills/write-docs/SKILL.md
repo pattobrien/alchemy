@@ -59,7 +59,7 @@ from JSDoc (see AGENTS.md "Documentation Generation").
    with the page's own names and values. If no component fits, build one in
    `website/src/components/diagrams/` in the shared style, try it on its best
    page, and show the user before using it elsewhere.
-8. **Build, look, push.** Run `pnpm run build` in `website/` (it regenerates
+8. **Build, look, push.** Run `vp run build` in `website/` (it renders
    llms and the reference). Check every changed Tree with
    `scripts/tree-check.mjs` at both widths, put every new or changed diagram
    on one sheet with `scripts/diagram-sheet.py` and read it, screenshot whole pages with

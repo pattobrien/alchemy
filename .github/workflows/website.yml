@@ -92,9 +92,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Checkout distilled
-        run: git submodule update --init --depth=1 --checkout -- submodules/distilled
-
       # Mint a token for the alchemy-version-bot GitHub App so the PR
       # preview comment (created via GitHub.Comment in alchemy.run.ts)
       # posts under the bot's identity instead of `github-actions[bot]`.
@@ -134,8 +131,8 @@ jobs:
             website-astro-full-${{ runner.os }}-${{ github.event.pull_request.number || 'main' }}-
             website-astro-full-${{ runner.os }}-main-
 
-      - name: Setup pnpm, Node.js, Bun and install dependencies
-        uses: ./.github/actions/setup-pnpm
+      - name: Setup the toolchain and install dependencies
+        uses: ./.github/actions/setup
 
       # Docs on main.alchemy.run and PR previews install this commit's preview
       # packages; production keeps npm (see website/plugins/preview-install.ts).

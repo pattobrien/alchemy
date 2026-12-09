@@ -1,4 +1,3 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as BigInts from "effect/BigInt";
@@ -48,6 +47,7 @@ import * as Sink from "effect/Sink";
 import * as Stream from "effect/Stream";
 import * as String from "effect/String";
 import * as UndefinedOr from "effect/UndefinedOr";
+import * as Domain from "../../src/index.ts";
 
 // The rest of what the prover reads of the library, each run on what a
 // command gives, as `Workbench` does for the first part.

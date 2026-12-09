@@ -1,6 +1,6 @@
+import * as Output from "alchemy/Output";
+import type { Resource } from "alchemy/Resource";
 import * as Redacted from "effect/Redacted";
-import * as Output from "@/Output.ts";
-import type { Resource } from "@/Resource.ts";
 
 // `evaluate` returns a Redacted by identity, as a leaf, so its Output must
 // stay opaque. Before `Redacted` joined the leaf checks in `ToOutput` and

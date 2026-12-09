@@ -1,11 +1,11 @@
+import { BetterAuth } from "@alchemy.run/better-auth";
+import { CloudflareHyperdrive } from "@alchemy.run/better-auth/CloudflareHyperdrive";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Neon from "@alchemy.run/neon";
 import * as Effect from "effect/Effect";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
-import { CloudflareHyperdrive } from "../../../src/CloudflareHyperdrive.ts";
-import { BetterAuth } from "../../../src/index.ts";
 
 export const HdProject = Neon.Project("BetterAuthHdPg");
 

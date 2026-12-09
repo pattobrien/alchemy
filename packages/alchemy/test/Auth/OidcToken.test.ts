@@ -1,10 +1,10 @@
 import { createServer, type Server } from "node:http";
 import { expect, it } from "@alchemy.run/test";
+import { AuthError } from "alchemy/Auth/AuthProvider";
+import { detectOidcToken } from "alchemy/Auth/OidcToken";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { AuthError } from "@/Auth/AuthProvider.ts";
-import { detectOidcToken } from "@/Auth/OidcToken.ts";
 
 const listening = (status: number) =>
   Effect.acquireRelease(

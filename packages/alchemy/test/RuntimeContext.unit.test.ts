@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@alchemy.run/test";
+import { packEnvValue, unpackEnvValue } from "alchemy/RuntimeContext";
 import * as Redacted from "effect/Redacted";
-import { packEnvValue, unpackEnvValue } from "@/RuntimeContext.ts";
 
 describe("unpackEnvValue compatibility", { tags: ["unit", "local"] }, () => {
   it("returns obvious non-JSON strings unchanged without attempting JSON.parse", () => {

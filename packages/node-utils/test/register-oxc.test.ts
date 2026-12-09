@@ -1,4 +1,3 @@
-import { afterEach, describe, expect, it } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -13,6 +12,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 
 const temporaryDirectories: string[] = [];
 
@@ -108,7 +108,8 @@ const makeProject = () => {
   return root;
 };
 
-const srcUrl = (file: string) => pathToFileURL(path.resolve(import.meta.dir, "../src", file)).href;
+const srcUrl = (file: string) =>
+  pathToFileURL(path.resolve(import.meta.dirname, "../src", file)).href;
 const registerUrl = srcUrl("loader/register.ts");
 
 const runNode = (
@@ -201,7 +202,7 @@ describe("registerOxc", () => {
       const result = runNode(root, script, { ALCHEMY_TRANSFORM_CACHE: cache }, ["--inspect=0"]);
       expect(result.status, result.stderr).toBe(0);
       const sourceMapUrl = result.stdout.trim();
-      expect(sourceMapUrl).toStartWith("data:application/json;base64,");
+      expect(sourceMapUrl).toMatch(/^data:application\/json;base64,/);
       const map = JSON.parse(Buffer.from(sourceMapUrl.split(",")[1]!, "base64").toString("utf8"));
       expect(map.sources).toEqual([pathToFileURL(path.join(root, "src/sub.ts")).href]);
       expect(map.sourcesContent).toEqual([readFileSync(path.join(root, "src/sub.ts"), "utf8")]);

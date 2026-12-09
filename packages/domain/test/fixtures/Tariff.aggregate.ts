@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 import { Approval, Rate, Till } from "./tariff.ts";
 
 export class Priced extends Domain.Event("Priced", { label: Schema.String }) {}

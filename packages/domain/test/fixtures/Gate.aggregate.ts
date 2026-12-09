@@ -1,6 +1,6 @@
-import * as Domain from "@alchemy.run/domain";
 import * as Predicate from "effect/Predicate";
 import * as Schema from "effect/Schema";
+import * as Domain from "../../src/index.ts";
 
 // A tagged union's own helpers: `guards`, `isAnyOf`, `match` and `matchOrElse`.
 const Status = Schema.TaggedUnion({

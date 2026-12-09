@@ -1,12 +1,12 @@
 import { expect, layer } from "@alchemy.run/test";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as Bundle from "alchemy/Bundle/Bundle";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Stream from "effect/Stream";
 import type * as rolldown from "rolldown";
-import * as Bundle from "@/Bundle/Bundle";
 
 /** Where a package manager keeps its one copy of the fixture's dependency. */
 const storeDirectory = {

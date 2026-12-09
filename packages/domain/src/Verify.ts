@@ -380,12 +380,14 @@ export interface Report {
 type Requirements = FileSystem.FileSystem | Path.Path;
 
 /** The files in the call stack that are not this package's, nearest first. */
-const callers = (stack: string | undefined, own: string): ReadonlyArray<string> => {
+const callers = (stack: string | undefined): ReadonlyArray<string> => {
+  let own: string | undefined;
   const files: Array<string> = [];
   for (const line of (stack ?? "").split("\n").slice(1)) {
     const match = /((?:file:\/\/)?\/[^\s():]+\.[cm]?[jt]sx?)(?:\?[^\s():]*)?:\d+:\d+/.exec(line);
     if (!match) continue;
     const file = match[1]!.startsWith("file://") ? decodeURI(match[1]!.slice(7)) : match[1]!;
+    own ??= file.slice(0, file.lastIndexOf("/") + 1);
     if (file.startsWith(own) || file.includes("/node_modules/")) continue;
     if (!files.includes(file)) files.push(file);
   }
@@ -458,12 +460,6 @@ const implementedBy = Effect.fn(function* (story: Options["story"]) {
   );
   return read();
 });
-
-const OWN = (() => {
-  const url = import.meta.url;
-  const file = url.startsWith("file://") ? decodeURI(url.slice(7)) : url;
-  return file.slice(0, file.lastIndexOf("/") + 1);
-})();
 
 const ASSUMPTIONS = [
   "whole numbers are exact: a number stays within ±2^53, and a bigint has no limit",
@@ -690,7 +686,7 @@ export const report = (
   options: Options,
 ): Effect.Effect<Report, VerifyError, Requirements> => {
   // The call stack is read here, while the test that calls is still on it.
-  const from = callers(new Error("caller").stack, OWN);
+  const from = callers(new Error("caller").stack);
   return Effect.gen(function* () {
     const source = options.source ?? (yield* locate(model.modelName, "Model", from));
     const reading: Prove.Reading = { opaque: options.opaque };
@@ -1013,7 +1009,7 @@ export const aggregate = (
   options: AggregateOptions = {},
 ): Effect.Effect<AggregateReport, VerifyError | AggregateNotVerified, Requirements> => {
   // The call stack is read here, while the test that calls is still on it.
-  const from = callers(new Error("caller").stack, OWN);
+  const from = callers(new Error("caller").stack);
   return Effect.gen(function* () {
     const source = options.source ?? (yield* locate(target.aggregateName, "Aggregate", from));
     const failed = (error: { readonly message: string }) =>

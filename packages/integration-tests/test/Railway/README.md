@@ -23,7 +23,7 @@ physical-name suffix rules; `graphqltest` is a valid suffix.
 timeout -k 5 240 doppler run --project alchemy-v2 --config dev -- \
   env ALCHEMY_TEST_STAGE=test_graphql_f9c5 \
   RAILWAY_TEST_PROJECT_NAME=alchsuite-graphqltest \
-  pnpm test test/Railway/Postgres.test.ts \
+  vp run @alchemy.run/integration-tests#test test/Railway/Postgres.test.ts \
     --profile testing --retry 0 --concurrency 1
 ```
 
@@ -80,11 +80,11 @@ regression covers this without opening a network connection.
 bun test submodules/distilled/packages/core/src/graphql.test.ts \
   submodules/distilled/packages/core/src/codegen/graphql-client.test.ts \
   submodules/distilled/packages/railway/test/graphql.test.ts
-pnpm exec tsrs -b
-timeout -k 5 240 pnpm test test/SQL/PostgresTls.test.ts --profile testing
-timeout -k 5 60 pnpm test test/Railway/GraphQL.local.test.ts --retry 0 --sequential
-pnpm docs:gen
-pnpm docs:check-jsdoc
+vp run typecheck
+timeout -k 5 240 vp run @alchemy.run/integration-tests#test test/SQL/PostgresTls.test.ts --profile testing
+timeout -k 5 60 vp run @alchemy.run/integration-tests#test test/Railway/GraphQL.local.test.ts --retry 0 --sequential
+vp run website#build
+vp lint -c vite.lint-plugins.config.ts
 ```
 
 The GraphQL suites cover selected result/error types, aliases, fragments,
@@ -109,7 +109,7 @@ API. The complete Railway directory was then selected in one invocation:
 timeout -k 5 240 doppler run --project alchemy-v2 --config dev -- \
   env ALCHEMY_TEST_STAGE=test_graphql_whole \
   RAILWAY_TEST_PROJECT_NAME=alchsuite-graphqlwhole \
-  pnpm test test/Railway --profile testing --retry 0 --concurrency 8 --sequential
+  vp run @alchemy.run/integration-tests#test test/Railway --profile testing --retry 0 --concurrency 8 --sequential
 ```
 
 The runner collected 55 files / 85 tests. At the 240-second deadline it had

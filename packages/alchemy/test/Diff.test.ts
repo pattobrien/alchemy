@@ -1,18 +1,18 @@
 import { describe, expect, test } from "@alchemy.run/test";
-import * as ByteSize from "effect/ByteSize";
-import * as Context from "effect/Context";
-import * as Duration from "effect/Duration";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import * as Redacted from "effect/Redacted";
 import {
   deepEqual,
   hasUnresolvedInputs,
   havePropsChanged,
   stripEffects,
   stripUnresolved,
-} from "@/Diff";
-import * as Output from "@/Output";
+} from "alchemy/Diff";
+import * as Output from "alchemy/Output";
+import * as ByteSize from "effect/ByteSize";
+import * as Context from "effect/Context";
+import * as Duration from "effect/Duration";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import * as Redacted from "effect/Redacted";
 
 describe("Diff", { tags: ["unit", "local"] }, () => {
   describe("havePropsChanged with Redacted values", () => {
