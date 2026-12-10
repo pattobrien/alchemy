@@ -85,6 +85,7 @@ const program = Effect.gen(function* () {
         PRISMA_API_TOKEN: "alchemy-fake-local-prisma-token",
         RAILWAY_API_TOKEN: "alchemy-fake-local-railway-token",
         STRIPE_API_KEY: "sk_test_alchemy_fake_local",
+        POLAR_ACCESS_TOKEN: "polar_oat_alchemy_fake_local",
       },
     }),
   );

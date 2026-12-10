@@ -41,6 +41,7 @@ import neon from "./packages/neon/oxlint.config.ts";
 import opencode from "./packages/opencode/oxlint.config.ts";
 import pi from "./packages/pi/oxlint.config.ts";
 import planetscale from "./packages/planetscale/oxlint.config.ts";
+import polar from "./packages/polar/oxlint.config.ts";
 import prisma from "./packages/prisma/oxlint.config.ts";
 import railway from "./packages/railway/oxlint.config.ts";
 import redis from "./packages/redis/oxlint.config.ts";
@@ -124,6 +125,7 @@ export const overrides: OxlintOverride[] = [
   ...opencode,
   ...pi,
   ...planetscale,
+  ...polar,
   ...prisma,
   ...railway,
   ...redis,

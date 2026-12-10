@@ -7,6 +7,7 @@ import * as Provider from "alchemy/Provider";
 import type * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import type * as Path from "effect/Path";
+import { ActionsPermissions, ActionsPermissionsProvider } from "./ActionsPermissions.ts";
 import { App, AppProvider } from "./App.ts";
 import { AppInstallation, AppInstallationProvider } from "./AppInstallation.ts";
 import { type GitHubAuthOptions, makeGitHubAuth } from "./AuthProvider.ts";
@@ -14,19 +15,35 @@ import { BranchProtection, BranchProtectionProvider } from "./BranchProtection.t
 import * as Browser from "./Browser.ts";
 import { Collaborator, CollaboratorProvider } from "./Collaborator.ts";
 import { Comment, CommentProvider } from "./Comment.ts";
+import { CopilotCodeReview, CopilotCodeReviewProvider } from "./CopilotCodeReview.ts";
 import * as Credentials from "./Credentials.ts";
 import { DependabotSecret, DependabotSecretProvider } from "./DependabotSecret.ts";
+import { DeployKey, DeployKeyProvider } from "./DeployKey.ts";
 import { Environment, EnvironmentProvider } from "./Environment.ts";
 import { Issue, IssueProvider } from "./Issue.ts";
 import { Label, LabelProvider } from "./Label.ts";
 import { Milestone, MilestoneProvider } from "./Milestone.ts";
+import {
+  OrganizationDependabotSecret,
+  OrganizationDependabotSecretProvider,
+} from "./OrganizationDependabotSecret.ts";
+import {
+  OrganizationMembership,
+  OrganizationMembershipProvider,
+} from "./OrganizationMembership.ts";
+import { OrganizationRuleset, OrganizationRulesetProvider } from "./OrganizationRuleset.ts";
+import { OrganizationSecret, OrganizationSecretProvider } from "./OrganizationSecret.ts";
+import { OrganizationVariable, OrganizationVariableProvider } from "./OrganizationVariable.ts";
+import { Pages, PagesProvider } from "./Pages.ts";
 import { PersonalAccessToken, PersonalAccessTokenProvider } from "./PersonalAccessToken.ts";
 import { PullRequest, PullRequestProvider } from "./PullRequest.ts";
 import { Release, ReleaseProvider } from "./Release.ts";
 import { Repository, RepositoryProvider } from "./Repository.ts";
 import { Ruleset, RulesetProvider } from "./Ruleset.ts";
 import { Secret, SecretProvider } from "./Secret.ts";
+import { Team, TeamProvider } from "./Team.ts";
 import { TeamAccess, TeamAccessProvider } from "./TeamAccess.ts";
+import { TeamMembership, TeamMembershipProvider } from "./TeamMembership.ts";
 import { Variable, VariableProvider } from "./Variable.ts";
 import { Webhook, WebhookProvider } from "./Webhook.ts";
 import { WikiPage, WikiPageProvider } from "./WikiPage.ts";
@@ -91,21 +108,32 @@ export const providers = (options?: ProvidersOptions) =>
     Provider.collection([
       App,
       AppInstallation,
+      ActionsPermissions,
       BranchProtection,
       Collaborator,
       Comment,
       DependabotSecret,
+      DeployKey,
       Environment,
       Label,
       Milestone,
+      OrganizationDependabotSecret,
+      OrganizationSecret,
+      OrganizationVariable,
       Issue,
+      Pages,
       PersonalAccessToken,
       PullRequest,
       Release,
       Repository,
       Ruleset,
+      OrganizationRuleset,
+      CopilotCodeReview,
       Secret,
+      Team,
       TeamAccess,
+      TeamMembership,
+      OrganizationMembership,
       Variable,
       Webhook,
       WikiPage,
@@ -115,21 +143,32 @@ export const providers = (options?: ProvidersOptions) =>
       Layer.mergeAll(
         AppProvider(),
         AppInstallationProvider(),
+        ActionsPermissionsProvider(),
         BranchProtectionProvider(),
         CollaboratorProvider(),
         CommentProvider(),
         DependabotSecretProvider(),
+        DeployKeyProvider(),
         EnvironmentProvider(),
         LabelProvider(),
         MilestoneProvider(),
+        OrganizationDependabotSecretProvider(),
+        OrganizationSecretProvider(),
+        OrganizationVariableProvider(),
         IssueProvider(),
+        PagesProvider(),
         PersonalAccessTokenProvider(),
         PullRequestProvider(),
         ReleaseProvider(),
         RepositoryProvider(),
         RulesetProvider(),
+        OrganizationRulesetProvider(),
+        CopilotCodeReviewProvider(),
         SecretProvider(),
+        TeamProvider(),
         TeamAccessProvider(),
+        TeamMembershipProvider(),
+        OrganizationMembershipProvider(),
         VariableProvider(),
         WebhookProvider(),
         WikiPageProvider(),
