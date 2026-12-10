@@ -81,6 +81,7 @@ versioning:
         "@alchemy.run/pi",
         "@alchemy.run/pkg",
         "@alchemy.run/planetscale",
+        "@alchemy.run/polar",
         "@alchemy.run/prisma",
         "@alchemy.run/railway",
         "@alchemy.run/redis",
