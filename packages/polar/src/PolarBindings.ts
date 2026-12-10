@@ -42,10 +42,10 @@ export interface PolarAccess {
 const deployerCredentials = Effect.flatten(Credentials).pipe(Effect.orDie);
 
 const accessToken = Output.fromEffect(
-  Effect.map(deployerCredentials, (credentials) => credentials.apiKey),
+  deployerCredentials.pipe(Effect.map((credentials) => credentials.apiKey)),
 );
 const apiBaseUrl = Output.fromEffect(
-  Effect.map(deployerCredentials, (credentials) => credentials.apiBaseUrl),
+  deployerCredentials.pipe(Effect.map((credentials) => credentials.apiBaseUrl)),
 );
 
 /**
