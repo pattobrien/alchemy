@@ -48,6 +48,12 @@ export interface RunOptions {
    */
   readonly paths: ReadonlyArray<string>;
   /**
+   * Roots to run when no positional argument is given (`--default-path`).
+   * Defaults to `test`. Any positional argument, path or filter, puts the
+   * whole `test` directory back in scope.
+   */
+  readonly defaultPaths?: ReadonlyArray<string> | undefined;
+  /**
    * Exclusion filters (`--exclude`). Existing files/directories exclude by
    * path prefix; anything else is a case-insensitive substring exclusion on
    * test file paths. A positional root explicitly given inside an excluded
@@ -204,7 +210,10 @@ export const discover = Effect.fn(function* (options: RunOptions) {
   // make `alchemy-test test/Railway/Foo.test.ts` silently run nothing.
   const explicitRoots = [...roots];
   if (roots.length === 0) {
-    roots.push(path.resolve(options.root, "test"));
+    const defaults = options.paths.length === 0 ? (options.defaultPaths ?? []) : [];
+    roots.push(
+      ...(defaults.length === 0 ? ["test"] : defaults).map((p) => path.resolve(options.root, p)),
+    );
   }
 
   // Excludes mirror positional semantics: existing paths exclude by prefix,

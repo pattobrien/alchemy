@@ -172,7 +172,9 @@ describe("color levels", { tags: ["unit", "local"] }, () => {
   it("downsamples to the detected level when colors aren't set explicitly", () => {
     const forced = process.env.FORCE_COLOR;
     const colorTerm = process.env.COLORTERM;
+    const term = process.env.TERM;
     process.env.FORCE_COLOR = "1";
+    process.env.TERM = "dumb";
     delete process.env.COLORTERM;
     try {
       const line = prettyLine({
@@ -192,6 +194,8 @@ describe("color levels", { tags: ["unit", "local"] }, () => {
       if (forced === undefined) delete process.env.FORCE_COLOR;
       else process.env.FORCE_COLOR = forced;
       if (colorTerm !== undefined) process.env.COLORTERM = colorTerm;
+      if (term === undefined) delete process.env.TERM;
+      else process.env.TERM = term;
     }
   });
 });

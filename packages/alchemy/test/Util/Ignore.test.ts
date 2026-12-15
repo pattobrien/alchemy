@@ -535,40 +535,42 @@ layer(NodeServices.layer)("Ignore rules match the real tools", (it) => {
     );
   }
 
-  for (const testCase of dockerignoreCases) {
-    it.effect(
-      `docker: ${testCase.name}`,
-      () =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
-          const scratch = yield* fs.makeTempDirectoryScoped({ prefix: "alchemy-ignore-docker-" });
-          const context = path.join(scratch, "context");
-          const out = path.join(scratch, "out");
-          yield* materialize(context, testCase.tree);
-          yield* fs.writeFileString(path.join(context, ".dockerignore"), testCase.ignore);
-          // Outside the context so the Dockerfile itself is not part of it.
-          const dockerfile = path.join(scratch, "Containerfile");
-          yield* fs.writeFileString(dockerfile, "FROM scratch\nCOPY . /\n");
-          yield* run(
-            "docker",
-            [
-              "buildx",
-              "build",
-              "-q",
-              "-f",
-              dockerfile,
-              "--output",
-              `type=local,dest=${out}`,
-              context,
-            ],
-            scratch,
-          );
-          expect(yield* ours(context, testCase.ignore, "dockerignore")).toEqual(
-            yield* listFiles(out),
-          );
-        }),
-      { tags: ["provider:docker", "local"], timeout: 60_000 },
-    );
-  }
+  describe.concurrent("docker", () => {
+    for (const testCase of dockerignoreCases) {
+      it.effect(
+        testCase.name,
+        () =>
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            const path = yield* Path.Path;
+            const scratch = yield* fs.makeTempDirectoryScoped({ prefix: "alchemy-ignore-docker-" });
+            const context = path.join(scratch, "context");
+            const out = path.join(scratch, "out");
+            yield* materialize(context, testCase.tree);
+            yield* fs.writeFileString(path.join(context, ".dockerignore"), testCase.ignore);
+            // Outside the context so the Dockerfile itself is not part of it.
+            const dockerfile = path.join(scratch, "Containerfile");
+            yield* fs.writeFileString(dockerfile, "FROM scratch\nCOPY . /\n");
+            yield* run(
+              "docker",
+              [
+                "buildx",
+                "build",
+                "-q",
+                "-f",
+                dockerfile,
+                "--output",
+                `type=local,dest=${out}`,
+                context,
+              ],
+              scratch,
+            );
+            expect(yield* ours(context, testCase.ignore, "dockerignore")).toEqual(
+              yield* listFiles(out),
+            );
+          }),
+        { tags: ["provider:docker", "local"], timeout: 60_000 },
+      );
+    }
+  });
 });
