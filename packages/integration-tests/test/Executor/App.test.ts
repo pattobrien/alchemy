@@ -10,6 +10,8 @@ const { test } = Test.make({ providers: Executor.providers() });
 
 const v1 = new URL("fixtures/greeter.app.ts", import.meta.url).href;
 const v2 = new URL("fixtures/greeter-v2.app.ts", import.meta.url).href;
+const apps2 = new URL("fixtures/greeter-apps2/", import.meta.url).href;
+const apps2Changed = new URL("fixtures/greeter-apps2-changed/", import.meta.url).href;
 
 const organization = ExecutorApi.getContext({}).pipe(Effect.map((context) => context.organization));
 
@@ -30,16 +32,31 @@ const versionCount = (appId: string) =>
     return versions.length;
   });
 
-const deployedFiles = (appId: string) =>
+const deployedFiles = (appId: string, deployment?: string) =>
   Effect.gen(function* () {
     const org = yield* organization;
     const source = yield* ExecutorApi.getAppSource({
       organization: org,
       app: appId,
+      ...(deployment === undefined ? {} : { deployment }),
+    });
+    const inline = new Map<string, string>();
+    for (const file of source.files) {
+      if (!("content" in file)) continue;
+      inline.set(
+        file.path,
+        "encoding" in file ? Buffer.from(file.content, "base64").toString("utf8") : file.content,
+      );
+    }
+    if (inline.size === source.files.length) return Object.fromEntries(inline);
+    const display = yield* ExecutorApi.getAppSourceDisplay({
+      organization: org,
+      app: appId,
+      ...(deployment === undefined ? {} : { deployment }),
     });
     return Object.fromEntries(
-      source.files.flatMap((file) =>
-        "content" in file && !("encoding" in file) ? [[file.path, file.content]] : [],
+      display.files.flatMap((file) =>
+        file.content === undefined ? [] : [[file.path, file.content]],
       ),
     );
   });
@@ -48,6 +65,9 @@ const allNoop = (plan: { resources: Record<string, { action: string }> }) =>
   Object.values(plan.resources).every((node) => node.action === "noop");
 
 const greeter = (main: string, name: string) => Executor.App("Greeter", { main, name });
+const apps2App = (directory: string, name: string) =>
+  Executor.App("GreeterApps2", { directory, name });
+const formatChange = (name: string) => Executor.App("Greeter", { directory: apps2, name });
 
 test.provider(
   "deploys an app, skips an unchanged redeploy, deploys changed source and deletes it",
@@ -173,15 +193,96 @@ test.provider(
       const org = yield* organization;
       yield* ExecutorApi.deleteApp({ organization: org, app: deployed.appId });
 
-      const forbidden = yield* ExecutorApi.deleteApp({
+      const notFound = yield* ExecutorApi.deleteApp({
         organization: org,
         app: deployed.appId,
       }).pipe(Effect.flip);
-      expect(forbidden._tag).toBe("OrganizationForbidden");
+      expect(notFound._tag).toBe("AppNotFound");
 
       yield* stack.destroy();
       const deleted = yield* liveApp(name);
       expect(deleted).toBeUndefined();
+    }),
+  { tags: ["live"], timeout: 120_000 },
+);
+
+test.provider(
+  "deploys an apps 2 app as source, skips an unchanged redeploy, updates source and deletes it",
+  (stack) =>
+    Effect.gen(function* () {
+      const name = "alchemy-it-greeter-apps2";
+      yield* stack.destroy();
+
+      const first = yield* stack.deploy(apps2App(apps2, name));
+      expect(first.name).toBe(name);
+      expect(first.version).not.toBeNull();
+      const created = yield* liveApp(name);
+      expect(created?.activeVersion).toBeNull();
+      expect(created?.hostDeployment).toBe(first.version);
+      expect(Object.keys(created?.requirements.accounts ?? {})).toEqual([]);
+
+      const files = yield* deployedFiles(first.appId, first.version ?? undefined);
+      expect(Object.keys(files).sort()).toEqual([
+        "greeting.ts",
+        "index.ts",
+        "package.json",
+        "src/format.ts",
+      ]);
+      expect(JSON.parse(files["package.json"] ?? "")).toEqual({
+        name: "greeter-apps2",
+        private: true,
+        type: "module",
+        dependencies: { apps: "2.0.0-next.4", effect: "4.1.6" },
+      });
+      expect(files["index.ts"]).toContain('from "apps"');
+      expect(files["src/format.ts"]).toContain("hello ${name}");
+
+      const plan = yield* stack.plan(apps2App(apps2, name));
+      expect(allNoop(plan)).toBe(true);
+      const unchanged = yield* stack.deploy(apps2App(apps2, name));
+      expect(unchanged.appId).toBe(first.appId);
+      expect(unchanged.version).toBe(first.version);
+      const still = yield* liveApp(name);
+      expect(still?.hostDeployment).toBe(first.version);
+
+      const changed = yield* stack.deploy(apps2App(apps2Changed, name));
+      expect(changed.appId).toBe(first.appId);
+      expect(changed.version).not.toBe(first.version);
+      const redeployed = yield* liveApp(name);
+      expect(redeployed?.hostDeployment).toBe(changed.version);
+      const changedFiles = yield* deployedFiles(first.appId, changed.version ?? undefined);
+      expect(changedFiles["src/format.ts"]).toContain("hello again");
+
+      const planAfterChange = yield* stack.plan(apps2App(apps2Changed, name));
+      expect(allNoop(planAfterChange)).toBe(true);
+
+      yield* stack.destroy();
+      const deleted = yield* liveApp(name);
+      expect(deleted).toBeUndefined();
+    }),
+  { tags: ["live"], timeout: 120_000 },
+);
+
+test.provider(
+  "replaces a current-format app when its source changes to an apps 2 directory",
+  (stack) =>
+    Effect.gen(function* () {
+      const name = "alchemy-it-format-change";
+      yield* stack.destroy();
+      const before = yield* stack.deploy(greeter(v1, name));
+      expect(before.version).not.toBeNull();
+      expect((yield* liveApp(name))?.activeVersion).toBe(before.version);
+
+      const after = yield* stack.deploy(formatChange(name));
+      expect(after.appId).not.toBe(before.appId);
+      expect(after.version).not.toBeNull();
+      const live = yield* liveApp(name);
+      expect(live?.id).toBe(after.appId);
+      expect(live?.activeVersion).toBeNull();
+      expect(live?.hostDeployment).toBe(after.version);
+
+      yield* stack.destroy();
+      expect(yield* liveApp(name)).toBeUndefined();
     }),
   { tags: ["live"], timeout: 120_000 },
 );
