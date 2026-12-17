@@ -86,7 +86,11 @@
     "test/Cloudflare/Website/effect-ui-worker",
     // Written against a released alchemy, which the roll-forward test
     // installs into its own project; this workspace no longer has its API.
-    "test/Cloudflare/Domain/fixtures/scheduled-upgrade/released"
+    "test/Cloudflare/Domain/fixtures/scheduled-upgrade/released",
+    // Apps 2 fixtures typecheck against apps 2.0.0-next.4 and effect 4.1.6,
+    // which Executor's app host installs, not this workspace's apps.
+    "test/Executor/fixtures/greeter-apps2",
+    "test/Executor/fixtures/greeter-apps2-changed"
   ],
   "compilerOptions": {
     "noEmit": true,

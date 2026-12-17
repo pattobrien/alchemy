@@ -20,13 +20,17 @@ export const makeApps = Effect.gen(function* () {
     remove: (appId: string) =>
       Effect.gen(function* () {
         const org = yield* organization;
-        yield* deleteApp({ organization: org, app: appId }).pipe(
-          Effect.catchTag("OrganizationForbidden", (forbidden) =>
-            getAppAuthoring({ organization: org, app: appId }).pipe(
-              Effect.flatMap(() => Effect.fail(forbidden)),
-              Effect.catchTag("AppNotFound", () => Effect.void),
-            ),
-          ),
+        const failure = yield* deleteApp({ organization: org, app: appId }).pipe(
+          Effect.match({
+            onSuccess: () => undefined,
+            onFailure: (error) => error,
+          }),
+        );
+        if (failure === undefined || failure._tag === "AppNotFound") return;
+        if (failure._tag !== "OrganizationForbidden") return yield* failure;
+        yield* getAppAuthoring({ organization: org, app: appId }).pipe(
+          Effect.flatMap(() => Effect.fail(failure)),
+          Effect.catchTag("AppNotFound", () => Effect.void),
         );
       }),
     observe: (appId: string | undefined, name: string) =>
