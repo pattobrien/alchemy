@@ -94,6 +94,27 @@ describe("Domain decision", { tags: ["unit", "local"] }, () => {
     }).pipe(Effect.provide(hosted)),
   );
 
+  it.effect("a command id sent again with another input fails with CommandIdReused", () =>
+    Effect.gen(function* () {
+      const accounts = yield* funded;
+      const transfer = yield* Transfer;
+      const first = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }), {
+        commandId: "t-1",
+      });
+      expect(
+        yield* transfer.send(new TransferMoney({ amount: 30, to: b, from: a }), {
+          commandId: "t-1",
+        }),
+      ).toEqual(first);
+      const reused = yield* Effect.flip(
+        transfer.send(new TransferMoney({ from: a, to: b, amount: 50 }), { commandId: "t-1" }),
+      );
+      expect(reused).toMatchObject({ _tag: "CommandIdReused", commandId: "t-1" });
+      expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+      expect(yield* accounts.get(b)).toEqual({ balance: 30 });
+    }).pipe(Effect.provide(hosted)),
+  );
+
   it.live("its events reach views like any other", () =>
     Effect.gen(function* () {
       yield* funded;

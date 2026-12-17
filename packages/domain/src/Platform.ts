@@ -410,17 +410,21 @@ export const resultRow = (result: StoredResult): StoredResultRow => {
 export const resultOfRow = (row: StoredResultRow): StoredResult =>
   "_tag" in row ? row : storedResult(row.v, row.n, row.r ?? null, row.f && base64UrlToHex(row.f));
 
+const fingerprintDiffers = (
+  stored: { readonly fingerprint?: string },
+  meta: Aggregate.SendMeta,
+): boolean =>
+  stored.fingerprint !== undefined &&
+  meta.fingerprint !== undefined &&
+  stored.fingerprint !== meta.fingerprint;
+
 /**
  * Whether a send reuses the id of a stored result with another command:
  * both have a fingerprint, and they differ. A rejection is decided again on
  * a resend, so it never counts.
  */
 export const reusedBy = (result: StoredResult, meta: Aggregate.SendMeta): boolean =>
-  result._tag === "Accepted" &&
-  "stored" in result &&
-  result.stored.fingerprint !== undefined &&
-  meta.fingerprint !== undefined &&
-  result.stored.fingerprint !== meta.fingerprint;
+  result._tag === "Accepted" && "stored" in result && fingerprintDiffers(result.stored, meta);
 
 /**
  * A stored result as `send` answers it: its events are the rows of `events`
@@ -707,8 +711,23 @@ export interface DecisionReceiptJson {
  * A decision's receipt as it is stored: where its events are, without a
  * copy of them. A history rewritten since gives the events as they are now.
  */
-export const storedDecisionReceipt = (receipt: DecisionReceiptJson): DecisionReceiptJson =>
+export const storedDecisionReceipt = (receipt: StoredDecisionReceipt): StoredDecisionReceipt =>
   receipt.at === undefined ? receipt : { ...receipt, events: [] };
+
+export interface StoredDecisionReceipt extends DecisionReceiptJson {
+  readonly fingerprint?: string;
+}
+
+export const decisionReceiptFor = (
+  receipt: DecisionReceiptJson,
+  meta: Aggregate.SendMeta,
+): StoredDecisionReceipt =>
+  meta.fingerprint === undefined ? receipt : { ...receipt, fingerprint: meta.fingerprint };
+
+export const decisionReusedBy = (
+  receipt: StoredDecisionReceipt,
+  meta: Aggregate.SendMeta,
+): boolean => fingerprintDiffers(receipt, meta);
 
 /**
  * A stored decision receipt as `send` answers it: its events read back from
@@ -780,7 +799,8 @@ export type DecideResult =
 /** Result of {@link DecisionStore.send}. */
 export type DecisionResult =
   | { readonly _tag: "Rejected"; readonly rejection: Json }
-  | { readonly _tag: "Accepted"; readonly receipt: DecisionReceiptJson };
+  | { readonly _tag: "Accepted"; readonly receipt: DecisionReceiptJson }
+  | { readonly _tag: "Reused"; readonly commandId: string };
 
 /**
  * The kernel for one decision, handed to a platform.

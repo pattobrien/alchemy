@@ -39,6 +39,7 @@ import type * as Middleware from "./Middleware.ts";
 import {
   type Accepted,
   type AggregateStore,
+  type DecisionResult,
   type DecisionStore,
   type Delivery,
   type EmittedRange,
@@ -49,6 +50,7 @@ import {
   type PolicyStore,
   type ProjectionStore,
   type Revised,
+  type SendResult,
   type StoredEvent,
   type StreamEntry,
   type StreamMeta,
@@ -1465,6 +1467,27 @@ const rewriteSettled = (
 /** Seals what waits to be sealed in an encoded command; dies when it can't. */
 type Settle = <A>(json: A) => Effect.Effect<A>;
 
+// A caller that names the id gets its input checked. Fingerprint
+// before sealing (a fresh IV per send), counting sealed values by subject.
+const fingerprinted = (
+  meta: Aggregate.SendMeta,
+  options: Aggregate.SendOptions | undefined,
+  unsealed: unknown,
+): Effect.Effect<Aggregate.SendMeta> =>
+  options?.commandId === undefined
+    ? Effect.succeed(meta)
+    : Effect.map(sha256Object(Vault.withoutSealed(unsealed) as object), (fingerprint) => ({
+        ...meta,
+        fingerprint,
+      }));
+
+const outcomeOf = (result: SendResult | DecisionResult): string =>
+  result._tag === "Accepted"
+    ? "accepted"
+    : result._tag === "Reused"
+      ? "reused"
+      : ((result.rejection as { readonly _tag?: string })._tag ?? "rejected");
+
 const aggregateClient = (
   kernel: Kernel.Kernel,
   aggregate: Aggregate.Any,
@@ -1530,26 +1553,9 @@ const aggregateClient = (
         const result = yield* Effect.gen(function* () {
           const { id, meta } = yield* metaFor(target, command, options, false);
           const unsealed = yield* kernel.encodeCommand(aggregate, command);
-          // A caller that names the id gets its input checked. Fingerprint
-          // before sealing (a fresh IV per send), counting sealed values by subject.
-          const fingerprint =
-            options?.commandId !== undefined
-              ? yield* sha256Object(Vault.withoutSealed(unsealed) as object)
-              : undefined;
-          const encoded = yield* settle(unsealed);
-          const result = yield* store.send(
-            id,
-            encoded,
-            fingerprint === undefined ? meta : { ...meta, fingerprint },
-          );
-          yield* Effect.annotateCurrentSpan(
-            "domain.outcome",
-            result._tag === "Accepted"
-              ? "accepted"
-              : result._tag === "Reused"
-                ? "reused"
-                : ((result.rejection as { readonly _tag?: string })._tag ?? "rejected"),
-          );
+          const checked = yield* fingerprinted(meta, options, unsealed);
+          const result = yield* store.send(id, yield* settle(unsealed), checked);
+          yield* Effect.annotateCurrentSpan("domain.outcome", outcomeOf(result));
           return result;
         }).pipe(
           Effect.withSpan(
@@ -1746,19 +1752,14 @@ const decisionClient = (
           "domain.correlation_id": correlationId,
         });
         const trace = yield* Telemetry.currentTrace;
-        const encoded = yield* settle(yield* kernel.encodeDecisionCommand(decision, command));
-        const result = yield* store.send(encoded, {
-          commandId,
-          context,
-          correlationId,
-          ...(trace ? { trace } : {}),
-        });
-        yield* Effect.annotateCurrentSpan(
-          "domain.outcome",
-          result._tag === "Accepted"
-            ? "accepted"
-            : ((result.rejection as { readonly _tag?: string })._tag ?? "rejected"),
+        const unsealed = yield* kernel.encodeDecisionCommand(decision, command);
+        const meta = yield* fingerprinted(
+          { commandId, context, correlationId, ...(trace ? { trace } : {}) },
+          options,
+          unsealed,
         );
+        const result = yield* store.send(yield* settle(unsealed), meta);
+        yield* Effect.annotateCurrentSpan("domain.outcome", outcomeOf(result));
         return result;
       }).pipe(
         Effect.withSpan(`Domain.send ${decision.decisionName}`, {
@@ -1766,6 +1767,9 @@ const decisionClient = (
           attributes: { "domain.decision": decision.decisionName },
         }),
       );
+      if (result._tag === "Reused") {
+        return yield* Command.CommandIdReused.make({ commandId: result.commandId });
+      }
       return result._tag === "Rejected"
         ? yield* Effect.fail(kernel.decodeDecisionRejection(decision, result.rejection))
         : yield* kernel.decodeDecisionReceipt(decision, result.receipt);

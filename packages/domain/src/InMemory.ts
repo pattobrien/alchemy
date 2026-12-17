@@ -19,8 +19,10 @@ import {
   type Accepted,
   awaitsRevision,
   type CompactResult,
+  decisionReceiptFor,
   decisionReceiptOf,
   type DecisionResult,
+  decisionReusedBy,
   type Delivery,
   emptySnapshot,
   emptyStreamMeta,
@@ -52,6 +54,7 @@ import {
   type RewriteResult,
   type RewriteStatus,
   type SendResult,
+  type StoredDecisionReceipt,
   type StoredResult,
   type ViewInput,
   type StoredEvent,
@@ -1292,7 +1295,7 @@ export const make = (
       decision: (_decision, kit) =>
         Effect.sync(() => {
           const { receipts } = stored(`decision:${kit.name}`, () => ({
-            receipts: new Map<string, DecisionResult>(),
+            receipts: new Map<string, StoredDecisionReceipt>(),
           }));
           return {
             send: (command, meta) =>
@@ -1301,9 +1304,12 @@ export const make = (
                 const types = [...new Set(reads.map((read) => read.aggregate))].sort();
                 const decide = Effect.gen(function* () {
                   const duplicate = receipts.get(meta.commandId);
-                  if (duplicate?._tag === "Accepted") {
+                  if (duplicate && decisionReusedBy(duplicate, meta)) {
+                    return { _tag: "Reused", commandId: meta.commandId } satisfies DecisionResult;
+                  }
+                  if (duplicate) {
                     // Its events are read back: a rewrite since gives them as they are now.
-                    const receipt = yield* decisionReceiptOf(duplicate.receipt, (stream, seqs) =>
+                    const receipt = yield* decisionReceiptOf(duplicate, (stream, seqs) =>
                       Effect.sync(() => {
                         const [aggregate = "", ...rest] = stream.split("/");
                         const events = recorders.get(aggregate)?.events(rest.join("/")) ?? [];
@@ -1312,7 +1318,6 @@ export const make = (
                     );
                     return { _tag: "Accepted", receipt } satisfies DecisionResult;
                   }
-                  if (duplicate) return duplicate;
                   const at = now();
                   const result = yield* kit.decide({
                     command,
@@ -1339,10 +1344,10 @@ export const make = (
                     });
                   }
                   const sent: DecisionResult = { _tag: "Accepted", receipt: result.receipt };
-                  receipts.set(meta.commandId, {
-                    _tag: "Accepted",
-                    receipt: storedDecisionReceipt(result.receipt),
-                  });
+                  receipts.set(
+                    meta.commandId,
+                    storedDecisionReceipt(decisionReceiptFor(result.receipt, meta)),
+                  );
                   return sent;
                 });
                 return yield* types.reduceRight(
