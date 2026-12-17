@@ -29,6 +29,7 @@ Every command runs through your package manager: bun alchemy <command>. Command 
 - [Inspecting State](https://alchemy.run/cli/inspecting-state) — See what alchemy thinks is deployed, debug a bad diff, and recover from bad state.
 - [aws](https://alchemy.run/cli/aws) — AWS provider commands — bootstrap the per-account assets bucket that Lambda deployments rely on.
 - [cloudflare](https://alchemy.run/cli/cloudflare) — Cloudflare provider commands — mint API tokens.
+- [github](https://alchemy.run/cli/github) — GitHub provider commands — sign in to GitHub's web UI once so deploys can drive it unattended.
 
 ## Infrastructure as Code
 
@@ -654,6 +655,13 @@ The Railway hub: overview, What is Railway? (workspaces, projects, environments,
 - [Waku](https://alchemy.run/railway/frontend/waku) — Deploy a Waku app to Railway with Railway.Website.Waku — RSC server on a container Service, SSG pages in the image, and Waku's own dev server under alchemy dev.
 - [Octane](https://alchemy.run/railway/frontend/octane) — Deploy an OctaneJS app to Railway with Railway.Website.Octane — SSR plus client assets on one Service, and Octane's own Vite dev server under alchemy dev.
 
+## Vercel
+
+Teams, projects, domains, and Vercel DNS records as Stack resources. Spend management, deployments, and environment variables are out of scope.
+
+- [Vercel](https://alchemy.run/vercel) — Vercel teams, projects, domains, and DNS records as Stack resources.
+- [Setup](https://alchemy.run/vercel/setup) — Connect alchemy to Vercel — access token, profiles, and CI.
+
 ## DigitalOcean
 
 DigitalOcean: App Platform runtimes and Functions, Droplets, Kubernetes, MicroVM sandboxes, Spaces, Managed Databases, GenAI agents and inference, networking and monitoring, with bindings that give each runtime a key to one resource.
@@ -919,7 +927,7 @@ Work described as processes that run on any agent harness: prose that mentions t
 - [Choose a harness](https://alchemy.run/ai/harnesses) — A process names no coding agent. Provide Pi.HarnessLive or OpenCode.HarnessLive where its Layers are provided, and set the model sessions run on with AI.DefaultModel.
 - [Pi](https://alchemy.run/ai/pi) — Run sessions on Pi Durable, the engine of the Pi coding agent. Conversations in a Durable Object's SQLite, tools and models as Layers, coding tools in a sandbox, extensions, and runs that resume after a crash.
 - [OpenCode](https://alchemy.run/ai/opencode) — Run sessions on OpenCode inside a Cloudflare Durable Object. Your models answer its requests and your tools run beside it, and a sandbox is only where tools find files and a shell.
-- [Sandboxes](https://alchemy.run/ai/sandboxes) — AI.Sandboxes maps each conversation to a sandbox on Boat, E2B, Daytona, Modal or Archil, and AI.Sandbox gives a tool that conversation's files and shell.
+- [Sandboxes](https://alchemy.run/ai/sandboxes) — AI.Sandboxes maps each conversation to a sandbox on Boat, E2B, Daytona, Modal, Archil or Limrun, and AI.Sandbox gives a tool that conversation's files and shell.
 - [Where sessions run](https://alchemy.run/ai/hosting) — Give a process's Layer to a host and each of its sessions runs in an object of its own. Policies, sagas and Workers hold a session by its key, send it work, and read where it stands and its transcript.
 - [Cloudflare](https://alchemy.run/ai/cloudflare) — Host a process on Cloudflare Durable Objects. Each session is one Durable Object of the Worker that provides the Layer, with its own storage and alarm.
 - [Rivet](https://alchemy.run/ai/rivet) — Host a process on Rivet Durable Objects. Each session is an actor with its own SQLite, on nodes in the pool you give it.
@@ -930,7 +938,7 @@ Work described as processes that run on any agent harness: prose that mentions t
 - [Daytona](https://alchemy.run/ai/daytona) — Run a harness's sandboxes on Daytona with AIDaytona.Sandboxes, each started from a Daytona snapshot, named by its key and stopped with its disk kept.
 - [Modal](https://alchemy.run/ai/modal) — Run a harness's sandboxes on Modal with AIModal.Sandboxes, each started from a Modal image and named by its key. Modal has no pause, so an idle sandbox ends.
 - [Archil](https://alchemy.run/ai/archil) — Run a harness's sandboxes on Archil with AIArchil.Sandboxes, each started from an Archil image, named by its key and paused with its memory and files kept.
-- [Limrun](https://alchemy.run/ai/limrun) — Give an agent a Mac on Limrun with a sandbox program whose bindings run in a gateway, or build an AI.Sandboxes Layer over Limrun.CreateSandbox.
+- [Limrun](https://alchemy.run/ai/limrun) — Give an agent a Mac on Limrun with AILimrun.Sandboxes, or with a sandbox program whose bindings run in a gateway.
 - [Sandbox gateways](https://alchemy.run/ai/sandbox-gateway) — A sandbox runs code you don't trust. A gateway runs the sandbox's bindings outside it, so the program calls GitHub, S3 or any other binding without holding a credential.
 - [Build your own](https://alchemy.run/ai/custom-sandboxes) — Write an AI.Sandboxes Layer for a sandbox platform of your own, or one that finds, creates and suspends sandboxes differently from the Layers @alchemy.run/ai ships.
 - [Processes and Domain models](https://alchemy.run/ai/domain) — Mention a Domain model's commands and views in a process's prose, say who each session acts as, and let a policy hand it work. A process belongs to no model, can work with several, and reports by sending their commands.
@@ -960,14 +968,6 @@ Boat sandboxes: what Boat is, accounts and scoped API keys, sandboxes from any W
 - [Ports & URLs](https://alchemy.run/boat/sandboxes/ports) — Serve a port of a Boat sandbox at an HTTPS URL, protected by a token or public, and call it or proxy to it from a Worker.
 - [Lifecycle events](https://alchemy.run/boat/sandboxes/lifecycle-events) — Receive Boat's sandbox lifecycle events — ready, stopped, failed, restored — in a Cloudflare Worker, checked against Boat's signature and filtered to your stack's sandboxes.
 
-## Rivet
-
-Durable Objects on Rivet: a control plane and pools of nodes you run on Docker, AWS, GCP, Kubernetes, Fly, Hetzner or Railway (or Rivet Cloud), with key-value storage, SQL and alarms, called by name from any runtime.
-
-- [Rivet](https://alchemy.run/rivet) — Build on Rivet with Alchemy. Declare Durable Objects, Durable Streams and agentOS sandboxes in TypeScript, run the control plane and its nodes on the cloud you choose or on Rivet Cloud, and call any instance by name from any runtime.
-- [What is Rivet?](https://alchemy.run/rivet/what-is-rivet) — The concepts behind Rivet — Actors, one instance per name, state that lives with it, sleeping and waking, calls, the control plane, namespaces, pools, the gateway, Rivet Services and Rivet Cloud — and how @alchemy.run/rivet models each of them.
-- [Setup](https://alchemy.run/rivet/setup) — Install the Rivet provider, the provider for the cloud you run it on, and get Docker ready to run Rivet on your machine.
-- [Control planes and namespaces](https://alchemy.run/rivet/namespaces) — What holds a Rivet app — a control plane you run or Rivet Cloud, divided into namespaces — how Alchemy gives each stage its own namespace, and when to give an environment a control plane of its own.
 ## Limrun
 
 Limrun macOS sandboxes: what Limrun is, organizations and API keys, sandboxes declared in a Stack or created from any Worker, their timeouts, commands, files and TCP ports, and programs run in a sandbox.
@@ -985,6 +985,14 @@ Limrun macOS sandboxes: what Limrun is, organizations and API keys, sandboxes de
 - [Sandboxes](https://alchemy.run/limrun/sandboxes/sandboxes) — Limrun macOS sandboxes — sizes, inactivity and hard timeouts, jurisdictions, labels — declared in the Stack or created per task from a Worker or Function, with commands, processes, files and TCP ports.
 - [Programs](https://alchemy.run/limrun/sandboxes/programs) — Run an Effect HTTP program in its own Limrun macOS sandbox, restarted in place when its code changes, and reach it through the sandbox's port forward.
 
+## Rivet
+
+Durable Objects on Rivet: a control plane and pools of nodes you run on Docker, AWS, GCP, Kubernetes, Fly, Hetzner or Railway (or Rivet Cloud), with key-value storage, SQL and alarms, called by name from any runtime.
+
+- [Rivet](https://alchemy.run/rivet) — Build on Rivet with Alchemy. Declare Durable Objects, Durable Streams and agentOS sandboxes in TypeScript, run the control plane and its nodes on the cloud you choose or on Rivet Cloud, and call any instance by name from any runtime.
+- [What is Rivet?](https://alchemy.run/rivet/what-is-rivet) — The concepts behind Rivet — Actors, one instance per name, state that lives with it, sleeping and waking, calls, the control plane, namespaces, pools, the gateway, Rivet Services and Rivet Cloud — and how @alchemy.run/rivet models each of them.
+- [Setup](https://alchemy.run/rivet/setup) — Install the Rivet provider, the provider for the cloud you run it on, and get Docker ready to run Rivet on your machine.
+- [Control planes and namespaces](https://alchemy.run/rivet/namespaces) — What holds a Rivet app — a control plane you run or Rivet Cloud, divided into namespaces — how Alchemy gives each stage its own namespace, and when to give an environment a control plane of its own.
 - [Tokens and networks](https://alchemy.run/rivet/tokens-and-networks) — Who can reach a Rivet control plane and with what — the admin token and everything that holds it, the HTTPS address each control plane gets without a domain, nodes that only connect out, and the credentials a deploy needs in CI.
 - [Secrets](https://alchemy.run/rivet/secrets) — Give a Rivet Durable Object an API key or a password with Config, hand a control plane its object storage keys, and choose where each stage's values come from.
 - [Part 1: Your First Durable Object](https://alchemy.run/rivet/tutorial/part-1) — Run a Rivet control plane and pool on Docker, and deploy a chat room that counts its visitors.
@@ -1407,4 +1415,4 @@ A domain-driven design framework: model commands, events, aggregates, views, pro
 
 Service-level API reference, generated from JSDoc on the source `.ts` files via `bun scripts/generate-api-reference.ts`. Each page groups resources and capabilities by service, with a heading per resource and examples extracted from source JSDoc.
 
-The service-level pages are indexed in [llms-full.txt](https://alchemy.run/llms-full.txt), which repeats this entire file plus one link per service. Warning: it is large (~295 KB) — only fetch it when you need to locate a specific resource's reference page.
+The service-level pages are indexed in [llms-full.txt](https://alchemy.run/llms-full.txt), which repeats this entire file plus one link per service. Warning: it is large (~301 KB) — only fetch it when you need to locate a specific resource's reference page.

@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b"
+  },
   "devDependencies": {
     "@alchemy.run/archil": "workspace:*",
     "@alchemy.run/aws": "workspace:*",

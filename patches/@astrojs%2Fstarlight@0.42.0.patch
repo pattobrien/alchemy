@@ -1,3 +1,15 @@
+diff --git a/dist/integrations/vite-virtual-modules.js b/dist/integrations/vite-virtual-modules.js
+--- a/dist/integrations/vite-virtual-modules.js
++++ b/dist/integrations/vite-virtual-modules.js
+@@ -45,7 +45,7 @@
+ 			srcDir,
+ 			trailingSlash
+ 		})}`,
+-		"virtual:starlight/git-info": (command !== "build" && isNodeCompatibleEnv ? `import { makeAPI } from ${resolveLocalPath("../utils/git")};const api = makeAPI(${JSON.stringify(rootPath)});` : `import { makeAPI } from ${resolveLocalPath("../utils/gitInlined")};const api = makeAPI(${JSON.stringify(getAllNewestCommitDate(rootPath, docsPath))});`) + "export const getNewestCommitDate = api.getNewestCommitDate;",
++		"virtual:starlight/git-info": (command !== "build" && isNodeCompatibleEnv ? `import { makeAPI } from ${resolveLocalPath("../utils/git")};const api = makeAPI(${JSON.stringify(rootPath)});` : `import { makeAPI } from ${resolveLocalPath("../utils/gitInlined")};const api = makeAPI(${JSON.stringify(opts.lastUpdated ? getAllNewestCommitDate(rootPath, docsPath) : [])});`) + "export const getNewestCommitDate = api.getNewestCommitDate;",
+ 		/**
+ 		* Module containing styles for features that can be toggled on or off such as heading anchor links.
+ 		*/
 diff --git a/dist/utils/routing/index.js b/dist/utils/routing/index.js
 --- a/dist/utils/routing/index.js
 +++ b/dist/utils/routing/index.js

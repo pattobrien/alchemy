@@ -229,193 +229,197 @@ for (const inputGate of [false, true]) {
     );
   });
 
-  describe(`Domain decision on Durable Objects${suffix}, interrupted`, { tags: ["unit"] }, () => {
-    it.live(
-      "the sender hangs up: the decision commits without it",
-      () => {
-        // The command reaches the primary; its answer never reaches the sender.
-        let sent = false;
-        const intercept: Intercept = (call, run) => {
-          if (call.method !== "txDecide") return run;
-          sent = true;
-          return Effect.andThen(Effect.forkDetach(run), Effect.never);
-        };
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          yield* detached("t-1");
-          yield* eventually(Effect.sync(() => sent));
-          yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(intercept)));
-      },
-      { timeout: 60_000 },
-    );
+  describe.concurrent(
+    `Domain decision on Durable Objects${suffix}, interrupted`,
+    { tags: ["unit"] },
+    () => {
+      it.live(
+        "the sender hangs up: the decision commits without it",
+        () => {
+          // The command reaches the primary; its answer never reaches the sender.
+          let sent = false;
+          const intercept: Intercept = (call, run) => {
+            if (call.method !== "txDecide") return run;
+            sent = true;
+            return Effect.andThen(Effect.forkDetach(run), Effect.never);
+          };
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            yield* detached("t-1");
+            yield* eventually(Effect.sync(() => sent));
+            yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "the primary stops before the second instance is prepared: it finishes on its wake-up",
-      () => {
-        const crash = dieAt("txPrepare", "b");
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          yield* detached("t-1");
-          yield* eventually(Effect.sync(crash.died));
-          // Nothing is recorded yet: `a` only holds the decision.
-          expect(yield* accounts.get(a)).toEqual({ balance: 100 });
-          // Nobody touches either account. `a` wakes, and carries the decision to its end.
-          yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-          // Sent again with the same id, it is not decided twice.
-          const transfer = yield* Transfer;
-          const again = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }), {
-            commandId: "t-1",
-          });
-          expect(again.commits).toEqual(both);
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
-      },
-      { timeout: 60_000 },
-    );
+      it.live(
+        "the primary stops before the second instance is prepared: it finishes on its wake-up",
+        () => {
+          const crash = dieAt("txPrepare", "b");
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            yield* detached("t-1");
+            yield* eventually(Effect.sync(crash.died));
+            // Nothing is recorded yet: `a` only holds the decision.
+            expect(yield* accounts.get(a)).toEqual({ balance: 100 });
+            // Nobody touches either account. `a` wakes, and carries the decision to its end.
+            yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+            // Sent again with the same id, it is not decided twice.
+            const transfer = yield* Transfer;
+            const again = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }), {
+              commandId: "t-1",
+            });
+            expect(again.commits).toEqual(both);
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "a command that finds the primary held carries the decision on first",
-      () => {
-        const crash = dieAt("txPrepare", "b");
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          yield* detached("t-1");
-          yield* eventually(Effect.sync(crash.died));
-          // The deposit waits for the transfer, then lands on top of it.
-          yield* accounts.send(new Deposit({ accountId: a, amount: 1 }));
-          expect(yield* accounts.get(a)).toEqual({ balance: 71 });
-          expect(yield* accounts.get(b)).toEqual({ balance: 30 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
-      },
-      { timeout: 60_000 },
-    );
+      it.live(
+        "a command that finds the primary held carries the decision on first",
+        () => {
+          const crash = dieAt("txPrepare", "b");
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            yield* detached("t-1");
+            yield* eventually(Effect.sync(crash.died));
+            // The deposit waits for the transfer, then lands on top of it.
+            yield* accounts.send(new Deposit({ accountId: a, amount: 1 }));
+            expect(yield* accounts.get(a)).toEqual({ balance: 71 });
+            expect(yield* accounts.get(b)).toEqual({ balance: 30 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "every object is evicted midway: the primary finishes from its storage",
-      () => {
-        // `b` is prepared, and the primary never hears that it is.
-        let prepared = false;
-        const intercept: Intercept = (call, run) => {
-          if (prepared || call.method !== "txPrepare" || call.args[0] !== "b") return run;
-          prepared = true;
-          return Effect.andThen(run, Effect.never);
-        };
-        const sim = simHost({ rowsRead: 0 }, { inputGate, intercept });
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          yield* detached("t-1");
-          yield* eventually(Effect.sync(() => prepared));
-          // What the objects held in memory is gone; their storage and alarms stay.
-          yield* sim.evict;
-          yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-        }).pipe(
-          Effect.scoped,
-          Effect.provide(
-            Bank.layer(Layer.empty).pipe(
-              Layer.provideMerge(DurableObjects.makePlatform(sim.host)),
-              Layer.provideMerge(SecureRandom.layerWebCrypto),
+      it.live(
+        "every object is evicted midway: the primary finishes from its storage",
+        () => {
+          // `b` is prepared, and the primary never hears that it is.
+          let prepared = false;
+          const intercept: Intercept = (call, run) => {
+            if (prepared || call.method !== "txPrepare" || call.args[0] !== "b") return run;
+            prepared = true;
+            return Effect.andThen(run, Effect.never);
+          };
+          const sim = simHost({ rowsRead: 0 }, { inputGate, intercept });
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            yield* detached("t-1");
+            yield* eventually(Effect.sync(() => prepared));
+            // What the objects held in memory is gone; their storage and alarms stay.
+            yield* sim.evict;
+            yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+          }).pipe(
+            Effect.scoped,
+            Effect.provide(
+              Bank.layer(Layer.empty).pipe(
+                Layer.provideMerge(DurableObjects.makePlatform(sim.host)),
+                Layer.provideMerge(SecureRandom.layerWebCrypto),
+              ),
             ),
-          ),
-        );
-      },
-      { timeout: 60_000 },
-    );
+          );
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "the primary stops after the commit: the second instance is told on its wake-up",
-      () => {
-        const crash = dieAt("txCommit", "b");
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          yield* detached("t-1");
-          yield* eventually(Effect.sync(crash.died));
-          // The decision happened: it is on `a`, and nobody touches `b`.
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-          yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
-      },
-      { timeout: 60_000 },
-    );
+      it.live(
+        "the primary stops after the commit: the second instance is told on its wake-up",
+        () => {
+          const crash = dieAt("txCommit", "b");
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            yield* detached("t-1");
+            yield* eventually(Effect.sync(crash.died));
+            // The decision happened: it is on `a`, and nobody touches `b`.
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+            yield* eventually(Effect.map(accounts.get(b), (state) => state.balance === 30));
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "the second instance, not yet told of the commit, asks the primary before its next command",
-      () => {
-        const crash = dieAt("txCommit", "b");
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          yield* detached("t-1");
-          yield* eventually(Effect.sync(crash.died));
-          yield* accounts.send(new Deposit({ accountId: b, amount: 1 }));
-          expect(yield* accounts.get(b)).toEqual({ balance: 31 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
-      },
-      { timeout: 60_000 },
-    );
+      it.live(
+        "the second instance, not yet told of the commit, asks the primary before its next command",
+        () => {
+          const crash = dieAt("txCommit", "b");
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            yield* detached("t-1");
+            yield* eventually(Effect.sync(crash.died));
+            yield* accounts.send(new Deposit({ accountId: b, amount: 1 }));
+            expect(yield* accounts.get(b)).toEqual({ balance: 31 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(crash.intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "the second instance can't be reached: the attempt aborts, and the next one commits",
-      () => {
-        // More failures than one attempt retries.
-        const lost = failAt("txPrepare", "b", 6);
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          const transfer = yield* Transfer;
-          const receipt = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }));
-          expect(lost.failed()).toBe(6);
-          // Decided once, however many attempts it took.
-          expect(receipt.commits).toEqual(both);
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-          expect(yield* accounts.get(b)).toEqual({ balance: 30 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(lost.intercept)));
-      },
-      { timeout: 60_000 },
-    );
+      it.live(
+        "the second instance can't be reached: the attempt aborts, and the next one commits",
+        () => {
+          // More failures than one attempt retries.
+          const lost = failAt("txPrepare", "b", 6);
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            const transfer = yield* Transfer;
+            const receipt = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }));
+            expect(lost.failed()).toBe(6);
+            // Decided once, however many attempts it took.
+            expect(receipt.commits).toEqual(both);
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+            expect(yield* accounts.get(b)).toEqual({ balance: 30 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(lost.intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "an instance prepared for an attempt that aborted without it hearing drops what it holds",
-      () => {
-        // `b` holds the intent, but the primary never hears that it does, and
-        // the abort it then sends is lost too.
-        const prepares = failAt("txPrepare", "b", 6, true);
-        const aborts = failAt("txAbort", "b", 1);
-        const intercept: Intercept = (call, run) =>
-          prepares.intercept(call, aborts.intercept(call, run));
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          const transfer = yield* Transfer;
-          // The next attempt reads `b`, which asks the primary and lets go.
-          const receipt = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }));
-          expect(aborts.failed()).toBe(1);
-          expect(receipt.commits).toEqual(both);
-          expect(yield* accounts.get(a)).toEqual({ balance: 70 });
-          expect(yield* accounts.get(b)).toEqual({ balance: 30 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(intercept)));
-      },
-      { timeout: 60_000 },
-    );
+      it.live(
+        "an instance prepared for an attempt that aborted without it hearing drops what it holds",
+        () => {
+          // `b` holds the intent, but the primary never hears that it does, and
+          // the abort it then sends is lost too.
+          const prepares = failAt("txPrepare", "b", 6, true);
+          const aborts = failAt("txAbort", "b", 1);
+          const intercept: Intercept = (call, run) =>
+            prepares.intercept(call, aborts.intercept(call, run));
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            const transfer = yield* Transfer;
+            // The next attempt reads `b`, which asks the primary and lets go.
+            const receipt = yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }));
+            expect(aborts.failed()).toBe(1);
+            expect(receipt.commits).toEqual(both);
+            expect(yield* accounts.get(a)).toEqual({ balance: 70 });
+            expect(yield* accounts.get(b)).toEqual({ balance: 30 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(intercept)));
+        },
+        { timeout: 60_000 },
+      );
 
-    it.live(
-      "the commit reaches the second instance and its answer is lost: it is recorded once",
-      () => {
-        const lost = failAt("txCommit", "b", 1, true);
-        return Effect.gen(function* () {
-          const accounts = yield* funded;
-          const transfer = yield* Transfer;
-          yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }));
-          expect(lost.failed()).toBe(1);
-          expect(yield* accounts.get(b)).toEqual({ balance: 30 });
-          // The primary tells it again on its wake-up, which changes nothing.
-          yield* Effect.sleep("5 seconds");
-          const receipt = yield* accounts.send(new Deposit({ accountId: b, amount: 0 }));
-          expect(receipt.version).toBe(2);
-          expect(yield* accounts.get(b)).toEqual({ balance: 30 });
-        }).pipe(Effect.scoped, Effect.provide(onSimHost(lost.intercept)));
-      },
-      { timeout: 60_000 },
-    );
-  });
+      it.live(
+        "the commit reaches the second instance and its answer is lost: it is recorded once",
+        () => {
+          const lost = failAt("txCommit", "b", 1, true);
+          return Effect.gen(function* () {
+            const accounts = yield* funded;
+            const transfer = yield* Transfer;
+            yield* transfer.send(new TransferMoney({ from: a, to: b, amount: 30 }));
+            expect(lost.failed()).toBe(1);
+            expect(yield* accounts.get(b)).toEqual({ balance: 30 });
+            // The primary tells it again on its wake-up, which changes nothing.
+            yield* Effect.sleep("5 seconds");
+            const receipt = yield* accounts.send(new Deposit({ accountId: b, amount: 0 }));
+            expect(receipt.version).toBe(2);
+            expect(yield* accounts.get(b)).toEqual({ balance: 30 });
+          }).pipe(Effect.scoped, Effect.provide(onSimHost(lost.intercept)));
+        },
+        { timeout: 60_000 },
+      );
+    },
+  );
 }

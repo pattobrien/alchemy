@@ -5,7 +5,13 @@
   "description": "Tests that span alchemy and its provider packages, and the provider packages' live suites.",
   "type": "module",
   "scripts": {
-    "test": "alchemy-test"
+    "test": "alchemy-test",
+    "check:test:cli": "alchemy-test test/Cli/ProviderCheckEnv.test.ts --retry 0",
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b tsconfig.json test/Cloudflare/Workers/fixtures/ambient-types/tsconfig.json test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.ambient.json test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.module.json test/Cloudflare/Workers/fixtures/ambient-types/declarations/tsconfig.cloudflare-module.json",
+    "check:test:domain:1": "alchemy-test test/Domain/Backfill.test.ts --retry 0",
+    "check:test:domain:2": "alchemy-test test/Domain/Rewrite.test.ts test/Domain/Cycles --retry 0",
+    "check:test:domain:3": "alchemy-test test/Domain/DurableObjects.test.ts test/Domain/DecisionDurableObjects.test.ts test/Domain/View.test.ts test/Domain/LiveReads.test.ts test/Domain/ReadInterrupt.test.ts test/Domain/VaultSql.test.ts --retry 0",
+    "check:test:domain:rest": "alchemy-test test/Domain --exclude test/Domain/Backfill.test.ts --exclude test/Domain/Rewrite.test.ts --exclude test/Domain/Cycles --exclude test/Domain/DurableObjects.test.ts --exclude test/Domain/DecisionDurableObjects.test.ts --exclude test/Domain/View.test.ts --exclude test/Domain/LiveReads.test.ts --exclude test/Domain/ReadInterrupt.test.ts --exclude test/Domain/VaultSql.test.ts --retry 0"
   },
   "devDependencies": {
     "@1password/sdk": "catalog:",

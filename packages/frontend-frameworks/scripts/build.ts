@@ -2,7 +2,6 @@ import { build, copy, exec, typescript, named } from "../../../scripts/package-b
 
 build(import.meta.dirname, {
   thirdPartyLicenses: true,
-  stamp: "dist",
   steps: [
     // tsdown resolves distilled from its compiled `lib/`.
     named(

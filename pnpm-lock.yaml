@@ -706,6 +706,9 @@ catalogs:
     tsx:
       specifier: ^4.23.15
       version: 4.23.15
+    turbo:
+      specifier: 2.11.13
+      version: 2.11.13
     typescript:
       specifier: 7.1.0-beta
       version: 7.1.0-beta
@@ -825,7 +828,7 @@ overrides:
 pnpmfileChecksum: sha256-hOUOGIkOdaSznqpGW2l2edqwXa8aByua1z6Sm0LAu2M=
 
 patchedDependencies:
-  '@astrojs/starlight@0.42.0': 3ea8686c3055e8d097b5afa93dcf9e16ebfbebbf006e7493ad5df38e6edbfd19
+  '@astrojs/starlight@0.42.0': c53d60743f7879162a5bf852789ac37037a5a2b9f2b14b01377dc96d4403abe5
   miniflare@4.20260730.0: 03c93f4d67afd647ce627eceae85f2cbbee668bcf55da2f93f84651683530c98
   starlight-blog@0.29.0: 7b6e57367fab3517e0cfd5e4d0da3459ac1430bf4b6036cf03002c978602c23b
 
@@ -833,15 +836,6 @@ importers:
 
   .:
     devDependencies:
-      '@alchemy.run/pkg':
-        specifier: workspace:*
-        version: link:packages/pkg
-      '@alchemy.run/scripts':
-        specifier: workspace:*
-        version: link:scripts
-      '@alchemy.run/test':
-        specifier: workspace:*
-        version: link:packages/alchemy-test
       '@effect/tsgo':
         specifier: 'catalog:'
         version: 0.73.2
@@ -851,9 +845,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      alchemy:
-        specifier: workspace:*
-        version: link:packages/alchemy
       husky:
         specifier: 'catalog:'
         version: 9.1.7
@@ -869,6 +860,9 @@ importers:
       tsrs:
         specifier: 'catalog:'
         version: 7.1.0-beta.tsrs3
+      turbo:
+        specifier: 'catalog:'
+        version: 2.11.13
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta
@@ -15073,10 +15067,10 @@ importers:
         version: 3.7.4
       '@astrojs/starlight':
         specifier: 'catalog:'
-        version: 0.42.0(patch_hash=3ea8686c3055e8d097b5afa93dcf9e16ebfbebbf006e7493ad5df38e6edbfd19)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)
+        version: 0.42.0(patch_hash=c53d60743f7879162a5bf852789ac37037a5a2b9f2b14b01377dc96d4403abe5)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)
       '@astrojs/starlight-tailwind':
         specifier: 'catalog:'
-        version: 5.0.0(001afea0499dac09fcaa7cf8f7029483)
+        version: 5.0.0(5ba94a99cedc53bff1c145e34f87e19d)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.2.0(effect@4.2.0)(redis@6.2.1(@opentelemetry/api@1.10.0))
@@ -15127,7 +15121,7 @@ importers:
         version: 0.10.5
       starlight-blog:
         specifier: 'catalog:'
-        version: 0.29.0(patch_hash=7b6e57367fab3517e0cfd5e4d0da3459ac1430bf4b6036cf03002c978602c23b)(d3a705701e7b8ab21c20c4ee82fb9d5d)
+        version: 0.29.0(patch_hash=7b6e57367fab3517e0cfd5e4d0da3459ac1430bf4b6036cf03002c978602c23b)(02db1dde062e5be61de92c83b20df3c8)
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -24142,6 +24136,36 @@ packages:
     resolution: {integrity: sha512-Y8cK9aggNRsqJVaKUlEYs4s7CvQ1b1ta2DVPyAimb0I2qhzjNk+A+mxvll/klL0RlfuIUei8BF7YWiua4kQqww==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
+  '@turbo/darwin-64@2.11.13':
+    resolution: {integrity: sha512-5IT29i4j55E5O66+la7L8Y46ut7dFaNZqrgUIYYNtcpMt9Ql7aYnSQb/6tZ+prE2AfX1RBCAtRJE41txS2rG3w==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@turbo/darwin-arm64@2.11.13':
+    resolution: {integrity: sha512-YFJPayVNlhSPRIZSeERiZYGKKqPs6N6qGhim8J3GtBdv5ZjUNF1ixfnAAyCVTqFEnMSkn1W7F0Y07kca8EjWsg==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@turbo/linux-64@2.11.13':
+    resolution: {integrity: sha512-R5RIQflV4ffBDNuUwjmtmzIr6Y2UeyeeHTtultYF7cnFn3tG1RZ4GRBlpjUhHB6JxuR7l1B450hlbzdtlD3ghg==}
+    cpu: [x64]
+    os: [android, linux]
+
+  '@turbo/linux-arm64@2.11.13':
+    resolution: {integrity: sha512-AwV8pVO/cH/lwx1B7SGfzUA/3e6vmPaygFp9NOSRESs6t3Wr63zrBuXlluDogAOIxIMlHDB2ZbBueDsBnQxh2Q==}
+    cpu: [arm64]
+    os: [android, linux]
+
+  '@turbo/windows-64@2.11.13':
+    resolution: {integrity: sha512-PGXYTaFaN3FZloe4RffNGJmfB+TIWlqQgKK1PVyKwPN+PUzxGa+byxHBWFHredMaVbnUc6L/F6/QR4iHyM/wug==}
+    cpu: [x64]
+    os: [win32]
+
+  '@turbo/windows-arm64@2.11.13':
+    resolution: {integrity: sha512-YdRHWstBUHWt/eChOEM4f9LT0dPiWK5SNgtV77bLCr3JNke9M5E7metqelNYj+tXe36dH0BZrk2CMnFlWqHKng==}
+    cpu: [arm64]
+    os: [win32]
+
   '@tybys/wasm-util@0.10.3':
     resolution: {integrity: sha512-F3fo1MYrRJYL3zER0OUOmkutjr1Vp23m7OsSgp7nq4SP6OqX6C/56XFIPAl5bt3zaBRjmW7SGz3u/6LwFpYcOg==}
 
@@ -31958,6 +31982,10 @@ packages:
   turbo-stream@3.2.1:
     resolution: {integrity: sha512-BaX0eWz3IrypOVDFqPv3VGD6uZZW8y3oFAOJqZQ+oopmOyQ8/xNm7IMwAJFvxax2DBa8zSk+/AeqA6D6b1PXGg==}
 
+  turbo@2.11.13:
+    resolution: {integrity: sha512-2EZ8StW6tqaj71HGF60oUOmJrPQHidmZ5dcwv2VORofya9JthVrfZhxbzRMx/QxjPwYi754i2h5RFsZSDzpnaQ==}
+    hasBin: true
+
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
 
@@ -33867,12 +33895,12 @@ snapshots:
       sitemap: 9.0.1
       zod: 4.5.4
 
-  '@astrojs/starlight-tailwind@5.0.0(001afea0499dac09fcaa7cf8f7029483)':
+  '@astrojs/starlight-tailwind@5.0.0(5ba94a99cedc53bff1c145e34f87e19d)':
     dependencies:
-      '@astrojs/starlight': 0.42.0(patch_hash=3ea8686c3055e8d097b5afa93dcf9e16ebfbebbf006e7493ad5df38e6edbfd19)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)
+      '@astrojs/starlight': 0.42.0(patch_hash=c53d60743f7879162a5bf852789ac37037a5a2b9f2b14b01377dc96d4403abe5)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)
       tailwindcss: 4.3.3
 
-  ? '@astrojs/starlight@0.42.0(patch_hash=3ea8686c3055e8d097b5afa93dcf9e16ebfbebbf006e7493ad5df38e6edbfd19)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)'
+  ? '@astrojs/starlight@0.42.0(patch_hash=c53d60743f7879162a5bf852789ac37037a5a2b9f2b14b01377dc96d4403abe5)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)'
   : dependencies:
       '@astrojs/markdown-satteri': 0.4.5
       '@astrojs/mdx': 8.0.3(@astrojs/markdown-satteri@0.4.5)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))
@@ -46550,6 +46578,24 @@ snapshots:
       '@tufjs/canonical-json': 2.0.0
       minimatch: 10.2.5
 
+  '@turbo/darwin-64@2.11.13':
+    optional: true
+
+  '@turbo/darwin-arm64@2.11.13':
+    optional: true
+
+  '@turbo/linux-64@2.11.13':
+    optional: true
+
+  '@turbo/linux-arm64@2.11.13':
+    optional: true
+
+  '@turbo/windows-64@2.11.13':
+    optional: true
+
+  '@turbo/windows-arm64@2.11.13':
+    optional: true
+
   '@tybys/wasm-util@0.10.3':
     dependencies:
       tslib: 2.8.1
@@ -56776,12 +56822,12 @@ snapshots:
       '@stablelib/base64': 1.0.1
       fast-sha256: 1.3.0
 
-  starlight-blog@0.29.0(patch_hash=7b6e57367fab3517e0cfd5e4d0da3459ac1430bf4b6036cf03002c978602c23b)(d3a705701e7b8ab21c20c4ee82fb9d5d):
+  starlight-blog@0.29.0(patch_hash=7b6e57367fab3517e0cfd5e4d0da3459ac1430bf4b6036cf03002c978602c23b)(02db1dde062e5be61de92c83b20df3c8):
     dependencies:
       '@astrojs/markdown-remark': 7.2.2(supports-color@10.2.2)
       '@astrojs/mdx': 7.0.5(@astrojs/markdown-satteri@0.4.5)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)
       '@astrojs/rss': 4.0.19
-      '@astrojs/starlight': 0.42.0(patch_hash=3ea8686c3055e8d097b5afa93dcf9e16ebfbebbf006e7493ad5df38e6edbfd19)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)
+      '@astrojs/starlight': 0.42.0(patch_hash=c53d60743f7879162a5bf852789ac37037a5a2b9f2b14b01377dc96d4403abe5)(astro@7.4.2(@types/node@26.6.5)(aws4fetch@1.0.20)(db0@0.3.4(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(drizzle-orm@1.0.0-rc.5(@cloudflare/workers-types@5.20261117.1)(@effect/sql-d1@4.2.0(effect@4.2.0))(@effect/sql-libsql@4.2.0(effect@4.2.0))(@effect/sql-mysql2@4.2.0(@types/node@26.6.5)(effect@4.2.0))(@effect/sql-pg@4.2.0(effect@4.2.0))(@effect/sql-sqlite-bun@4.1.0(effect@4.2.0))(@effect/sql-sqlite-do@4.2.0(effect@4.2.0))(@effect/sql-sqlite-node@4.1.0(effect@4.2.0))(@electric-sql/pglite@0.3.15)(@libsql/client@0.17.4)(@neondatabase/serverless@1.1.0)(@opentelemetry/api@1.10.0)(@types/pg@8.20.4)(arktype@2.2.8)(bun-types@1.4.3)(effect@4.2.0)(mysql2@3.24.5(@types/node@26.6.5))(pg@8.23.1)(postgres@3.4.7)(typebox@1.3.27)(valibot@1.2.0(typescript@7.1.0-beta))(zod@4.5.4))(mysql2@3.24.5(@types/node@26.6.5)))(esbuild@0.28.2)(ioredis@5.11.1(supports-color@10.2.2))(jiti@2.7.0)(terser@5.50.0)(tsx@4.23.15)(yaml@2.9.1))(supports-color@10.2.2)(typescript@7.1.0-beta)
       github-slugger: 2.0.0
       hast-util-from-html: 2.0.3
       hast-util-to-html: 9.0.5
@@ -57310,6 +57356,15 @@ snapshots:
       - supports-color
 
   turbo-stream@3.2.1: {}
+
+  turbo@2.11.13:
+    optionalDependencies:
+      '@turbo/darwin-64': 2.11.13
+      '@turbo/darwin-arm64': 2.11.13
+      '@turbo/linux-64': 2.11.13
+      '@turbo/linux-arm64': 2.11.13
+      '@turbo/windows-64': 2.11.13
+      '@turbo/windows-arm64': 2.11.13
 
   tw-animate-css@1.4.0: {}
 

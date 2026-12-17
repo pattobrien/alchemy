@@ -86,7 +86,8 @@
     "build": "pnpm -r --filter \"{.}...\" run build:package",
     "build:package": "node scripts/build.ts",
     "test": "vitest run",
-    "test:coverage": "MISUSE=1 vitest run --coverage"
+    "test:coverage": "MISUSE=1 vitest run --coverage",
+    "check:types": "RAYON_NUM_THREADS=2 tsrs -b tsconfig.json test/types/tsconfig.json test/tsconfig.json"
   },
   "dependencies": {
     "oxc-parser": "catalog:",

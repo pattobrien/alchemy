@@ -1,0 +1,533 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./aws-aurora-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./aws-bedrock-ai/tsconfig.json"
+    },
+    {
+      "path": "./aws-convex-self-hosted/tsconfig.json"
+    },
+    {
+      "path": "./aws-dev/tsconfig.json"
+    },
+    {
+      "path": "./aws-dsql-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./aws-ec2/tsconfig.json"
+    },
+    {
+      "path": "./aws-ecs-sandboxes/tsconfig.json"
+    },
+    {
+      "path": "./aws-ecs/tsconfig.json"
+    },
+    {
+      "path": "./aws-eks/tsconfig.json"
+    },
+    {
+      "path": "./aws-lambda-httpapi/tsconfig.json"
+    },
+    {
+      "path": "./aws-lambda-rpc/tsconfig.json"
+    },
+    {
+      "path": "./aws-lambda/tsconfig.json"
+    },
+    {
+      "path": "./aws-rds/tsconfig.json"
+    },
+    {
+      "path": "./aws-rest-api/tsconfig.json"
+    },
+    {
+      "path": "./aws-static-site/tsconfig.json"
+    },
+    {
+      "path": "./aws-website-vinext/tsconfig.json"
+    },
+    {
+      "path": "./aws-website-vite/tsconfig.json"
+    },
+    {
+      "path": "./boat-agent-sandbox/tsconfig.json"
+    },
+    {
+      "path": "./boat-program/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-agents/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-ai-git-push/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-ai-issues/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-better-auth/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-convex-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-convex-worker/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-d1-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-domain-better-auth/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-domain/packages/domain/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-domain/packages/server/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-domain/packages/web/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-domain/tsconfig.stack.json"
+    },
+    {
+      "path": "./cloudflare-durable-object-sql/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-effect-sql-d1/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-email/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-federated-api/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-flue/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-foldkit-hybrid/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-foldkit-spa/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-foldkit-ssg/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-foldkit-ssr/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-git-service/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-modal-sandbox/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-neon-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-neon-prisma-psl/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-neon-prisma/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-opencode-github/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-pi-github/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-pi/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-planetscale-mysql-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-planetscale-postgres-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-preview-benchmark/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-secrets-store/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-static-site/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-turso-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-nuxt/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-service-bindings/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-sveltekit/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-vinext/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-website-waku/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-worker-async/tsconfig.json"
+    },
+    {
+      "path": "./cloudflare-worker/tsconfig.json"
+    },
+    {
+      "path": "./daytona-sandboxes/tsconfig.json"
+    },
+    {
+      "path": "./dev-stress/tsconfig.json"
+    },
+    {
+      "path": "./digitalocean-app/tsconfig.json"
+    },
+    {
+      "path": "./docker-postgres/tsconfig.json"
+    },
+    {
+      "path": "./e2b-agent-sandbox/tsconfig.json"
+    },
+    {
+      "path": "./e2b-program-async/tsconfig.json"
+    },
+    {
+      "path": "./e2b-program/tsconfig.json"
+    },
+    {
+      "path": "./fly-app/tsconfig.json"
+    },
+    {
+      "path": "./fly-bucket/tsconfig.json"
+    },
+    {
+      "path": "./fly-microservices/tsconfig.json"
+    },
+    {
+      "path": "./fly-postgres/tsconfig.json"
+    },
+    {
+      "path": "./fly-redis/tsconfig.json"
+    },
+    {
+      "path": "./fly-service/tsconfig.json"
+    },
+    {
+      "path": "./fly-sprite/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-foldkit/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-nuxt/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-react-router/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-solidstart/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-sveltekit/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-vinext/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-vite/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-vocs/tsconfig.json"
+    },
+    {
+      "path": "./fly-website-waku/tsconfig.json"
+    },
+    {
+      "path": "./gcp-cloud-function/tsconfig.json"
+    },
+    {
+      "path": "./gcp-cloud-run-api/tsconfig.json"
+    },
+    {
+      "path": "./gcp-cloud-sql-drizzle/tsconfig.json"
+    },
+    {
+      "path": "./gcp-cron/tsconfig.json"
+    },
+    {
+      "path": "./gcp-event-pipeline/tsconfig.json"
+    },
+    {
+      "path": "./gcp-eventarc-firestore/tsconfig.json"
+    },
+    {
+      "path": "./gcp-gke/tsconfig.json"
+    },
+    {
+      "path": "./gcp-memorystore-redis/tsconfig.json"
+    },
+    {
+      "path": "./gcp-pubsub-fanout/tsconfig.json"
+    },
+    {
+      "path": "./gcp-pubsub-worker/tsconfig.json"
+    },
+    {
+      "path": "./gcp-scheduled-job/tsconfig.json"
+    },
+    {
+      "path": "./gcp-secrets-kms/tsconfig.json"
+    },
+    {
+      "path": "./gcp-service-to-service/tsconfig.json"
+    },
+    {
+      "path": "./gcp-static-site/tsconfig.json"
+    },
+    {
+      "path": "./gcp-storage-uploads/tsconfig.json"
+    },
+    {
+      "path": "./gcp-vertex-ai/tsconfig.json"
+    },
+    {
+      "path": "./gcp-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./gcp-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-app/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-server/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-foldkit/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-nuxt/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-react-router/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-solidstart/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-sveltekit/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-vinext/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-vite/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-vocs/tsconfig.json"
+    },
+    {
+      "path": "./hetzner-website-waku/tsconfig.json"
+    },
+    {
+      "path": "./kubernetes-tutorial/tsconfig.json"
+    },
+    {
+      "path": "./limrun-program/tsconfig.json"
+    },
+    {
+      "path": "./modal-functions/tsconfig.json"
+    },
+    {
+      "path": "./monorepo-multi-stack/backend/tsconfig.json"
+    },
+    {
+      "path": "./monorepo-multi-stack/frontend/tsconfig.json"
+    },
+    {
+      "path": "./monorepo-single-stack/backend/tsconfig.json"
+    },
+    {
+      "path": "./monorepo-single-stack/frontend/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-foldkit/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-nuxt/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-octane/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-react-router/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-solidstart/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-static/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-sveltekit/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-vite/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-vocs/tsconfig.json"
+    },
+    {
+      "path": "./neon-website-waku/tsconfig.json"
+    },
+    {
+      "path": "./neon/tsconfig.json"
+    },
+    {
+      "path": "./prisma-compute-effect/tsconfig.json"
+    },
+    {
+      "path": "./prisma-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./prisma-tutorial/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-foldkit/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-nuxt/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-octane/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-react-router/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-solidstart/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-static/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-sveltekit/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-vinext/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-vite/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-vocs/tsconfig.json"
+    },
+    {
+      "path": "./prisma-website-waku/tsconfig.json"
+    },
+    {
+      "path": "./railway-project/tsconfig.json"
+    },
+    {
+      "path": "./railway-service/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-astro/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-foldkit/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-nextjs/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-nuxt/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-react-router/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-solidstart/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-sveltekit/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-tanstack-start/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-vinext/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-vite/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-vocs/tsconfig.json"
+    },
+    {
+      "path": "./railway-website-waku/tsconfig.json"
+    },
+    {
+      "path": "./stripe-billing/tsconfig.json"
+    },
+    {
+      "path": "./stripe-connect/tsconfig.json"
+    }
+  ]
+}

@@ -50,6 +50,11 @@ packages:
   - packages/frontend-frameworks/fixtures/*
   - packages/frontend-frameworks/src/nextjs/wrangler-stub
 
+publicHoistPattern:
+  - alchemy
+  - "@alchemy.run/pkg"
+  - "@alchemy.run/test"
+
 catalog:
   "@1password/sdk": "0.6.0"
   "@alchemy.run/sigil": "0.1.0-alpha.5"
@@ -248,6 +253,7 @@ catalog:
   tsdown: "0.23.5"
   tsrs: "7.1.0-beta.tsrs3"
   tsx: "^4.23.15"
+  turbo: "2.11.13"
   typescript: "7.1.0-beta"
   unenv: "^2.0.0-rc.24"
   uuid: "^14.0.3"
