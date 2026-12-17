@@ -199,6 +199,12 @@ export const program = Effect.gen(function* () {
   const both = yield* Both;
   const receipt = yield* both.send(OpenBoth.make({ left: "d-1", right: "w-1" }));
   const open: number = receipt.reply.open;
+  yield* both
+    .send(OpenBoth.make({ left: "d-1", right: "w-1" }), { commandId: "open-1" })
+    .pipe(Effect.catchTag("CommandIdReused", () => Effect.void));
+  const unnamed = both.send(OpenBoth.make({ left: "d-1", right: "w-1" }));
+  // @ts-expect-error only a send that names its command id can reuse one
+  yield* unnamed.pipe(Effect.catchTag("CommandIdReused", () => Effect.void));
   const shut = yield* Shut;
   // @ts-expect-error the command a decision implements, and no other
   yield* shut.send(OpenBoth.make({ left: "d-1", right: "w-1" }));

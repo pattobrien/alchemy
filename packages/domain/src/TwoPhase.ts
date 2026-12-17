@@ -57,12 +57,15 @@ import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import type * as Aggregate from "./Aggregate.ts";
-import type {
-  DecisionKit,
-  DecisionRead,
-  DecisionReceiptJson,
-  DecisionResult,
-  Json,
+import {
+  type DecisionKit,
+  type DecisionRead,
+  type DecisionReceiptJson,
+  decisionReceiptFor,
+  type DecisionResult,
+  decisionReusedBy,
+  type Json,
+  type StoredDecisionReceipt,
 } from "./Platform.ts";
 import type { TraceJson } from "./Telemetry.ts";
 
@@ -104,7 +107,7 @@ export interface Plan extends Prepare {
   /** Every other instance, in stream order. */
   readonly others: ReadonlyArray<Part>;
   /** The decision's receipt, kept under the command id once it commits. */
-  readonly receipt: DecisionReceiptJson;
+  readonly receipt: StoredDecisionReceipt;
 }
 
 /** What became of an attempt. */
@@ -154,7 +157,7 @@ export interface Primary {
   readonly read: (
     commandId: string,
   ) => Effect.Effect<
-    ReadResult | { readonly _tag: "Decided"; readonly receipt: DecisionReceiptJson }
+    ReadResult | { readonly _tag: "Decided"; readonly receipt: StoredDecisionReceipt }
   >;
   /**
    * Check its own version and hold the plan, with a durable wake-up that
@@ -166,7 +169,7 @@ export interface Primary {
     | { readonly _tag: "Held" }
     | { readonly _tag: "Conflict" }
     | { readonly _tag: "Busy" }
-    | { readonly _tag: "Decided"; readonly receipt: DecisionReceiptJson }
+    | { readonly _tag: "Decided"; readonly receipt: StoredDecisionReceipt }
   >;
   /**
    * The commit point: turn its part into events, keep the receipt, and
@@ -260,6 +263,15 @@ const CONTENDED = {
   times: 90,
 } as const;
 
+const decided = (
+  drive: Drive,
+  meta: Aggregate.SendMeta,
+  stored: StoredDecisionReceipt,
+): Effect.Effect<DecisionResult> =>
+  decisionReusedBy(stored, meta)
+    ? Effect.succeed({ _tag: "Reused", commandId: meta.commandId })
+    : Effect.map(drive.receipt(stored), (receipt) => ({ _tag: "Accepted", receipt }));
+
 /** What the primary is given to decide one command. */
 export interface DecideInput {
   readonly kit: DecisionKit;
@@ -296,12 +308,7 @@ export const decide = ({
       { concurrency: "unbounded" },
     ).pipe(Effect.catchTag("Unreachable", () => new Contended()));
     const [first, others] = yield* readAll;
-    if (first._tag === "Decided") {
-      return {
-        _tag: "Accepted",
-        receipt: yield* drive.receipt(first.receipt),
-      } satisfies DecisionResult;
-    }
+    if (first._tag === "Decided") return yield* decided(drive, meta, first.receipt);
     const states = [];
     for (const [index, result] of [first, ...others].entries()) {
       if (result._tag !== "Read") return yield* new Contended();
@@ -339,7 +346,7 @@ export const decide = ({
       now,
       correlationId: result.correlationId,
       ...(result.trace ? { trace: result.trace } : {}),
-      receipt: result.receipt,
+      receipt: decisionReceiptFor(result.receipt, meta),
       others: theirs.map(({ aggregate, id, version, events }) => ({
         aggregate,
         id,
@@ -348,12 +355,7 @@ export const decide = ({
       })),
     };
     const held = yield* drive.primary.hold(plan);
-    if (held._tag === "Decided") {
-      return {
-        _tag: "Accepted",
-        receipt: yield* drive.receipt(held.receipt),
-      } satisfies DecisionResult;
-    }
+    if (held._tag === "Decided") return yield* decided(drive, meta, held.receipt);
     if (held._tag !== "Held") return yield* new Contended();
     if ((yield* finish(drive, plan)) === "Aborted") return yield* new Contended();
     return { _tag: "Accepted", receipt: result.receipt } satisfies DecisionResult;

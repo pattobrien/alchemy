@@ -317,7 +317,9 @@ export const app = Effect.gen(function* () {
                 accepted: receipt.reply.total,
                 commits: receipt.commits,
               })),
-              Effect.catchTag("Short", (rejection) => Effect.succeed({ rejected: rejection._tag })),
+              Effect.catchTag(["Short", "CommandIdReused"], (rejection) =>
+                Effect.succeed({ rejected: rejection._tag }),
+              ),
             ),
         );
       }

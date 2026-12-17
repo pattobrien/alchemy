@@ -203,14 +203,16 @@ export interface Client<C extends Command.Any> {
   /**
    * Send the command. Succeeds with a {@link Receipt} once every event is
    * committed, or fails with one of the command's rejections, in which case
-   * nothing was recorded.
+   * nothing was recorded, or with `CommandIdReused` when `commandId` was sent
+   * before with another input.
    */
-  readonly send: (
+  readonly send: <O extends SendOptions = {}>(
     command: InstanceOf<C>,
-    options?: SendOptions,
+    options?: O,
   ) => Effect.Effect<
     Receipt<InstanceOf<C["events"][number]>, ReplyOf<C>>,
-    InstanceOf<C["rejects"][number]>,
+    | InstanceOf<C["rejects"][number]>
+    | (O extends { readonly commandId?: undefined } ? never : Command.CommandIdReused),
     Command.ContextOf<C>
   >;
 }
