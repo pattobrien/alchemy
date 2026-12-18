@@ -35,7 +35,7 @@ upstream has not merged yet.
 - The Namespace provider in `packages/namespacelabs`: `RunnerProfile`, `DevboxBlueprint`, `Devbox`
   and `Builder` on the `@distilled.cloud/namespacelabs` SDK, with its `NamespaceLabs` auth
   provider.
-- The Executor provider in `packages/executor`: `App` and `CatalogApp` on the fork's
+- The Executor provider in `packages/executor`: `Instance`, `App`, `CatalogApp` and `Account` on the fork's
   `@distilled.cloud/executor` SDK, with its `Executor` auth provider. Its tests are in
   `packages/integration-tests/test/Executor`.
 - The Vercel provider in `packages/vercel`: `Team`, `Project`, `ProjectDomain` and `DnsRecord`,

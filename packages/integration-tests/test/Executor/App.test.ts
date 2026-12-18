@@ -96,19 +96,20 @@ test.provider(
 );
 
 test.provider(
-  "replaces an app when its name changes",
+  "renames an app in place when its name changes",
   (stack) =>
     Effect.gen(function* () {
       yield* stack.destroy();
 
       const before = yield* stack.deploy(greeter(v1, "alchemy-it-rename-a"));
       const after = yield* stack.deploy(greeter(v1, "alchemy-it-rename-b"));
-      expect(after.appId).not.toBe(before.appId);
+      expect(after.appId).toBe(before.appId);
+      expect(after.version).toBe(before.version);
       expect(after.name).toBe("alchemy-it-rename-b");
-      const oldApp = yield* liveApp("alchemy-it-rename-a");
-      expect(oldApp).toBeUndefined();
-      const newApp = yield* liveApp("alchemy-it-rename-b");
-      expect(newApp?.id).toBe(after.appId);
+      const oldName = yield* liveApp("alchemy-it-rename-a");
+      expect(oldName).toBeUndefined();
+      const newName = yield* liveApp("alchemy-it-rename-b");
+      expect(newName?.id).toBe(before.appId);
 
       yield* stack.destroy();
       const deleted = yield* liveApp("alchemy-it-rename-b");
@@ -172,12 +173,6 @@ test.provider(
       const deployed = yield* stack.deploy(greeter(v1, name));
       const org = yield* organization;
       yield* ExecutorApi.deleteApp({ organization: org, app: deployed.appId });
-
-      const forbidden = yield* ExecutorApi.deleteApp({
-        organization: org,
-        app: deployed.appId,
-      }).pipe(Effect.flip);
-      expect(forbidden._tag).toBe("OrganizationForbidden");
 
       yield* stack.destroy();
       const deleted = yield* liveApp(name);

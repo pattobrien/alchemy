@@ -1,40 +1,57 @@
 import * as Executor from "@distilled.cloud/executor";
 import { Unowned } from "alchemy/AdoptPolicy";
 import { isResolved } from "alchemy/Diff";
+import type { InputProps } from "alchemy/Input";
 import * as Provider from "alchemy/Provider";
 import { Resource } from "alchemy/Resource";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
-import { makeApps, type ListedApp } from "./internal.ts";
+import { type InstanceAttributes, onTarget } from "./Instance.ts";
+import { type Instance, isOn, makeInstances } from "./internal.ts";
 import type { Providers } from "./Providers.ts";
 
+type ListedApp = Executor.ListAppsResponse[number];
+
 export interface CatalogAppProps {
+  /**
+   * The instance to install on, as `Executor.Instance` returns it.
+   * @default the instance `Executor.on` names, else the one the Executor
+   * credentials name with `EXECUTOR_URL`
+   */
+  executor?: InstanceAttributes;
   /**
    * Catalog entry id, such as `"linear"`, as `organization.catalog` lists it.
    * Changing it replaces the app.
    */
   entry: string;
   /**
-   * App name in the Executor organization. Changing it replaces the app.
+   * App name in the Executor organization. Changing it renames the app, which
+   * keeps its id, accounts and data and changes its tool namespace.
    * @default the logical id
    */
   name?: string;
 }
 
+export interface CatalogAppAttributes {
+  /** App id, `app_…`. */
+  appId: string;
+  /** App name in the Executor organization. */
+  name: string;
+  /** Active version id. */
+  version: string | null;
+  /** Origin of the instance the app is on. */
+  url: string;
+}
+
 export type CatalogApp = Resource<
   "Executor.CatalogApp",
   CatalogAppProps,
-  {
-    /** App id, `app_…`. */
-    appId: string;
-    /** App name in the Executor organization. */
-    name: string;
-    /** Active version id. */
-    version: string | null;
-  },
+  CatalogAppAttributes,
   never,
   Providers
 >;
+
+const CatalogAppResource = Resource<CatalogApp>("Executor.CatalogApp");
 
 /**
  * An Executor app installed as a copy of a catalog entry. The copy keeps the
@@ -52,7 +69,10 @@ export type CatalogApp = Resource<
  * @resource
  * @product CatalogApp
  */
-export const CatalogApp = Resource<CatalogApp>("Executor.CatalogApp");
+export const CatalogApp = Object.assign(
+  onTarget((id: string, props: InputProps<CatalogAppProps>) => CatalogAppResource(id, props)),
+  CatalogAppResource,
+);
 
 export class CatalogAppEntryMismatch extends Data.TaggedError("CatalogAppEntryMismatch")<{
   readonly message: string;
@@ -61,50 +81,69 @@ export class CatalogAppEntryMismatch extends Data.TaggedError("CatalogAppEntryMi
   readonly installedFrom: string | undefined;
 }> {}
 
-const installedEntry = (app: ListedApp) => {
+const installedEntry = (app: Pick<ListedApp, "copiedFrom">) => {
   const reference = app.copiedFrom?.reference;
   if (reference === undefined) return undefined;
   const match = /\/apps\/([^/?#]+)\.json(?:[?#].*)?$/.exec(reference);
   return match === null ? undefined : decodeURIComponent(match[1]);
 };
 
-const toAttrs = (app: Pick<ListedApp, "id" | "name" | "activeVersion">) => ({
+const toAttrs = (
+  instance: Instance,
+  app: Pick<ListedApp, "id" | "name" | "activeVersion">,
+): CatalogAppAttributes => ({
   appId: app.id,
   name: app.name,
   version: app.activeVersion ?? null,
+  url: instance.url,
 });
 
 export const CatalogAppProvider = () =>
   Provider.effect(
-    CatalogApp,
+    CatalogAppResource,
     Effect.gen(function* () {
-      const apps = yield* makeApps;
-      const installApp = yield* Executor.installApp;
+      const instances = yield* makeInstances;
 
       return {
         stables: ["appId"],
         list: () =>
-          Effect.map(apps.list, (all) =>
-            all.filter((app) => installedEntry(app) !== undefined).map(toAttrs),
-          ),
+          Effect.gen(function* () {
+            const instance = yield* instances.of(undefined);
+            const apps = yield* instance.apps.list;
+            return apps
+              .filter((app) => installedEntry(app) !== undefined)
+              .map((app) => toAttrs(instance, app));
+          }),
         diff: Effect.fn(function* ({ id, olds, news, output }) {
           if (!isResolved(news) || output === undefined) return undefined;
-          if (
-            (news.name ?? id) !== output.name ||
-            (olds !== undefined && news.entry !== olds.entry)
-          ) {
+          const instance = yield* instances.of(news.executor);
+          if (!isOn(output, instance) || (olds !== undefined && news.entry !== olds.entry)) {
             return { action: "replace" } as const;
           }
-          return undefined;
+          const app = yield* instance.apps.byId(output.appId);
+          return app === undefined || app.name !== (news.name ?? id) || output.url === undefined
+            ? ({ action: "update" } as const)
+            : ({ action: "noop" } as const);
         }),
         reconcile: Effect.fn(function* ({ id, news, output }) {
+          const instance = yield* instances.of(news.executor);
           const name = news.name ?? id;
-          const observed = yield* apps.observe(output?.appId, name);
+
+          const observed = yield* instance.apps.observe(
+            output !== undefined && isOn(output, instance) ? output.appId : undefined,
+            name,
+          );
           if (observed === undefined) {
-            const organization = yield* apps.organization;
-            const installed = yield* installApp({ organization, entry: news.entry, name });
-            return toAttrs(installed);
+            const installed = yield* instance.run(
+              Executor.installApp({
+                organization: instance.organization,
+                entry: news.entry,
+                name,
+              }),
+            );
+            return toAttrs(instance, installed);
           }
+
           const installedFrom = installedEntry(observed);
           if (installedFrom !== news.entry) {
             return yield* new CatalogAppEntryMismatch({
@@ -114,14 +153,24 @@ export const CatalogAppProvider = () =>
               installedFrom,
             });
           }
-          return toAttrs(observed);
+
+          const named =
+            observed.name === name ? observed : yield* instance.apps.rename(observed.id, name);
+          return toAttrs(instance, named);
         }),
-        delete: ({ output }) => apps.remove(output.appId),
+        delete: Effect.fn(function* ({ olds, output }) {
+          const instance = yield* instances.of(olds.executor);
+          yield* instance.apps.remove(output.appId);
+        }),
         read: Effect.fn(function* ({ id, olds, output }) {
-          const owned = output === undefined ? undefined : yield* apps.byId(output.appId);
-          if (owned !== undefined) return toAttrs(owned);
-          const named = yield* apps.byName(olds?.name ?? id);
-          return named === undefined ? undefined : Unowned(toAttrs(named));
+          const instance = yield* instances.of(olds?.executor);
+          const owned =
+            output === undefined || !isOn(output, instance)
+              ? undefined
+              : yield* instance.apps.byId(output.appId);
+          if (owned !== undefined) return toAttrs(instance, owned);
+          const named = yield* instance.apps.byName(olds?.name ?? id);
+          return named === undefined ? undefined : Unowned(toAttrs(instance, named));
         }),
       };
     }),
