@@ -98,12 +98,14 @@ export const onTarget =
     resource: (id: string, props: Props) => Effect.Effect<A, E, R>,
   ) =>
   (id: string, props: Props) =>
-    Effect.flatMap(Effect.serviceOption(Target), (target) =>
-      resource(
-        id,
-        props.executor === undefined && Option.isSome(target)
-          ? { ...props, executor: target.value }
-          : props,
+    Effect.serviceOption(Target).pipe(
+      Effect.flatMap((target) =>
+        resource(
+          id,
+          props.executor === undefined && Option.isSome(target)
+            ? { ...props, executor: target.value }
+            : props,
+        ),
       ),
     );
 

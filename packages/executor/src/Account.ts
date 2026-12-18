@@ -208,14 +208,15 @@ export const AccountProvider = () =>
           }),
         ).pipe(Effect.catchTag(["AccountNotFound", "AppNotFound"], () => Effect.void));
         yield* run(Executor.disconnectAccount({ organization, account: accountId })).pipe(
-          Effect.catchTag("AccountNotFound", () => Effect.void),
-          // Executor answers this for an account that is gone. The key still
-          // reaching its organization tells that apart from a key it refuses.
-          Effect.catchTag("OrganizationForbidden", (forbidden) =>
-            Effect.flatMap(run(Executor.getContext({})), (context) =>
-              context.organization === organization ? Effect.void : Effect.fail(forbidden),
-            ),
-          ),
+          Effect.catchTags({
+            AccountNotFound: () => Effect.void,
+            // Executor answers this for an account that is gone. The key still
+            // reaching its organization tells that apart from a key it refuses.
+            OrganizationForbidden: (forbidden) =>
+              Effect.flatMap(run(Executor.getContext({})), (context) =>
+                context.organization === organization ? Effect.void : Effect.fail(forbidden),
+              ),
+          }),
         );
       });
 
@@ -261,25 +262,26 @@ export const AccountProvider = () =>
           const entered =
             observed !== undefined && output?.hash === hash
               ? observed
-              : yield* Effect.gen(function* () {
-                  const connection = yield* run(
-                    Executor.connectAppAccount({
-                      organization,
-                      app: news.app,
-                      requirement: news.slot,
-                      account: observed?.id,
-                    }),
-                  );
-                  return yield* run(
-                    Executor.submitAccount({
-                      organization,
-                      connection: connection.id,
-                      method: news.method,
-                      label,
-                      fields: plain(news.fields),
-                    }),
-                  );
-                });
+              : yield* run(
+                  Executor.connectAppAccount({
+                    organization,
+                    app: news.app,
+                    requirement: news.slot,
+                    account: observed?.id,
+                  }),
+                ).pipe(
+                  Effect.flatMap((connection) =>
+                    run(
+                      Executor.submitAccount({
+                        organization,
+                        connection: connection.id,
+                        method: news.method,
+                        label,
+                        fields: plain(news.fields),
+                      }),
+                    ),
+                  ),
+                );
 
           if (entered.label !== label) {
             yield* run(Executor.updateAccount({ organization, account: entered.id, label }));

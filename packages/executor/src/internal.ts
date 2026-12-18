@@ -85,12 +85,13 @@ const instance = (
         run(Executor.renameApp({ organization, app: appId, name })),
       remove: (appId: string) =>
         run(Executor.deleteApp({ organization, app: appId })).pipe(
-          Effect.catchTag("NotFound", () => Effect.void),
-          Effect.catchTag("OrganizationForbidden", (forbidden) =>
-            Effect.flatMap(byId(appId), (app) =>
-              app === undefined ? Effect.void : Effect.fail(forbidden),
-            ),
-          ),
+          Effect.catchTags({
+            NotFound: () => Effect.void,
+            OrganizationForbidden: (forbidden) =>
+              Effect.flatMap(byId(appId), (app) =>
+                app === undefined ? Effect.void : Effect.fail(forbidden),
+              ),
+          }),
         ),
     },
   };
