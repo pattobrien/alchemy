@@ -14,12 +14,14 @@ export const EXECUTOR_AUTH_PROVIDER_NAME = "Executor";
 export type ExecutorAuthConfig = StoredAuthConfig;
 
 /**
- * Resolved Executor credentials: the instance URL, an organization API key,
- * and the extra headers every request carries (Cloudflare Access service
- * token headers when the instance sits behind Access).
+ * Resolved Executor credentials: an organization API key, and the instance
+ * the credentials name: its URL and the extra headers every request to it
+ * carries (Cloudflare Access service token headers when the instance sits
+ * behind Access). A resource that takes an `executor` instance uses only the
+ * API key.
  */
 export interface ExecutorResolvedCredentials {
-  readonly url: string;
+  readonly url: string | undefined;
   readonly apiKey: Redacted.Redacted<string>;
   readonly headers: Readonly<Record<string, Redacted.Redacted<string>>>;
   readonly source: { type: ExecutorAuthConfig["method"] | "env"; details?: string };
@@ -34,15 +36,14 @@ const accessHeaders = (
 });
 
 const readEnvironment = Effect.gen(function* () {
-  const url = yield* getEnv("EXECUTOR_URL");
   const apiKey = yield* getEnvRedacted("EXECUTOR_API_KEY");
-  if (url === undefined || apiKey === undefined) {
+  if (apiKey === undefined) {
     return yield* AuthError.make({
-      message: "Executor CI credentials not found. Set EXECUTOR_URL and EXECUTOR_API_KEY.",
+      message: "Executor CI credentials not found. Set EXECUTOR_API_KEY.",
     });
   }
   return {
-    url,
+    url: yield* getEnv("EXECUTOR_URL"),
     apiKey,
     headers: accessHeaders(
       yield* getEnvRedacted("EXECUTOR_CF_ACCESS_CLIENT_ID"),
@@ -59,6 +60,7 @@ const executorAuth = makeStoredAuthProvider<ExecutorResolvedCredentials>({
       name: "url",
       label: "Executor URL",
       placeholder: "https://executor.example.com",
+      optional: true,
     },
     {
       name: "apiKey",
@@ -79,7 +81,7 @@ const executorAuth = makeStoredAuthProvider<ExecutorResolvedCredentials>({
     },
   ],
   toResolved: (values, source) => ({
-    url: storedValueText(values.url) ?? "",
+    url: storedValueText(values.url),
     apiKey: storedSecret(values.apiKey) ?? Redacted.make(""),
     headers: accessHeaders(
       storedSecret(values.cfAccessClientId),
@@ -91,8 +93,9 @@ const executorAuth = makeStoredAuthProvider<ExecutorResolvedCredentials>({
   environment: [
     {
       name: "EXECUTOR_URL",
-      required: true,
-      description: "Base URL of the Executor instance.",
+      required: false,
+      description:
+        "Base URL of the Executor instance, for resources that take no `executor` instance.",
     },
     {
       name: "EXECUTOR_API_KEY",
